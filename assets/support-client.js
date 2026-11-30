@@ -47,7 +47,7 @@ async function sendSupportMessage(){
 async function searchSupportTx(){
   const search=String(document.getElementById('txSearch')?.value||'').trim().toLowerCase(),out=document.getElementById('txResult');if(!search||!out)return;
   try{const d=await supportRequest('/api/transactions'),tx=(d.transactions||[]).find(x=>String(x.id||'').toLowerCase()===search||String(x.txHash||'').toLowerCase()===search);if(!tx){out.innerHTML='<div class="support-note">Bu hesapta eşleşen işlem bulunamadı.</div>';return;}
-    const state={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Süresi doldu'}[tx.status]||tx.status;
+    const state={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Oto-red'}[tx.status]||tx.status;
     out.innerHTML=`<div class="context-card"><div class="label">${tx.type==='deposit'?'Yatırım':'Çekim'} · ${supportEsc(tx.id)}</div><div class="value">${Number(tx.amount||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:tx.currency==='TRY'?2:8})} ${supportEsc(tx.currency||'USDT')}</div><div class="sub">${supportEsc(tx.network||'—')} · ${supportEsc(state)}</div></div><div class="timeline-row"><b>Talep zamanı</b><br>${new Date(tx.createdAt).toLocaleString('tr-TR')}</div><div class="timeline-row"><b>TX hash / adres</b><br>${supportEsc(tx.txHash||tx.address||'—')}</div>`;
   }catch(e){if(e.message==='unauthorized'){location.replace('login.html');return;}out.textContent='İşlem bilgisi alınamadı.';}
 }

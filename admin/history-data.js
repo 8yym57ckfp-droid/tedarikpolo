@@ -13,7 +13,7 @@ const historyDate = value => value ? new Date(value).toLocaleString('tr-TR') : '
 const historyEsc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function historyStatus(status) {
   if (status === 'approved') return '<span class="status s-approved">Onaylandı</span>';
-  if (status === 'auto-rejected') return '<span class="status s-auto">Süre doldu</span>';
+  if (status === 'auto-rejected') return '<span class="status s-auto">Oto-red</span>';
   return '<span class="status s-rejected">Reddedildi</span>';
 }
 function historyStats() {

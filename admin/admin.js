@@ -13,11 +13,9 @@ window.copySupportTransactionDetails=async function(transaction,user={},team={})
   const formatDate=value=>{if(!value||value==='—')return '—';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString('tr-TR');};
   const firstName=value(user.firstName,transaction.firstName),lastName=value(user.lastName,transaction.lastName);
   const name=[firstName,lastName].filter(part=>part!=='—').join(' ')||value(user.name,transaction.userName,transaction.userId);
-  const requested=Number(transaction.requestedAmount??transaction.amount),approved=Number(transaction.receivedAmount??transaction.approvedAmount??transaction.amount);
-  const amount=Number.isFinite(requested)&&Number.isFinite(approved)&&Math.abs(requested-approved)>1e-8
-    ?`${requested.toLocaleString('tr-TR')} talep / ${approved.toLocaleString('tr-TR')} onay`
-    :`${(Number.isFinite(approved)?approved:0).toLocaleString('tr-TR')}`;
-  const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Süre doldu',cancelled:'İptal edildi',reversed:'Geri alındı'};
+  const amount=Number(transaction.receivedAmount??transaction.approvedAmount??transaction.amount);
+  const amountText=`${(Number.isFinite(amount)?amount:0).toLocaleString('tr-TR')} ${value(transaction.currency,'USDT')}`;
+  const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Oto-red',cancelled:'İptal edildi',reversed:'Geri alındı'};
   const isTeamAccount=team.role==='Team Admin'||team.role==='team_admin'||team.role==='team';
   const teamId=value(transaction.teamAccountId,transaction.teamId,transaction.claimedByTeamId,isTeamAccount?team.id:undefined);
   let assignedTeam=null;
@@ -26,25 +24,23 @@ window.copySupportTransactionDetails=async function(transaction,user={},team={})
     catch(_){supportTeamAccountsPromise=null;}
   }
   const teamEmail=value(transaction.teamEmail,transaction.claimedByTeamEmail,assignedTeam?.email,isTeamAccount?team.email:undefined);
-  const wallet=value(transaction.walletLabel,transaction.walletName,transaction.walletId,transaction.depositWalletId);
-  const fields=[
-    ['İşlem ID',value(transaction.id)],['Üye ID',value(transaction.userId,user.id)],['Ad',firstName],['Soyad',lastName],
-    ['Kullanıcı adı',user.username?('@'+String(user.username).replace(/^@/,'')):value(transaction.username)],
-    ['E-posta',value(user.email,transaction.userEmail,transaction.email)],['Telefon',value(user.phone,transaction.phone)],
-    ['İşlem türü',transaction.type==='deposit'?'Yatırım':transaction.type==='withdrawal'?'Çekim':value(transaction.type)],
-    ['Tutar',amount+' '+value(transaction.currency,'USDT')],['Durum',statusLabel[transaction.status]||value(transaction.status)],
-    ['Ekip',value(transaction.teamName,transaction.claimedByTeamName,assignedTeam?.email,isTeamAccount?team.name:undefined)],['Ekip e-postası',teamEmail],['Ekip ID',teamId],
-    ['Cüzdan',wallet],['Cüzdan türü',value(transaction.walletType,transaction.network)],['Ağ',value(transaction.network)],
-    ['Adres',value(transaction.address,transaction.walletAddress,transaction.depositAddress)],['TX Hash',value(transaction.payoutTxHash,transaction.txHash)],
-    ['Firma / birim',value(transaction.companyName,transaction.providerName)],
-    ['Oluşturulma',formatDate(transaction.createdAt)],['Karar zamanı',formatDate(transaction.decisionAt)],['Son kullanım',formatDate(transaction.expiresAt)],
-    ['Kararı veren',value(transaction.decisionBy,transaction.decidedBy,transaction.approvedBy)],
-    ['Ret açıklaması',value(transaction.rejectionReason,transaction.rejectedReason)],
-    ['Kayıt kaynağı',transaction.isTestData||transaction.isSynthetic?'Test işlemi':value(transaction.source)]
+  const userTag=user.username?'@'+String(user.username).replace(/^@/,''):'';
+  const teamLabel=value(transaction.teamName,transaction.claimedByTeamName,assignedTeam?.email,teamEmail,isTeamAccount?team.name:undefined);
+  const transactionType=transaction.type==='deposit'?'Yatırım':transaction.type==='withdrawal'?'Çekim':value(transaction.type);
+  const payInfo=[transaction.network,transaction.companyName,transaction.address||transaction.walletAddress||transaction.depositAddress||transaction.payoutTxHash||transaction.txHash].filter(item=>item&&item!=='—').map(item=>String(item).replace(/[\r\n|]+/g,' ').trim()).join(' · ')||'—';
+  const lines=[
+    `İşlem ID: ${value(transaction.id)}`,
+    `Üye: ${name}${userTag?' ('+userTag+')':''} · ID ${value(transaction.userId,user.id)}`,
+    `İşlem: ${transactionType} · ${amountText} · ${statusLabel[transaction.status]||value(transaction.status)}`,
+    `Ekip: ${teamLabel}`,
+    `Ödeme: ${payInfo}`,
+    `Tarih: ${formatDate(transaction.createdAt)}`
   ];
-  const line='SafePays destek özeti | '+fields.map(([label,data])=>`${label}: ${String(data).replace(/[\r\n|]+/g,' ').trim()}`).join(' | ');
-  try{await navigator.clipboard.writeText(line);}catch(_){const field=document.createElement('textarea');field.value=line;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();let copied=false;try{copied=document.execCommand('copy');}catch(__){}finally{field.remove();}if(!copied){alert('İşlem özeti kopyalanamadı. Tarayıcı pano iznini kontrol edin.');return false;}}
-  alert('Destek için işlem özeti kopyalandı.');return true;
+  if(transaction.rejectionReason||transaction.rejectedReason)lines.push(`Ret nedeni: ${String(transaction.rejectionReason||transaction.rejectedReason).replace(/[\r\n|]+/g,' ').trim()}`);
+  const summary=lines.join('\n');
+  try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(summary);else throw new Error('clipboard_unavailable');}
+  catch(_){const field=document.createElement('textarea');field.value=summary;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();let copied=false;try{copied=document.execCommand('copy');}catch(__){}finally{field.remove();}if(!copied){if(window.showAppModal)window.showAppModal('Kopyalama yapılamadı','İşlem özeti panoya aktarılamadı. Tarayıcı pano iznini kontrol edin.','error');return false;}}
+  return true;
 };
 
 // Apply consistent semantic colors to financial values in every staff table.
@@ -116,9 +112,9 @@ function setupSharedProfile(){
 
   if(!isOwner&&!document.getElementById('teamCashShared')){
     const cash=document.createElement('section');cash.id='teamCashShared';cash.className='team-cash-shared';cash.setAttribute('aria-label','Ekip kasası canlı durumu');
-    cash.innerHTML='<span class="team-cash-shared-status" id="teamCashSharedStatus"><i></i> Yatırım durumu alınıyor</span><span><small id="teamCashSharedLimitLabel">Teminat limiti</small><b id="teamCashSharedLimit">—</b></span><span><small>Kasa kullanımı</small><b id="teamCashSharedUsed">—</b></span><span><small>Kullanılabilir</small><b id="teamCashSharedAvailable">—</b></span>';
+    cash.innerHTML='<span class="team-cash-shared-status" id="teamCashSharedStatus"><i></i> Yatırım durumu alınıyor</span><span><small id="teamCashSharedLimitLabel">Teminat</small><b id="teamCashSharedLimit">—</b><em id="teamCashSharedLimitNote">Ekip limiti</em></span><span><small id="teamCashSharedUsedLabel">Kullanım</small><b id="teamCashSharedUsed">—</b><em id="teamCashSharedUsedNote">Onaylı + bekleyen yatırım</em></span><span><small id="teamCashSharedAvailableLabel">Kullanılabilir yatırım</small><b id="teamCashSharedAvailable">—</b><em id="teamCashSharedAvailableNote">Yeni yatırım kapasitesi</em></span>';
     const tools=document.getElementById('adminToolsShared');if(tools)head.insertBefore(cash,tools);else head.appendChild(cash);
-    const refresh=async()=>{try{const r=await fetch('/api/admin/me',{credentials:'include',cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error('unavailable');const x=d.admin||{},money=n=>Number(n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT',total=Number(x.collateralTotal||0),unsecured=total<=0,active=x.acceptingDeposits===undefined?x.active!==false&&!x.depositsPaused&&!x.collateralPaused:!!x.acceptingDeposits,status=document.getElementById('teamCashSharedStatus');document.getElementById('teamCashSharedLimitLabel').textContent=unsecured?'Ödenen çek teminatı':'Teminat limiti';document.getElementById('teamCashSharedLimit').textContent=money(unsecured?x.paidChecks:total);document.getElementById('teamCashSharedUsed').textContent=money(unsecured?Number(x.investmentsReceived||0)+Number(x.pendingInvestments||0):x.collateralExposure);document.getElementById('teamCashSharedAvailable').textContent=money(unsecured?x.investmentCapacityAvailable:x.collateralAvailable);status.dataset.state=active?'active':'paused';status.innerHTML='<i></i> Yatırım alımı '+(active?'aktif':'pasif');}catch(_){const status=document.getElementById('teamCashSharedStatus');if(status){status.dataset.state='stale';status.innerHTML='<i></i> Durum güncellenemedi';}}};
+    const refresh=async()=>{try{const r=await fetch('/api/admin/me',{credentials:'include',cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error('unavailable');const x=d.admin||{},currency=x.currency==='TRY'?'TRY':'USDT',money=n=>Number(n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+currency,total=Number(x.collateralTotal||0),unsecured=total<=0,active=x.acceptingDeposits===undefined?x.active!==false&&!x.depositsPaused&&!x.collateralPaused:!!x.acceptingDeposits,status=document.getElementById('teamCashSharedStatus');document.getElementById('teamCashSharedLimitLabel').textContent=unsecured?'Fiilen ödenen çek':'Toplam teminat';document.getElementById('teamCashSharedLimit').textContent=money(unsecured?x.paidChecks:total);document.getElementById('teamCashSharedLimitNote').textContent=unsecured?'Yatırım kapasitesinin üst sınırı':'Ekibin tanımlı teminatı';document.getElementById('teamCashSharedUsedLabel').textContent=unsecured?'Kullanılan yatırım':'Teminat kullanımı';document.getElementById('teamCashSharedUsed').textContent=money(unsecured?Number(x.investmentsReceived||0)+Number(x.pendingInvestments||0):x.collateralExposure);document.getElementById('teamCashSharedUsedNote').textContent=unsecured?'Onaylı ve bekleyen yatırımlar':'Onaylı ve bekleyen çekim riski';document.getElementById('teamCashSharedAvailableLabel').textContent=unsecured?'Yeni yatırım kapasitesi':'Kalan teminat';document.getElementById('teamCashSharedAvailable').textContent=money(unsecured?x.investmentCapacityAvailable:x.collateralAvailable);document.getElementById('teamCashSharedAvailableNote').textContent=unsecured?'Ödenmiş çeklerden kalan tutar':'Yeni çekimler için boş limit';status.dataset.state=active?'active':'paused';status.innerHTML='<i></i> Yatırım alımı '+(active?'aktif':'pasif');}catch(_){const status=document.getElementById('teamCashSharedStatus');if(status){status.dataset.state='stale';status.innerHTML='<i></i> Durum güncellenemedi';}}};
     refresh();if(!window.__teamCashSharedTimer)window.__teamCashSharedTimer=setInterval(refresh,15000);
   }
 

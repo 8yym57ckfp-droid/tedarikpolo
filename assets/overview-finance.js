@@ -7,7 +7,7 @@
   const amount=(value,currency=accountCurrency)=>money(value)+' '+currency;
   const dateKey=date=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date),part=type=>parts.find(item=>item.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day');};
   const owner=location.pathname.includes('/owner/');
-  const statusText={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Reddedildi'};
+  const statusText={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Oto-red'};
   let transactionCache=[],memberCache=new Map(),supportTeam={},accountCurrency='USDT';
 
   function makeRange(){

@@ -310,6 +310,33 @@ html.dark-theme .field input.field-invalid{border-color:#ff4d68!important}
 .sp-modal-backdrop{
   z-index:2147483000!important;
 }
+
+/* Admin notifications use the admin navy palette; owner notifications stay purple. */
+html.admin-portal .sp-modal{
+  border-color:#28415e!important;
+  background:linear-gradient(180deg,#0c1d31 0%,#081525 100%)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.72),0 0 32px rgba(39,139,255,.10)!important;
+}
+html.admin-portal .sp-modal-close{
+  border-color:#29425e!important;
+  background:#10253c!important;
+  color:#b8c8da!important;
+}
+html.admin-portal .sp-modal-close:hover{background:#17334f!important;color:#fff!important}
+html.admin-portal .sp-modal-kicker{color:#63b3ff!important}
+html.admin-portal .sp-modal p{color:#a9bbce!important}
+html.admin-portal .sp-modal-icon.info,
+html.admin-portal .sp-modal-icon.withdrawal,
+html.admin-portal .sp-modal-icon.deposit{
+  background:linear-gradient(145deg,#168cff,#2862bd)!important;
+  box-shadow:0 14px 34px rgba(39,139,255,.26)!important;
+}
+html.admin-portal .sp-modal-action.info,
+html.admin-portal .sp-modal-action.withdrawal,
+html.admin-portal .sp-modal-action.deposit{
+  background:linear-gradient(100deg,#2387ff,#2862bd)!important;
+  box-shadow:0 10px 25px rgba(39,139,255,.22)!important;
+}
 .sp-modal{
   border-color:#6324a1!important;
   background:linear-gradient(145deg,#1a0b2c 0%,#0e0418 100%)!important;

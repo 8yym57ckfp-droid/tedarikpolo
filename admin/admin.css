@@ -415,8 +415,15 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .log
 .team-member-identity{display:flex;align-items:center;gap:7px;min-width:190px;white-space:nowrap}
 .team-member-identity b{color:#edf6ff;font-size:11px}
 .team-member-identity small{color:#83a5c4;font-size:10px;font-weight:750}
+.team-cash-shared>span:not(.team-cash-shared-status){min-width:122px}
+.team-cash-shared small{font-size:10px;line-height:1.25}
+.team-cash-shared b{font-size:14px;line-height:1.2}
+.team-cash-shared em{display:block;color:#b1c3d6;font-size:9px;font-style:normal;line-height:1.3}
+.team-cash-shared-status{font-size:10px}
+.recon-chart-card .bar-group.is-zero .bar{height:0!important;min-height:0!important;opacity:0!important}
+.recon-chart-card .bar-group.is-zero .bar-stack{min-height:0!important}
 @media(max-width:900px){html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head{top:5px;padding:9px 10px}.team-cash-shared{flex-wrap:wrap}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label{max-width:130px}}
-@media(max-width:650px){html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head{position:relative;top:auto;gap:9px}.team-cash-shared{order:3;flex:1 1 100%;justify-content:space-between}.team-cash-shared>span:not(.team-cash-shared-status){min-width:65px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-chip{height:40px!important;padding-right:8px!important}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label{max-width:105px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label small{max-width:105px}.team-dashboard-actions{flex-wrap:wrap}.claimed-withdrawals-card .section-head{align-items:flex-start}}
+@media(max-width:650px){html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head{position:relative;top:auto;gap:9px}.team-cash-shared{order:3;flex:1 1 100%;justify-content:space-between}.team-cash-shared>span:not(.team-cash-shared-status){min-width:90px}.team-cash-shared small{font-size:9px}.team-cash-shared b{font-size:12px}.team-cash-shared em{font-size:8px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-chip{height:40px!important;padding-right:8px!important}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label{max-width:105px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label small{max-width:105px}.team-dashboard-actions{flex-wrap:wrap}.claimed-withdrawals-card .section-head{align-items:flex-start}}
 .admin-password-field{position:relative;width:100%}
 .admin-login .admin-card .admin-password-field input{padding-right:52px!important}
 .admin-password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:transparent;color:#5b9ad1;cursor:pointer}

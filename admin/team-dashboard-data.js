@@ -44,7 +44,7 @@
     catch(_){markTeamCashStale();}
     finally{cashRefreshInFlight=false;}
   }
-  const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi'};
+  const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Oto-red'};
   let overviewTransactions=[],overviewMembers=new Map(),overviewTeam={};
   window.copyTeamOverviewTransaction=id=>{const tx=overviewTransactions.find(item=>String(item.id)===String(id));if(tx)return window.copySupportTransactionDetails?.(tx,overviewMembers.get(String(tx.userId))||{},overviewTeam);};
   const dialog=byId('teamDialogBackdrop'),dialogTitle=byId('teamDialogTitle'),dialogMessage=byId('teamDialogMessage'),dialogKicker=byId('teamDialogKicker'),dialogIcon=byId('teamDialogIcon'),dialogCancel=byId('teamDialogCancel'),dialogConfirm=byId('teamDialogConfirm');

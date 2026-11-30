@@ -102,6 +102,32 @@
     return normalizeIban(value).replace(/(.{4})/g, '$1 ').trim();
   }
 
+  function formatIbanInput(value) {
+    const compact = normalizeIban(value).replace(/[^A-Z0-9]/g, '');
+    const digits = (compact.startsWith('TR') ? compact.slice(2) : compact).replace(/\D/g, '').slice(0, 24);
+    return formatIban(`TR${digits}`);
+  }
+
+  function bindIbanInput(input) {
+    if (!input || input.dataset.ibanMaskBound === 'true') return () => {};
+    const onInput = () => {
+      if (input.dataset.ibanMode !== 'true') return;
+      const before = input.value.slice(0, input.selectionStart ?? input.value.length);
+      const digitsBefore = (before.toUpperCase().startsWith('TR') ? before.slice(2) : before).replace(/\D/g, '').length;
+      const formatted = formatIbanInput(input.value);
+      input.value = formatted;
+      let position = 2, seen = 0;
+      for (let index = 2; index < formatted.length; index++) {
+        if (/\d/.test(formatted[index]) && ++seen >= digitsBefore) { position = index + 1; break; }
+        position = index + 1;
+      }
+      input.setSelectionRange(position, position);
+    };
+    input.addEventListener('input', onInput);
+    input.dataset.ibanMaskBound = 'true';
+    return () => { input.removeEventListener('input', onInput); delete input.dataset.ibanMaskBound; };
+  }
+
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   }
@@ -127,5 +153,5 @@
     });
   }
 
-  return { banks, normalizeIban, getBank, isValidTurkishIban, formatIban, logoMarkup, attachLogoFallback };
+  return { banks, normalizeIban, getBank, isValidTurkishIban, formatIban, formatIbanInput, bindIbanInput, logoMarkup, attachLogoFallback };
 });

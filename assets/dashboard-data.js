@@ -11,7 +11,7 @@ function renderDashboardBalance(balance){
 }
 function renderDashboardTransactions(rows){
   const tbody=document.getElementById('dashboardTxRows');if(!tbody)return;
-  const status={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Süresi doldu'};
+  const status={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Oto-red'};
   tbody.innerHTML=rows.slice(0,6).map(x=>`<tr><td>${x.type==='deposit'?'Yatırım':'Çekim'}</td><td>${amountText(x.amount,x.currency||accountCurrency)}</td><td>${esc(x.network||'—')}</td><td>${esc(status[x.status]||x.status)}</td><td>${new Date(x.createdAt).toLocaleDateString('tr-TR')}</td></tr>`).join('')||'<tr><td colspan="5">Henüz işlem bulunmuyor.</td></tr>';
   const recent=document.getElementById('dashboardRecent');if(recent){recent.innerHTML=rows.slice(0,3).map(x=>`<div class="recent-row"><div class="recent-copy"><strong>${x.type==='deposit'?'Yatırım':'Çekim'} · ${amountText(x.amount,x.currency||accountCurrency)}</strong><span>${esc(status[x.status]||x.status)} · ${new Date(x.createdAt).toLocaleString('tr-TR')}</span></div></div>`).join('')||'<div class="recent-row"><div class="recent-copy"><strong>Henüz işlem yok</strong><span>İşlemleriniz burada görünecek.</span></div></div>';}
 }
@@ -35,7 +35,7 @@ function renderNetworkSparkline(rows,now){
 }
 function renderDashboardNetworks(rows){
   const grid=document.getElementById('networkFlowGrid'),stamp=document.getElementById('networkLiveUpdated');if(!grid)return;
-  const now=new Date(),since=now.getTime()-24*60*60*1000,status={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Süresi doldu'};
+  const now=new Date(),since=now.getTime()-24*60*60*1000,status={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Oto-red'};
   grid.innerHTML=['TRC20','ERC20'].map(network=>{
     const all=rows.filter(row=>String(row.network||'').toUpperCase()===network),recent=all.filter(row=>{const date=new Date(row.createdAt).getTime();return Number.isFinite(date)&&date>=since&&date<=now.getTime();}).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
     const approved=recent.filter(row=>row.status==='approved'),deposits=approved.filter(row=>row.type==='deposit').reduce((sum,row)=>sum+Number(row.amount||0),0),withdrawals=approved.filter(row=>row.type==='withdrawal').reduce((sum,row)=>sum+Number(row.amount||0),0);

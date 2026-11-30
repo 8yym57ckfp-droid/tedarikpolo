@@ -12,7 +12,7 @@
 
 <title>Safepays — İşlemler</title>
 
-<link rel="stylesheet" href="assets/styles.css?v=20261130.4">
+<link rel="stylesheet" href="assets/styles.css?v=20261130.6">
 <link rel="stylesheet" href="assets/activity.css">
 
 
@@ -1720,7 +1720,7 @@ function escHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&
 function statusLabel(status){
   if(status==='approved') return 'Onaylandı';
   if(status==='pending') return 'Bekliyor';
-  if(status==='auto-rejected') return 'Oto-Reddedildi';
+  if(status==='auto-rejected') return 'Oto-red';
   return 'Reddedildi';
 }
 
