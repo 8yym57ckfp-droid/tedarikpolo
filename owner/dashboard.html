@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Safepays — Owner Kontrol Merkezi</title>
   <script>(function(){try{if(localStorage.getItem('safepays-owner-theme')==='dark')document.documentElement.classList.add('dark-theme')}catch(e){}})();</script>
-  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261130.4">
   <link rel="stylesheet" href="../admin/admin.css?v=20261130.1">
   <link rel="stylesheet" href="../assets/dark-theme.css">
   <link rel="stylesheet" href="../assets/owner.css?v=20261005.7">
@@ -42,7 +42,7 @@
         <section class="owner-summary-card withdrawals"><small>Bugün onaylı çekimler</small><strong id="ownerWithdrawals">—</strong></section>
       </div>
       <section class="finance-overview" id="financeOverview" aria-labelledby="financeTitle">
-        <div class="finance-overview-head"><div><h2 id="financeTitle">Finansal görünüm</h2><p>Son yedi günün sunucudaki mutabakat ve onaylı işlem verileri.</p></div><span class="finance-overview-range" id="financePeriod">—</span></div>
+        <div class="finance-overview-head"><div><h2 id="financeTitle">Finansal görünüm</h2><p>Son yedi günün seçili para birimindeki onaylı işlem verileri.</p></div><label class="finance-overview-range">Para birimi <select id="financeCurrencyFilter" aria-label="Finansal özet para birimi"><option value="USDT">USDT</option><option value="TRY">TRY</option></select></label><span class="finance-overview-range" id="financePeriod">—</span></div>
         <div class="finance-kpis">
           <article class="finance-kpi deposit"><small>Son 7 gün · yatırımlar</small><strong id="financeDeposits">—</strong><small id="financeDepositsNote">Günlük tutarlar yükleniyor</small></article>
           <article class="finance-kpi withdraw"><small>Son 7 gün · çekimler</small><strong id="financeWithdrawals">—</strong><small id="financeWithdrawalsNote">Günlük tutarlar yükleniyor</small></article>
@@ -73,15 +73,17 @@
   </div>
   <script>
     (async function(){
-      const fmt=n=>new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0))+' USDT';
+      const fmt=n=>new Intl.NumberFormat('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0));
+      const todayKey=value=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value)),part=type=>parts.find(x=>x.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day');};
       async function refreshOwnerStats(){
         try{
-          const d=await adminFetch('/stats',{cache:'no-store'});
+          const [d,txData]=await Promise.all([adminFetch('/stats',{cache:'no-store'}),adminFetch('/transactions',{cache:'no-store'})]);
           document.getElementById('ownerUsers').textContent=String(d.users??0);
           document.getElementById('ownerPending').textContent=String(d.pending??0);
           document.getElementById('ownerApprovedToday').textContent=String(d.approvedToday??0);
-          document.getElementById('ownerDeposits').textContent=fmt(d.todayDeposits);
-          document.getElementById('ownerWithdrawals').textContent=fmt(d.todayWithdrawals);
+          const rows=(txData.transactions||[]).filter(x=>x.status==='approved'&&todayKey(x.decisionAt||x.createdAt)===todayKey(new Date())),total=(type,currency)=>fmt(rows.filter(x=>x.type===type&&(x.currency||'USDT')===currency).reduce((sum,x)=>sum+Number(x.amount||0),0))+' '+currency,summary=type=>['USDT','TRY'].map(currency=>total(type,currency)).join(' · ');
+          document.getElementById('ownerDeposits').textContent=summary('deposit');
+          document.getElementById('ownerWithdrawals').textContent=summary('withdrawal');
           document.getElementById('ownerStatsNote').textContent='Günlük onaylı tutarlar İstanbul saatiyle 00.00’da yenilenir; önceki günler Raporlar ve Mutabakat’ta saklanır.';
         }catch(e){document.getElementById('ownerStatsNote').textContent='Özet şu anda yüklenemedi. Sayfayı yenileyip tekrar dene.';}
       }
@@ -89,6 +91,6 @@
       window.setInterval(refreshOwnerStats,30000);
     })();
   </script>
-  <script src="../assets/overview-finance.js"></script>
+  <script src="../assets/overview-finance.js?v=20261130.4"></script>
 </body>
 </html>

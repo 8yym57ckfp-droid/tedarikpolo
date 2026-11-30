@@ -4,11 +4,11 @@
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=value=>Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
   const compact=value=>Number(value||0).toLocaleString('tr-TR',{notation:'compact',maximumFractionDigits:1});
-  const amount=value=>money(value)+' USDT';
+  const amount=(value,currency=accountCurrency)=>money(value)+' '+currency;
   const dateKey=date=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date),part=type=>parts.find(item=>item.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day');};
   const owner=location.pathname.includes('/owner/');
   const statusText={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Reddedildi'};
-  let transactionCache=[],memberCache=new Map(),supportTeam={};
+  let transactionCache=[],memberCache=new Map(),supportTeam={},accountCurrency='USDT';
 
   function makeRange(){
     const endKey=dateKey(new Date()),end=new Date(endKey+'T00:00:00Z');
@@ -57,7 +57,8 @@
     if(commissionEnabled)byId('financeCommissionPct').textContent=`%${total?(values[2]/total*100).toFixed(1):'0,0'}`;
   }
   function renderTables(transactions,range){
-    const inPeriod=transactions.filter(tx=>{const timestamp=tx.decisionAt||tx.approvedAt||tx.createdAt;const day=timestamp?dateKey(new Date(timestamp)):'';return tx.status==='approved'&&day>=range.startDate&&day<=range.endDate;});
+    const selectedCurrency=owner?(byId('financeCurrencyFilter')?.value||'USDT'):accountCurrency;
+    const inPeriod=transactions.filter(tx=>{const timestamp=tx.decisionAt||tx.approvedAt||tx.createdAt;const day=timestamp?dateKey(new Date(timestamp)):'';return tx.status==='approved'&&(tx.currency||'USDT')===selectedCurrency&&day>=range.startDate&&day<=range.endDate;});
     const sorted=(type)=>inPeriod.filter(tx=>tx.type===type).sort((a,b)=>new Date(b.decisionAt||b.approvedAt||b.createdAt||0)-new Date(a.decisionAt||a.approvedAt||a.createdAt||0)).slice(0,5);
     for(const [type,id] of [['deposit','financeDepositRows'],['withdrawal','financeWithdrawalRows']]){
       const rows=byId(id);if(!rows)continue;
@@ -66,7 +67,7 @@
         const timestamp=tx.decisionAt||tx.approvedAt||tx.createdAt;
         const date=timestamp?new Date(timestamp).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';
         const color=type==='deposit'?'deposit':'withdraw';
-        return `<tr><td><strong>#${escapeHtml(String(tx.id||'—').slice(0,16))}</strong></td><td class="finance-table-amount ${color}">${amount(tx.amount)}</td><td>${escapeHtml(tx.network||'—')}</td><td>${escapeHtml(date)}</td><td><span class="finance-table-status">${statusText[tx.status]||'Onaylandı'}</span></td><td><button class="finance-copy-transaction" type="button" onclick="copyFinanceSupportTransaction('${escapeHtml(tx.id)}')">Kopyala</button></td></tr>`;
+        return `<tr><td><strong>#${escapeHtml(String(tx.id||'—').slice(0,16))}</strong></td><td class="finance-table-amount ${color}">${amount(tx.amount,tx.currency||selectedCurrency)}</td><td>${escapeHtml(tx.network||'—')}</td><td>${escapeHtml(date)}</td><td><span class="finance-table-status">${statusText[tx.status]||'Onaylandı'}</span></td><td><button class="finance-copy-transaction" type="button" onclick="copyFinanceSupportTransaction('${escapeHtml(tx.id)}')">Kopyala</button></td></tr>`;
       }).join('')||'<tr><td class="finance-empty" colspan="6">Seçilen dönemde onaylı kayıt yok.</td></tr>';
     }
   }
@@ -75,6 +76,8 @@
     const params=new URLSearchParams(range);
     const runId=owner?new URLSearchParams(location.search).get('testRunId'):null;
     if(runId)params.set('testRunId',runId);
+    const selectedCurrency=owner?(byId('financeCurrencyFilter')?.value||'USDT'):null;
+    if(selectedCurrency&&!runId)params.set('currency',selectedCurrency);
     try{
       const [finance,transactionData,userData,profileData]=await Promise.all([
         adminFetch('/finance/reconciliation?'+params.toString()),
@@ -84,7 +87,7 @@
       ]);
       transactionCache=Array.isArray(transactionData.transactions)?transactionData.transactions:[];
       memberCache=new Map((userData.users||[]).map(user=>[String(user.id),user]));
-      supportTeam=profileData.admin||profileData.owner||window.SafeAdmin?.current?.()||{};
+      supportTeam=profileData.admin||profileData.owner||window.SafeAdmin?.current?.()||{};accountCurrency=owner?(selectedCurrency||'USDT'):(supportTeam.currency==='TRY'?'TRY':'USDT');
       window.copyFinanceSupportTransaction=id=>{const tx=transactionCache.find(item=>String(item.id)===String(id));if(tx)return window.copySupportTransactionDetails?.(tx,memberCache.get(String(tx.userId))||{},supportTeam);};
       const days=Array.isArray(finance.days)?finance.days:[];
       const totals=finance.totals||{};
@@ -111,6 +114,7 @@
     }
   }
   byId('financeRefresh')?.addEventListener('click',load);
+  byId('financeCurrencyFilter')?.addEventListener('change',load);
   load();
   setInterval(load,30000);
 })();

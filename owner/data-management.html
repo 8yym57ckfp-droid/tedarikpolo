@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>SafePays Owner — Veri Yönetimi</title>
-  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261130.4">
   <link rel="stylesheet" href="../admin/admin.css?v=20261130.1">
   <link rel="stylesheet" href="../assets/dark-theme.css">
   <link rel="stylesheet" href="../assets/owner.css?v=20261005.7">
   <link rel="stylesheet" href="data-management.css?v=20261130.1">
   <script src="../admin/admin.js?v=20261130.1"></script>
   <script src="../admin/admin-api.js?v=20261130.1"></script>
-  <script src="../assets/app.js?v=20261130.1"></script>
+  <script src="../assets/app.js?v=20261130.4"></script>
   <script src="../admin/admin-store.js?v=20261005.5"></script>
   <script src="../assets/maintenance.js"></script>
   <script src="owner.js?v=20261110.1"></script>
@@ -48,7 +48,7 @@
           <h2>Yeni üye ekle</h2><p>Şifreyi boş bırakırsanız sistem güçlü, rastgele bir giriş şifresi üretir.</p>
           <button class="admin-btn" id="createRandomUser" type="button">Rastgele üye oluştur</button>
           <form id="createUserForm" class="dm-form">
-            <div class="dm-form-grid"><label>Ad<input name="firstName" required maxlength="100"></label><label>Soyad<input name="lastName" required maxlength="100"></label><label>E-posta<input name="email" type="email" required maxlength="254"></label><label>Kullanıcı adı<input name="username" maxlength="50"></label><label>Telefon<input name="phone" maxlength="40"></label><label>İlk bakiye (USDT)<input name="balance" type="number" min="0" step="0.00000001" value="0"></label><label class="dm-wide">Şifre (boşsa sistem oluşturur)<input name="password" type="password" minlength="8" autocomplete="new-password"></label></div>
+            <div class="dm-form-grid"><label>Ad<input name="firstName" required maxlength="100"></label><label>Soyad<input name="lastName" required maxlength="100"></label><label>E-posta<input name="email" type="email" required maxlength="254"></label><label>Kullanıcı adı<input name="username" maxlength="50"></label><label>Telefon<input name="phone" maxlength="40"></label><label>Hesap para birimi<select name="currency"><option value="USDT">USDT</option><option value="TRY">TRY</option></select></label><label>İlk bakiye (<span data-currency-label="new-user">USDT</span>)<input name="balance" type="number" min="0" step="0.00000001" value="0"></label><label class="dm-wide">Şifre (boşsa sistem oluşturur)<input name="password" type="password" minlength="8" autocomplete="new-password"></label></div>
             <button class="admin-btn primary" type="submit">Üyeyi oluştur</button><span id="createMessage" class="dm-message" role="status"></span><button id="copyCreatedEmail" class="admin-btn dm-copy-email" type="button" hidden>Oluşturulan e-postayı kopyala</button>
           </form>
         </section>
@@ -56,11 +56,11 @@
           <h2>İşlem geçmişi ekle</h2><p>Geçmiş kayıt varsayılan olarak mevcut bakiyeyi değiştirmez.</p>
           <form id="transactionForm" class="dm-form">
             <label>Üye e-postası veya ID<div class="dm-paste-field"><input name="userKey" required><button id="pasteUserKey" class="admin-btn" type="button">Yapıştır</button></div></label>
-            <div class="dm-form-grid"><label>Tür<select name="type"><option value="deposit">Yatırım</option><option value="withdrawal">Çekim</option></select></label><label>Tutar (USDT)<input name="amount" type="number" min="0.00000001" step="0.00000001" required></label><label>Durum<select name="status"><option value="approved">Onaylı</option><option value="pending">Bekliyor</option><option value="rejected">Reddedildi</option></select></label><label>Tarih<input name="createdAt" type="datetime-local"></label><label class="dm-wide">İlgili ekip (isteğe bağlı)<select name="teamEmail"><option value="">Ekip seçin</option></select></label>
+            <div class="dm-form-grid"><label>Tür<select name="type"><option value="deposit">Yatırım</option><option value="withdrawal">Çekim</option></select></label><label>Para birimi<select name="currency"><option value="USDT">USDT</option><option value="TRY">TRY</option></select></label><label>Tutar (<span data-currency-label="transaction">USDT</span>)<input name="amount" type="number" min="0.00000001" step="0.00000001" required></label><label>Durum<select name="status"><option value="approved">Onaylı</option><option value="pending">Bekliyor</option><option value="rejected">Reddedildi</option></select></label><label>Tarih<input name="createdAt" type="datetime-local"></label><label class="dm-wide">İlgili ekip (isteğe bağlı)<select name="teamEmail"><option value="">Ekip seçin</option></select></label>
               <div id="manualDepositFields" class="dm-wide"><label>Yatırım cüzdanı<select name="walletId"><option value="">Cüzdan seçin (isteğe bağlı)</option></select></label></div>
               <div id="manualWithdrawalFields" class="dm-wide" hidden>
-                <label>Ağ<select name="network"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option></select></label>
-                <label>Cüzdan adresi<input name="address" type="text" autocomplete="off" placeholder="Üyenin çekim cüzdan adresi"></label><label>İlgili birim / firma<select name="companyName"><option value="">Firma seçin</option></select></label>
+                <label>Ağ<select name="network"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option><option value="BANK">Banka IBAN</option></select></label>
+                <label id="manualAddressLabel">Cüzdan adresi<input name="address" type="text" autocomplete="off" placeholder="Üyenin çekim cüzdan adresi"></label><label>İlgili birim / firma<select name="companyName"><option value="">Firma seçin</option></select></label>
               </div>
             </div>
             <label class="dm-check"><input name="applyToBalance" type="checkbox"> Onaylı işlemi üye bakiyesine uygula</label>
@@ -81,12 +81,13 @@
         <div class="dm-table-scroll"><table class="dm-table dm-user-table"><thead><tr><th>Üye</th><th>Kullanıcı adı</th><th>Telefon</th><th>Bakiye</th><th></th></tr></thead><tbody id="userRows"><tr><td colspan="5">Yükleniyor...</td></tr></tbody></table></div>
         <div id="memberPanel" class="dm-member-panel dm-hidden">
           <div class="dm-section-head"><div><h3 id="selectedName">Üye</h3><div id="selectedIdentity" class="dm-muted"></div></div><button id="closeMember" class="dm-close" type="button">Kapat</button></div>
-          <form id="balanceForm" class="dm-inline-form"><label>Yeni hedef bakiye (USDT)<input name="targetBalance" type="number" min="0" step="0.00000001" required></label><label>Açıklama<input name="reason" required minlength="4" maxlength="250" placeholder="Örn. mutabakat düzeltmesi"></label><button class="admin-btn primary" type="submit">Bakiyeyi düzelt</button></form>
+          <form id="balanceForm" class="dm-inline-form"><label>Yeni hedef bakiye (<span id="balanceCurrencyLabel">USDT</span>)<input name="targetBalance" type="number" min="0" step="0.00000001" required></label><label>Açıklama<input name="reason" required minlength="4" maxlength="250" placeholder="Örn. mutabakat düzeltmesi"></label><button class="admin-btn primary" type="submit">Bakiyeyi düzelt</button></form>
           <h3>İşlem geçmişi</h3><p>Hatalı bir kaydı geri alıp doğru bilgileriyle yeniden ekleyebilirsiniz.</p><div id="memberTransactions" class="dm-history">Üye seçin.</div>
         </div>
       </section>
     </main>
   </div>
-  <script src="data-management.js?v=20261130.1"></script>
+  <script src="../assets/bank-directory.js?v=20261130.4"></script>
+  <script src="data-management.js?v=20261130.4"></script>
 </body>
 </html>

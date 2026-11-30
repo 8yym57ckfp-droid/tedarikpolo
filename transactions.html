@@ -12,11 +12,11 @@
 
 <title>Safepays — İşlemler</title>
 
-<link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/styles.css?v=20261130.4">
 <link rel="stylesheet" href="assets/activity.css">
 
 
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=20261130.4"></script>
 <script src="assets/i18n.js"></script>
 
 <link rel="stylesheet" href="assets/dark-theme.css">
@@ -1710,9 +1710,10 @@ async function apiGet(path){
 }
 
 let txCache=[];
+let accountCurrency='USDT';
 
-function money(n){
-  return Number(n || 0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:8}) + ' USDT';
+function money(n,currency=accountCurrency){
+  return Number(n || 0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:8}) + ' ' + currency;
 }
 function escHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]))}
 
@@ -1745,7 +1746,7 @@ function renderPending(){
 <div class="pending-item">
 <div class="pending-info">
 <b>${x.type==='deposit'?'Yatırım':'Çekim'}<span class="dot-separator">·</span><span class="network-inline ${/^TRC20$/.test(String(x.network||'').trim().toUpperCase())?'trc':'erc'}">${x.network}</span></b>
-<span class="pending-meta">${x.id} · ${money(x.amount)}</span>
+<span class="pending-meta">${x.id} · ${money(x.amount,x.currency||accountCurrency)}</span>
 </div>
 <div class="pending-right">${countdown(x)}<small>İnceleme süresi</small></div>
 </div>`).join('');
@@ -1758,9 +1759,9 @@ function renderTx(){
   const set=(id,value)=>{const element=document.getElementById(id); if(element) element.textContent=value;};
   set('sumTotal', tx.length);
   const depositTotal = tx.filter(x=>x.type==='deposit').reduce((sum,x)=>sum+Number(x.amount||0),0);
-  set('sumDeposit', money(depositTotal).replace(' USDT',''));
+  set('sumDeposit', money(depositTotal));
   const withdrawTotal = tx.filter(x=>x.type==='withdrawal').reduce((sum,x)=>sum+Number(x.amount||0),0);
-  set('sumWithdraw', money(withdrawTotal).replace(' USDT',''));
+  set('sumWithdraw', money(withdrawTotal));
   set('sumPending', tx.filter(x=>x.status==='pending').length);
   if(!tx.length){
     rows.innerHTML = `<tr><td colspan="8" class="muted">Henüz işlem bulunmuyor.</td></tr>`;
@@ -1779,7 +1780,7 @@ function renderTx(){
 <td>${date}</td>
 <td>${type}</td>
 <td><span class="network-inline ${/^TRC20$/.test(String(x.network||'').trim().toUpperCase())?'trc':'erc'}">${escHtml(x.network)}</span></td>
-<td class="amount-cell">${sign}${Number(x.amount).toLocaleString('tr-TR',{maximumFractionDigits:8})}</td>
+<td class="amount-cell">${sign}${Number(x.amount).toLocaleString('tr-TR',{maximumFractionDigits:x.currency==='TRY'?2:8})} ${escHtml(x.currency||accountCurrency)}</td>
 <td class="address">${escHtml(x.txHash||x.address||'Bekleniyor')}</td>
 <td>${timer}</td>
 <td><span class="badge ${cls}">${label}</span></td>
@@ -1810,7 +1811,7 @@ async function refreshHeaderBalance(){
   try{
     const d = await apiGet('/api/auth/me');
     const el = document.getElementById('headerBalance');
-    if(el) el.innerHTML = Number(d.user.balance||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' <em>USDT</em>';
+    if(el){accountCurrency=d.user.balanceCurrency==='TRY'?'TRY':'USDT';el.innerHTML=Number(d.user.balance||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:accountCurrency==='TRY'?2:8})+` <em>${accountCurrency}</em>`;}
   }catch(e){
     if(e.status===401){ location.href='login.html'; }
   }

@@ -306,41 +306,41 @@ html.dark-theme .field input.field-invalid{border-color:#ff4d68!important}
 .sp-modal-action.info{background:linear-gradient(100deg,#278bff,#4b55e8)}
 
 
-/* v150 — modal mobile layering + SafePays blue/black notification theme */
+/* v150 — modal mobile layering + SafePays purple notification theme */
 .sp-modal-backdrop{
   z-index:2147483000!important;
 }
 .sp-modal{
-  border-color:#173b5e!important;
-  background:linear-gradient(145deg,#07182a 0%,#050b14 100%)!important;
-  box-shadow:0 28px 90px rgba(0,0,0,.72),0 0 36px rgba(21,152,255,.08)!important;
+  border-color:#6324a1!important;
+  background:linear-gradient(145deg,#1a0b2c 0%,#0e0418 100%)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.72),0 0 36px rgba(164,60,255,.10)!important;
 }
 .sp-modal-close{
-  border-color:#24517a!important;
-  background:#0a2037!important;
-  color:#a9c7e3!important;
+  border-color:#5a2a88!important;
+  background:#211038!important;
+  color:#cdbbe0!important;
 }
 .sp-modal-close:hover{
-  background:#103553!important;
+  background:#2b1543!important;
   color:#fff!important;
 }
 .sp-modal-kicker{
-  color:#1598ff!important;
+  color:#b77cff!important;
 }
 .sp-modal p{
-  color:#a9bbcf!important;
+  color:#b9a9c9!important;
 }
 .sp-modal-icon.withdrawal,
 .sp-modal-icon.deposit,
 .sp-modal-icon.info{
-  background:linear-gradient(145deg,#1598ff,#0b5fc7)!important;
-  box-shadow:0 14px 34px rgba(21,152,255,.25)!important;
+  background:linear-gradient(145deg,#a43cff,#6423ca)!important;
+  box-shadow:0 14px 34px rgba(164,60,255,.28)!important;
 }
 .sp-modal-action.withdrawal,
 .sp-modal-action.deposit,
 .sp-modal-action.info{
-  background:linear-gradient(100deg,#1598ff,#087cff)!important;
-  box-shadow:0 10px 25px rgba(21,152,255,.22)!important;
+  background:linear-gradient(100deg,#9d38f5,#6024c5)!important;
+  box-shadow:0 10px 25px rgba(164,60,255,.22)!important;
 }
 @media(max-width:600px){
   .sp-modal-backdrop{

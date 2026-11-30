@@ -2,10 +2,12 @@
   const byId=id=>document.getElementById(id);
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const number=value=>Number(value||0).toLocaleString('tr-TR');
-  const amount=value=>Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:4})+' USDT';
+  let accountCurrency='USDT';
+  const amount=(value,currency=accountCurrency)=>Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:4})+' '+currency;
   const istanbulDay=value=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value)),part=type=>parts.find(item=>item.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day');};
   const cashUpdateTime=()=>new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   function updateTeamDepositState(admin={}){
+    accountCurrency=admin.currency==='TRY'?'TRY':'USDT';
     const status=byId('teamDepositStatus'),statusText=byId('teamDepositStatusText');
     if(!status||!statusText)return;
     const manuallyPaused=!!admin.depositsPaused,collateralPaused=!!admin.collateralPaused,accountActive=admin.active!==false;
@@ -118,7 +120,7 @@
         const type=x.type==='deposit'?'Yatırım':x.type==='withdrawal'?'Çekim':x.type||'—';
         const status=statusLabel[x.status]||escapeHtml(x.status||'—');
         const date=x.createdAt?new Date(x.createdAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';
-        return `<tr><td><a href="requests.html?open=${encodeURIComponent(x.id||'')}" class="overview-link">${escapeHtml(String(x.id||'—').slice(0,14))}</a></td><td>${escapeHtml(type)}</td><td>${escapeHtml(x.network||'—')}</td><td><b>${amount(x.amount)}</b></td><td><span class="overview-status ${escapeHtml(x.status||'')}">${status}</span></td><td>${escapeHtml(date)}</td><td><button class="finance-copy-transaction" type="button" onclick="copyTeamOverviewTransaction('${escapeHtml(x.id)}')">Kopyala</button></td></tr>`;
+        return `<tr><td><a href="requests.html?open=${encodeURIComponent(x.id||'')}" class="overview-link">${escapeHtml(String(x.id||'—').slice(0,14))}</a></td><td>${escapeHtml(type)}</td><td>${escapeHtml(x.network||'—')}</td><td><b>${amount(x.amount,x.currency||accountCurrency)}</b></td><td><span class="overview-status ${escapeHtml(x.status||'')}">${status}</span></td><td>${escapeHtml(date)}</td><td><button class="finance-copy-transaction" type="button" onclick="copyTeamOverviewTransaction('${escapeHtml(x.id)}')">Kopyala</button></td></tr>`;
       }).join('')||'<tr><td class="overview-empty" colspan="7">Henüz işlem kaydı yok.</td></tr>';
       byId('updatedAt').textContent='Son güncelleme: '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
     }catch(_){
