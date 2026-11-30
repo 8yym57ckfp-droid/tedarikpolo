@@ -268,6 +268,8 @@ html.dark-theme .sp-lang-trigger{background:#10243b;border-color:#29405a;color:#
 .sp-modal p{margin:12px auto 22px;max-width:330px;color:#9fb1c7;font-size:15px;line-height:1.55}
 .sp-modal-action{width:100%;min-height:50px;border:0;border-radius:14px;background:linear-gradient(100deg,#2387ff,#6353ed);color:#fff;font-size:16px;font-weight:850;cursor:pointer;box-shadow:0 10px 25px rgba(55,102,255,.22)}
 .sp-modal-action:active{transform:translateY(1px)}
+.sp-dialog-input{display:block;width:100%;box-sizing:border-box;margin:0 0 18px;padding:13px 14px;border:1px solid #49356a;border-radius:12px;background:#100b1a;color:#f5f0ff;font:inherit;outline:none}.sp-dialog-input:focus{border-color:#8c58d8;box-shadow:0 0 0 3px rgba(164,60,255,.13)}
+.sp-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sp-dialog-actions .sp-modal-action{min-height:48px;font-size:14px}.sp-dialog-cancel{min-height:48px;border:1px solid #49356a;border-radius:14px;background:#180f25;color:#d8c7ec;font:inherit;font-weight:800;cursor:pointer}.sp-dialog-cancel:hover{background:#241532;border-color:#69479a}
 body.sp-modal-open{overflow:hidden}
 @media(max-width:600px){.sp-modal-backdrop{align-items:flex-end;padding:12px}.sp-modal{width:100%;padding:28px 20px 18px;border-radius:25px 25px 20px 20px}.sp-modal-icon{width:62px;height:62px;margin-bottom:15px}.sp-modal h3{font-size:22px}.sp-modal p{font-size:14px;margin-bottom:18px}.sp-modal-action{min-height:52px}}
 

@@ -24,8 +24,8 @@
     await loadRuns();
   }
   async function deleteRun(runId){
-    if(!window.confirm(`${runId} çalıştırmasına ait test üyelerini, işlemlerini ve test defter satırlarını kalıcı olarak silmek istiyor musunuz?`))return;
-    const code=window.prompt('Owner 2FA kodunu girin:');if(code===null)return;
+    if(!await SafeDialog.confirm(`${runId} çalıştırmasına ait test üyelerini, işlemlerini ve test defter satırlarını kalıcı olarak silmek istiyor musunuz?`))return;
+    const code=await SafeDialog.prompt('Owner 2FA kodunu girin:');if(code===null)return;
     try{await adminFetch('/synthetic-finance/runs/delete',{method:'POST',body:JSON.stringify({runId,confirmText:`SİL ${runId}`,totpCode:code.trim()})});show('Test çalıştırması ve ona bağlı test kayıtları silindi. Gerçek ekip bakiyesi ve kasa etkilenmedi.');await loadRuns();}
     catch(error){show(error.message||'Test çalıştırması silinemedi.',true);}
   }

@@ -124,6 +124,38 @@ function toast(msg){
 // Safepays'teki kullanıcı uyarıları tarayıcının native alert penceresi yerine
 // ortak marka modalını kullanır. Böylece tüm sayfalarda aynı deneyim korunur.
 window.alert=function(message){toast(message)};
+function showSafepaysDialog(mode,message,options={}){
+  return new Promise(resolve=>{
+    const backdrop=document.createElement('div');backdrop.className='sp-modal-backdrop open sp-dialog-backdrop';
+    const modal=document.createElement('section');modal.className='sp-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
+    const icon=document.createElement('div');icon.className='sp-modal-icon info';icon.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${spModalIcon('info')}</svg>`;
+    const kicker=document.createElement('div');kicker.className='sp-modal-kicker';kicker.textContent='SAFEPAYS';
+    const heading=document.createElement('h3');heading.textContent=options.title||(mode==='prompt'?'Bilgi girin':'İşlemi onaylayın');
+    const copy=document.createElement('p');copy.textContent=String(message??'');
+    modal.append(icon,kicker,heading,copy);
+    let input=null;
+    if(mode==='prompt'){
+      input=document.createElement('input');input.className='sp-dialog-input';input.type=options.type||'text';input.value=String(options.value??'');input.autocomplete=options.autocomplete||'off';input.spellcheck=false;
+      if(options.placeholder)input.placeholder=options.placeholder;if(options.inputMode)input.inputMode=options.inputMode;if(options.maxLength)input.maxLength=options.maxLength;
+      modal.append(input);
+    }
+    const actions=document.createElement('div');actions.className='sp-dialog-actions';
+    const cancel=document.createElement('button');cancel.type='button';cancel.className='sp-dialog-cancel';cancel.textContent=options.cancelLabel||'Vazgeç';
+    const accept=document.createElement('button');accept.type='button';accept.className='sp-modal-action info';accept.textContent=options.confirmLabel||(mode==='confirm'?'Evet, devam et':'Tamam');
+    actions.append(cancel,accept);modal.append(actions);backdrop.append(modal);document.body.append(backdrop);document.body.classList.add('sp-modal-open');
+    let done=false;
+    const finish=value=>{if(done)return;done=true;document.removeEventListener('keydown',onKeyDown,true);backdrop.classList.remove('open');setTimeout(()=>{backdrop.remove();if(!document.querySelector('.sp-modal-backdrop.open'))document.body.classList.remove('sp-modal-open')},220);resolve(value);};
+    const cancelValue=mode==='confirm'?false:null;
+    const onKeyDown=event=>{if(event.key==='Escape'){event.preventDefault();finish(cancelValue);}else if(event.key==='Enter'&&(!input||document.activeElement===input)){event.preventDefault();finish(mode==='confirm'?true:mode==='prompt'?input.value:true);}};
+    cancel.addEventListener('click',()=>finish(cancelValue));accept.addEventListener('click',()=>finish(mode==='confirm'?true:mode==='prompt'?input.value:true));
+    backdrop.addEventListener('click',event=>{if(event.target===backdrop)finish(cancelValue)});document.addEventListener('keydown',onKeyDown,true);
+    setTimeout(()=>{(input||accept).focus();if(input)input.select()},30);
+  });
+}
+window.SafeDialog={
+  confirm:(message,options={})=>showSafepaysDialog('confirm',message,options),
+  prompt:(message,defaultValue='',options={})=>showSafepaysDialog('prompt',message,{...options,value:defaultValue})
+};
 function normalizeSafepaysUser(u){
   if(!u||typeof u!=='object')return null;
   let first=String(u.firstName||u.first_name||'').trim();

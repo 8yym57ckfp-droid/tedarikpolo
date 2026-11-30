@@ -4,6 +4,8 @@ const money = value => Number(value || 0).toLocaleString('tr-TR', {minimumFracti
 const dateTime = value => value ? new Date(value).toLocaleString('tr-TR') : '—';
 let currentUserId = null;
 let currentSecurity = null;
+let currentUserRecord = null;
+let currentTransactions = [];
 
 function setMessage(id, message, error = false) {
   const element = $(id);
@@ -69,6 +71,8 @@ async function openUser(id) {
     ]);
     const user = data.user;
     currentUserId = user.id;
+    currentUserRecord = user;
+    currentTransactions = data.transactions || [];
     $('name').textContent = [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Üye';
     $('username').textContent = user.username ? '@' + user.username : 'Kullanıcı adı belirtilmemiş';
     $('email').textContent = `${user.email} · ${user.id}`;
@@ -80,13 +84,18 @@ async function openUser(id) {
     $('accountSaveMsg').textContent = '';
     $('securitySaveMsg').textContent = '';
     updateSecurityView(securityData.security);
-    $('txs').innerHTML = data.transactions.map(transaction => `<div class="tx"><b>${esc(transaction.id)} · ${transaction.type === 'deposit' ? 'Yatırım' : 'Çekim'} · ${esc(transaction.status)}</b><small>${money(transaction.amount)} · ${esc(transaction.network || '—')} · ${esc(dateTime(transaction.createdAt))}</small><small>${esc(transaction.txHash || 'TX hash yok')}</small></div>`).join('') || '<div class="admin-muted">İşlem yok.</div>';
+    $('txs').innerHTML = currentTransactions.map(transaction => `<div class="tx"><b>${esc(transaction.id)} · ${transaction.type === 'deposit' ? 'Yatırım' : 'Çekim'} · ${esc(transaction.status)}</b><small>${money(transaction.amount)} · ${esc(transaction.network || '—')} · ${esc(dateTime(transaction.createdAt))}</small><small>${esc(transaction.txHash || transaction.address || 'İşlem bilgisi yok')}</small><button class="copy-info" type="button" onclick="copyMemberOperationTransaction('${esc(transaction.id)}')">Destek özetini kopyala</button></div>`).join('') || '<div class="admin-muted">İşlem yok.</div>';
     $('panel').classList.add('open');
     $('panel').setAttribute('aria-hidden', 'false');
   } catch (error) {
     window.alert(error.message || 'Üye bilgileri alınamadı.');
   }
 }
+
+window.copyMemberOperationTransaction = id => {
+  const transaction = currentTransactions.find(item => String(item.id) === String(id));
+  if (transaction) return window.copySupportTransactionDetails?.(transaction, currentUserRecord || {}, window.SafeAdmin?.current?.() || {});
+};
 
 async function saveAccount(event) {
   event.preventDefault();
@@ -119,7 +128,7 @@ async function toggleSuspension() {
   if (!currentUserId || !currentSecurity) return;
   const action = currentSecurity.status === 'active' ? 'suspend' : 'restore';
   const prompt = action === 'suspend' ? 'Bu üyeyi askıya almak istiyor musunuz?' : 'Bu üyenin hesabını yeniden etkinleştirmek istiyor musunuz?';
-  if (!window.confirm(prompt)) return;
+  if (!await SafeDialog.confirm(prompt)) return;
   const button = $('securityAction');
   button.disabled = true;
   try {
@@ -143,7 +152,7 @@ async function toggleFlowRestriction(flow) {
   const label = isDeposit ? 'Yatırım' : 'Çekim';
   const action = isDeposit ? (frozen ? 'deposit_restore' : 'deposit') : (frozen ? 'withdrawal_restore' : 'withdrawal');
   const prompt = frozen ? `${label} işlemlerini yeniden açmak istiyor musunuz?` : `${label} işlemlerini bu üye için dondurmak istiyor musunuz?`;
-  if (!window.confirm(prompt)) return;
+  if (!await SafeDialog.confirm(prompt)) return;
   const button = $(isDeposit ? 'depositAction' : 'withdrawalAction');
   button.disabled = true;
   try {
@@ -162,7 +171,7 @@ async function toggleFlowRestriction(flow) {
 
 async function decideKyc(userId, decision) {
   const prompt = decision === 'approved' ? 'KYC başvurusunu onayla?' : 'KYC başvurusunu reddet?';
-  if (!window.confirm(prompt)) return;
+  if (!await SafeDialog.confirm(prompt)) return;
   try {
     await adminFetch('/kyc/decision', {method:'POST', body:JSON.stringify({userId, decision})});
     await load();

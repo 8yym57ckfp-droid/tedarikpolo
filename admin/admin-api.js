@@ -58,7 +58,8 @@ async function adminFetch(path,opts={}){
   if(r.status===401){location.href=ownerPortal?'/owner/login.html?denied=1':'/admin/login.html?denied=1';throw new Error('unauthorized');}
   if(d.error==='synthetic_run_not_found'||d.error==='test_run_team_scope_denied'){clearInvalidSyntheticRun();throw new Error(d.error);}
   if(r.status===403)throw new Error(d.message||(ownerPortal?'Owner paneline erişim reddedildi.':'Ekip paneline erişim reddedildi.'));
-  if(!r.ok)throw new Error(d.message||d.error||'request_failed');
+  const friendlyErrors={invalid_team_account:'Seçilen ekip hesabı bulunamadı. Ekip listesini yenileyip yeniden deneyin.',invalid_team_aqccount:'Seçilen ekip hesabı bulunamadı. Ekip listesini yenileyip yeniden deneyin.',invalid_2fa_code:'Owner doğrulama kodu kabul edilmedi. Güncel 6 haneli kodu girip yeniden deneyin.',invalid_team_2fa_code:'Ekip doğrulama kodu kabul edilmedi. Güncel 6 haneli kodu kontrol edin.'};
+  if(!r.ok)throw new Error(d.message||friendlyErrors[d.error]||d.error||'request_failed');
   return d;
 }
 async function adminLogin(email,password,code){const r=await fetch(ADMIN_API+'/login',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,code})});const d=await r.json();if(!r.ok)throw new Error(d.error||'invalid');return d;}

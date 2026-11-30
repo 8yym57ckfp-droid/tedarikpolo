@@ -417,3 +417,11 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .log
 .team-member-identity small{color:#83a5c4;font-size:10px;font-weight:750}
 @media(max-width:900px){html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head{top:5px;padding:9px 10px}.team-cash-shared{flex-wrap:wrap}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label{max-width:130px}}
 @media(max-width:650px){html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head{position:relative;top:auto;gap:9px}.team-cash-shared{order:3;flex:1 1 100%;justify-content:space-between}.team-cash-shared>span:not(.team-cash-shared-status){min-width:65px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-chip{height:40px!important;padding-right:8px!important}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label{max-width:105px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label small{max-width:105px}.team-dashboard-actions{flex-wrap:wrap}.claimed-withdrawals-card .section-head{align-items:flex-start}}
+.admin-password-field{position:relative;width:100%}
+.admin-login .admin-card .admin-password-field input{padding-right:52px!important}
+.admin-password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:transparent;color:#5b9ad1;cursor:pointer}
+.admin-password-toggle:hover{background:rgba(58,166,245,.12);color:#8acaff}
+.admin-password-toggle:focus-visible{outline:2px solid #4caefa;outline-offset:1px}
+.admin-password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.member-pages-access-card{margin-top:15px;padding:20px}.member-pages-access-head{display:flex;justify-content:space-between;align-items:center;gap:20px}.member-pages-access-head h2{margin:4px 0 6px;font-size:18px}.member-pages-access-head p{max-width:780px;margin:0;color:#aa98c1;font-size:12px;line-height:1.6}
+@media(max-width:650px){.member-pages-access-head{align-items:flex-start}.member-pages-access-head p{max-width:none}}

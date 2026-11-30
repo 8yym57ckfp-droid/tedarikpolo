@@ -69,7 +69,7 @@ async function confirmPaid(){
 }
 async function cancelPreparedDeposit(){
   const state=session();if(!state)return;
-  if(!confirm('Henüz transfer göndermediyseniz bu adresi kapatıp yatırım akışını iptal edin. Transfer gönderdiyseniz iptal etmeyin. Vazgeçmek istiyor musunuz?'))return;
+  if(!await SafeDialog.confirm('Henüz transfer göndermediyseniz bu adresi kapatıp yatırım akışını iptal edin. Transfer gönderdiyseniz iptal etmeyin. Vazgeçmek istiyor musunuz?'))return;
   try{const response=await fetch('/api/deposits/intent/cancel',{method:'POST',headers:apiHeaders(),body:JSON.stringify({intentId:state.intentId})});if(!response.ok)throw new Error('Yatırım adresi iptal edilemedi.');clearSession();document.getElementById('paymentCard').style.display='none';document.getElementById('setupCard').style.display='block';document.getElementById('txHashInput').value='';document.getElementById('step2dot').classList.remove('active');}catch(e){alert(e.message);}
 }
 async function initializeDepositPage(){loadInvestmentCompanies();

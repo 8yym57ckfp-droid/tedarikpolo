@@ -66,13 +66,13 @@ async function assignWalletTeam(id,teamId){try{await updateWallet(id,{teamId:tea
 async function toggleWallet(id,active){try{await updateWallet(id,{active});}catch(e){alert('Adres durumu güncellenemedi: '+e.message);}}
 async function editWallet(id){
   const w=wallets.find(x=>x.id===id);if(!w)return;
-  const label=prompt('Hesap adı:',w.label);if(label===null)return;
-  const address=prompt('Cüzdan adresi:',w.address);if(address===null)return;
+  const label=await SafeDialog.prompt('Hesap adı:',w.label);if(label===null)return;
+  const address=await SafeDialog.prompt('Cüzdan adresi:',w.address);if(address===null)return;
   const payload={label:label.trim(),address:address.trim()};
   const locked=[];
   for(const [key,ownerKey,title] of [['minDepositAmount','minDepositOwnerSet','Alt yatırım limiti'],['maxDepositAmount','maxDepositOwnerSet','Üst yatırım limiti']]){
     if(!w[ownerKey]){
-      const value=prompt(`${title} (boş bırakılırsa limitsiz):`,w[key]??'');if(value===null)return;payload[key]=value.trim();
+      const value=await SafeDialog.prompt(`${title} (boş bırakılırsa limitsiz):`,w[key]??'');if(value===null)return;payload[key]=value.trim();
     }else locked.push(title.toLocaleLowerCase('tr-TR'));
   }
   try{
@@ -83,7 +83,7 @@ async function editWallet(id){
     alert(message);
   }
 }
-async function removeWallet(id){const w=wallets.find(x=>x.id===id);if(!w||!confirm(`${w.label} kaldırılsın mı? Geçmiş işlemlerde kullanılan adres pasif yapılır.`))return;try{await adminFetch('/wallet-addresses',{method:'POST',body:JSON.stringify({action:'delete',id})});await refreshWalletDataAfterWrite();}catch(e){alert('Adres kaldırılamadı: '+e.message);}}
+async function removeWallet(id){const w=wallets.find(x=>x.id===id);if(!w||!await SafeDialog.confirm(`${w.label} kaldırılsın mı? Geçmiş işlemlerde kullanılan adres pasif yapılır.`))return;try{await adminFetch('/wallet-addresses',{method:'POST',body:JSON.stringify({action:'delete',id})});await refreshWalletDataAfterWrite();}catch(e){alert('Adres kaldırılamadı: '+e.message);}}
 window.addAddress=addAddress;window.toggleWallet=toggleWallet;window.editWallet=editWallet;window.removeWallet=removeWallet;window.assignWalletTeam=assignWalletTeam;
 loadWalletData().catch(e=>{const msg=$('msg');if(msg){msg.textContent='Sunucu verileri yüklenemedi: '+e.message;msg.style.color='#d74754';}});
 setInterval(()=>loadWalletData().catch(()=>{}),15000);

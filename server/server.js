@@ -63,6 +63,18 @@ async function getMaintenance(){
   return JSON.parse(JSON.stringify(DEFAULT_MAINTENANCE));
 }
 async function saveMaintenance(next){if(pool){await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['maintenance',JSON.stringify(next)]);return next;}fs.writeFileSync(MAINTENANCE_DATA,JSON.stringify(next,null,2));return next;}
+async function getMemberPagesAccess(){
+  let stored={};
+  if(pool){const result=await pool.query('SELECT content FROM site_content WHERE id=$1',['member-pages-access']);stored=result.rows[0]?.content||{};}
+  else stored=readDb().memberPagesAccess||{};
+  return {enabled:stored.enabled!==false,updatedAt:stored.updatedAt||null};
+}
+async function saveMemberPagesAccess(enabled){
+  const next={enabled:!!enabled,updatedAt:new Date().toISOString()};
+  if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['member-pages-access',JSON.stringify(next)]);
+  else{const db=readDb();db.memberPagesAccess=next;writeDb(db);}
+  return next;
+}
 
 async function getRateSettings(){
   if(pool){const r=await pool.query('SELECT content FROM site_content WHERE id=$1',['rate-settings']);return {...DEFAULT_RATE_SETTINGS,...(r.rows[0]?.content||{})};}
@@ -580,6 +592,7 @@ function sendFile(req,res){
   const file=path.join(ROOT,url);
   fs.stat(file,(err,st)=>{if(err||!st.isFile())return json(res,404,{error:'not_found'});const ext=path.extname(file).toLowerCase();const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(file).pipe(res);});
 }
+function emptyNotFound(res){res.writeHead(404,{'Cache-Control':'no-store'});res.end();}
 function redirect(res,location){res.writeHead(302,{'Location':location,'Cache-Control':'no-store'});res.end();}
 
 async function insertTransaction(tx, client=null){
@@ -909,6 +922,9 @@ async function route(req,res){
     return json(res,200,{ok:true});
   }
   await refreshTransactionExpiry();
+  const requestPath=new URL(req.url,'http://localhost').pathname;
+  const isStaffApi=requestPath==='/api/owner'||requestPath.startsWith('/api/owner/')||requestPath==='/api/admin'||requestPath.startsWith('/api/admin/');
+  if(requestPath.startsWith('/api/')&&!isStaffApi&&!['/api/system/maintenance','/api/telegram/webhook'].includes(requestPath)&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
   if(req.url==='/api/system/maintenance' && req.method==='GET') return json(res,200,{maintenance:await getMaintenance()});
   if(req.url==='/api/content' && req.method==='GET')return json(res,200,{items:(await getPublishedContent()).filter(x=>x.published)});
 
@@ -961,6 +977,7 @@ async function route(req,res){
     return json(res,200,{ok:true,telegram:publicSupportTelegramConfig(config),webhook});
   }
   const staticPath=new URL(req.url,'http://localhost').pathname;
+  if(req.method==='GET'&&(staticPath==='/'||/\.html?$/i.test(staticPath))&&!staticPath.startsWith('/owner/')&&!staticPath.startsWith('/admin/')&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
   if(req.method==='GET'&&staticPath.endsWith('.html')){
     if(staticPath.startsWith('/owner/')){
       if(owner&&staticPath==='/owner/login.html')return redirect(res,'/owner/dashboard.html');
@@ -975,6 +992,7 @@ async function route(req,res){
     if(staticPath.startsWith('/admin/')){
       if(teamAdmin&&staticPath==='/admin/dashboard.html')return redirect(res,'/admin/team-dashboard.html');
       if(teamAdmin&&staticPath==='/admin/login.html')return redirect(res,'/admin/team-dashboard.html');
+      if(teamAdmin&&staticPath==='/admin/settings.html')return redirect(res,'/admin/profile.html#security');
       if(!teamAdmin&&staticPath!=='/admin/login.html')return redirect(res,'/admin/login.html?session=team');
       if(teamAdmin&&/^\/admin\/(?:users?|members?|user-center|user-detail|audit)\.html$/.test(staticPath))return redirect(res,'/admin/team-dashboard.html?access=denied');
       if(teamAdmin){
@@ -994,6 +1012,13 @@ async function route(req,res){
   }
   if(req.url==='/api/owner/me' && req.method==='GET'){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});return json(res,200,{owner:{id:owner.ownerId,email:owner.email,role:owner.role}},{'Set-Cookie':sessionCookie(OWNER_COOKIE,parseCookies(req)[OWNER_COOKIE],STAFF_TTL)});
+  }
+  if(new URL(req.url,'http://localhost').pathname==='/api/owner/member-pages-access'&&['GET','POST'].includes(req.method)){
+    if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
+    if(req.method==='GET')return json(res,200,{access:await getMemberPagesAccess()});
+    const b=await body(req);if(typeof b.enabled!=='boolean')return json(res,400,{error:'invalid_member_pages_access',message:'Üye sayfaları erişim durumunu seçin.'});
+    const access=await saveMemberPagesAccess(b.enabled);addAudit('member_pages_access_updated',owner.email,{enabled:access.enabled});
+    return json(res,200,{ok:true,access});
   }
   if(req.url==='/api/owner/team-accounts' && req.method==='GET'){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
@@ -1048,7 +1073,7 @@ async function route(req,res){
   const requestedTestRun=requestedTestRunId?await getSyntheticFinanceRun(requestedTestRunId):null;
   if(requestedTestRunId&&!requestedTestRun)return json(res,404,{error:'synthetic_run_not_found'});
   if(requestedTestRunId&&!owner&&(!teamAdmin||String(requestedTestRun.teamAccountId||'')!==String(teamAdmin.adminId)))return json(res,403,{error:'test_run_team_scope_denied'});
-  const ownerOnlyAdminRequest=adminPath==='/api/admin/content'||adminPath==='/api/admin/maintenance'||adminPath==='/api/admin/request-limits'||adminPath==='/api/admin/deposit-settings'||adminPath.startsWith('/api/admin/synthetic-finance')||adminPath.startsWith('/api/admin/team-accounts')||adminPath.startsWith('/api/admin/audit')||adminPath.startsWith('/api/admin/user-center')||adminPath.startsWith('/api/admin/user/')||adminPath.startsWith('/api/admin/kyc')||(adminPath==='/api/admin/rates'&&req.method==='POST');
+  const ownerOnlyAdminRequest=adminPath==='/api/admin/content'||adminPath==='/api/admin/maintenance'||adminPath==='/api/admin/request-limits'||adminPath==='/api/admin/deposit-settings'||adminPath==='/api/admin/member-pages-access'||adminPath.startsWith('/api/admin/synthetic-finance')||adminPath.startsWith('/api/admin/team-accounts')||adminPath.startsWith('/api/admin/audit')||adminPath.startsWith('/api/admin/user-center')||adminPath.startsWith('/api/admin/user/')||adminPath.startsWith('/api/admin/kyc')||(adminPath==='/api/admin/rates'&&req.method==='POST');
   if(teamAdmin&&!owner&&ownerOnlyAdminRequest)return json(res,403,{error:'owner_only'});
   if(teamAdmin&&!owner){const permission=teamPermissionForPath(adminPath);if(!teamAdmin.permissions?.[permission])return json(res,403,{error:'team_permission_denied',permission});}
   if(req.url==='/api/admin/verify-2fa' && req.method==='POST'){if(!admin)return json(res,401,{error:'unauthorized'});const b=await body(req),code=String(b.code||'').trim(),teamAccount=teamAdmin? (await getTeamAccounts()).find(account=>account.id===teamAdmin.adminId):null,secret=owner?ADMIN_TOTP_SECRET:teamAccount?.totpSecret,valid=!!secret&&verifyTotp(secret,code);if(!/^\d{6}$/.test(code)||!valid)return json(res,401,{error:'invalid_2fa_code'});addAudit('admin_sensitive_change_verified',admin.email,{role:admin.role});return json(res,200,{ok:true})}
@@ -1088,7 +1113,10 @@ async function route(req,res){
     if(!owner)return json(res,403,{error:'owner_only'});
     const b=await body(req),email=String(b.email||'').trim().toLowerCase(),password=String(b.password||'');
     if(!/^\d{6}$/.test(String(b.ownerTotpCode||''))||!ADMIN_TOTP_SECRET||!verifyTotp(ADMIN_TOTP_SECRET,String(b.ownerTotpCode)))return json(res,401,{error:'invalid_2fa_code'});
-    if(!validEmail(email)||email===ADMIN_EMAIL.toLowerCase()||password.length<12||password===ADMIN_PASSWORD)return json(res,400,{error:'invalid_team_account'});
+    if(!validEmail(email))return json(res,400,{error:'invalid_team_email',message:'Geçerli bir ekip e-posta adresi girin.'});
+    if(email===ADMIN_EMAIL.toLowerCase())return json(res,400,{error:'team_email_matches_owner',message:'Ekip hesabı e-postası Owner hesabından farklı olmalı.'});
+    if(password.length<12)return json(res,400,{error:'invalid_team_password',message:'Ekip hesabı parolası en az 12 karakter olmalı.'});
+    if(password===ADMIN_PASSWORD)return json(res,400,{error:'team_password_matches_owner',message:'Güvenlik için ekip hesabına Owner parolasından farklı bir parola belirleyin.'});
     const controls=readTeamControls(b,{},true);if(!controls)return json(res,400,{error:'invalid_team_settings',message:'Cüzdan sınırı, teminat ve otomatik duraklatma değerlerini kontrol edin.'});
     const accounts=await getTeamAccounts();if(accounts.some(account=>account.email.toLowerCase()===email))return json(res,409,{error:'team_email_in_use'});
     const suppliedSecret=String(b.totpSecret||'').replace(/[\s-]/g,'').replace(/=+$/,'').toUpperCase();
@@ -1412,9 +1440,10 @@ async function route(req,res){
   }
   if(adminQuery.pathname==='/api/admin/data-tools/transaction'&&req.method==='POST'){
     if(!owner)return json(res,403,{error:'owner_only'});
-    const b=await body(req),userKey=String(b.userId||b.email||'').trim(),type=String(b.type||'').trim().toLowerCase(),amount=managementNumber(b.amount),status=String(b.status||'approved').trim().toLowerCase(),applyBalance=b.applyToBalance===true,requestKey=String(b.requestKey||'').trim().slice(0,128),createdAt=parseManagementDate(b.createdAt)||new Date().toISOString(),network=String(b.network||'').trim().toUpperCase(),address=String(b.address||'').trim(),companyName=String(b.companyName||'').trim().slice(0,80);
+    const b=await body(req),userKey=String(b.userId||b.email||'').trim(),type=String(b.type||'').trim().toLowerCase(),amount=managementNumber(b.amount),status=String(b.status||'approved').trim().toLowerCase(),applyBalance=b.applyToBalance===true,requestKey=String(b.requestKey||'').trim().slice(0,128),createdAt=parseManagementDate(b.createdAt)||new Date().toISOString(),network=String(b.network||'').trim().toUpperCase(),address=String(b.address||'').trim(),companyName=String(b.companyName||'').trim().slice(0,80),walletId=String(b.walletId||'').trim();
     if(!userKey||!['deposit','withdrawal'].includes(type)||!Number.isFinite(amount)||amount<=0||!['pending','approved','rejected'].includes(status)||String(b.createdAt||'').trim()&&!parseManagementDate(b.createdAt))return json(res,400,{error:'invalid_manual_transaction',message:'Üye, yatırım/çekim türü, geçerli tutar, durum ve tarih bilgilerini kontrol edin.'});
     if(type==='withdrawal'&&(!isValidNetwork(network)||!isValidAddress(network,address)))return json(res,400,{error:'invalid_withdrawal_destination',message:'Çekim için TRC20 veya ERC20 ağını ve seçilen ağla uyumlu cüzdan adresini girin.'});
+    const depositWallet=type==='deposit'&&walletId?(await getWalletAddresses()).find(wallet=>String(wallet.id)===walletId):null;if(type==='deposit'&&walletId&&!depositWallet)return json(res,400,{error:'invalid_deposit_wallet',message:'Seçilen yatırım cüzdanı bulunamadı.'});
     const configuredCompanies=await getWithdrawalCompanies();if(type==='withdrawal'&&configuredCompanies.length&&!configuredCompanies.includes(companyName))return json(res,400,{error:'invalid_withdrawal_company',message:'Çekim için listeden geçerli bir firma seçin.'});
     if(applyBalance&&status!=='approved')return json(res,400,{error:'only_approved_affects_balance',message:'Bakiyeye yalnızca onaylı işlem uygulanabilir.'});
     const now=new Date().toISOString(),id=makeTxId();let user,client=null,db=null,tx,collateralSync=null;
@@ -1423,8 +1452,8 @@ async function route(req,res){
       else{db=readDb();user=db.users.find(item=>String(item.id)===userKey||String(item.email||'').toLowerCase()===userKey.toLowerCase())||null;}
       if(!user||!isProductionUser(user)){if(pool)await client.query('ROLLBACK');return json(res,404,{error:'user_not_found'});}
       if(requestKey){const duplicate=pool?(await client.query('SELECT id FROM transactions WHERE request_key=$1 AND user_id=$2 LIMIT 1',[requestKey,user.id])).rows[0]:(db.transactions||[]).find(item=>item.requestKey===requestKey&&String(item.userId)===String(user.id));if(duplicate){if(pool)await client.query('ROLLBACK');return json(res,200,{ok:true,idempotent:true,transactionId:duplicate.id});}}
-      tx={id,userId:user.id,type,amount,currency:String(b.currency||'USDT').trim().slice(0,10)||'USDT',network:type==='withdrawal'?network:(String(b.network||'').trim().slice(0,30)||null),address:type==='withdrawal'?address:null,companyName:type==='withdrawal'?(companyName||null):null,status,createdAt,expiresAt:status==='pending'?new Date(new Date(createdAt).getTime()+TX_CONTROL.autoRejectMinutes*60000).toISOString():null,txHash:null,requestedAmount:amount,receivedAmount:null,decisionBy:status==='approved'?owner.email:null,decisionAt:status==='approved'?now:null,teamAccountId:null,requestKey:requestKey||null,isSynthetic:false,testRunId:null};
-      if(b.teamEmail){const team=(await getTeamAccounts()).find(item=>item.email.toLowerCase()===String(b.teamEmail).trim().toLowerCase());if(!team)throw new Error('team_not_found');tx.teamAccountId=team.id;}
+      tx={id,userId:user.id,type,amount,currency:String(b.currency||'USDT').trim().slice(0,10)||'USDT',network:type==='withdrawal'?network:(depositWallet?.network||String(b.network||'').trim().slice(0,30)||null),address:type==='withdrawal'?address:(depositWallet?.address||null),companyName:type==='withdrawal'?(companyName||null):null,status,createdAt,expiresAt:status==='pending'?new Date(new Date(createdAt).getTime()+TX_CONTROL.autoRejectMinutes*60000).toISOString():null,txHash:null,requestedAmount:amount,receivedAmount:null,decisionBy:status==='approved'?owner.email:null,decisionAt:status==='approved'?now:null,walletId:depositWallet?.id||null,teamAccountId:depositWallet?.teamId||null,requestKey:requestKey||null,isSynthetic:false,testRunId:null};
+      if(b.teamEmail){const team=(await getTeamAccounts()).find(item=>item.email.toLowerCase()===String(b.teamEmail).trim().toLowerCase());if(!team)throw new Error('team_not_found');if(depositWallet?.teamId&&String(depositWallet.teamId)!==String(team.id))throw new Error('wallet_team_mismatch');tx.teamAccountId=team.id;}
       if(tx.teamAccountId&&type==='deposit'&&status==='approved'){
         if(pool){const lockedTeam=await client.query('SELECT collateral_total AS "collateralTotal" FROM team_accounts WHERE id=$1 FOR UPDATE',[tx.teamAccountId]);if(lockedTeam.rows[0]&&Number(lockedTeam.rows[0].collateralTotal||0)<=0){const capacity=await getTeamInvestmentCapacity(client,tx.teamAccountId);if(amount>capacity.available+1e-8)throw new Error('team_investment_capacity_exceeded');}}
         else{const team=(db.teamAccounts||[]).find(item=>item.id===tx.teamAccountId);if(team&&Number(team.collateralTotal||0)<=0){const metrics=teamCollateralMetrics(tx.teamAccountId,db.transactions||[],db.walletAddresses||[],db.depositIntents||[],db.teamCapacityAdjustments||[]);if(amount>metrics.investmentCapacityAvailable+1e-8)throw new Error('team_investment_capacity_exceeded');}}
@@ -1433,8 +1462,8 @@ async function route(req,res){
       if(pool)await insertTransaction(tx,client);else if(!tx.teamAccountId){db.transactions=db.transactions||[];db.transactions.unshift(tx);}
       const ownerWithdrawalAdvance=type==='withdrawal'&&status==='pending';if(applyBalance||ownerWithdrawalAdvance)await addLedgerEntry({userId:user.id,transactionId:id,direction:ownerWithdrawalAdvance?'credit':type==='deposit'?'credit':'debit',amount,currency:tx.currency,reason:ownerWithdrawalAdvance?'Owner tarafından çekilebilir bakiyeye eklenen çekim tutarı':String(b.reason||'Owner tarafından eklenen onaylı işlem').trim().slice(0,250),metadata:{source:ownerWithdrawalAdvance?'owner_withdrawal_advance':'owner_data_tools',actor:owner.email,effectiveAt:createdAt,withdrawalAdvance:ownerWithdrawalAdvance},createdAt:now},client,db);
       if(pool)await client.query('COMMIT');else writeDb(db);
-    }catch(error){if(pool&&client)await client.query('ROLLBACK');if(error.code==='23505')return json(res,409,{error:'duplicate_transaction'});if(error.message==='negative_balance')return json(res,409,{error:'negative_balance',message:'Çekim bakiyeyi sıfırın altına düşüreceği için eklenmedi.'});if(error.message==='team_not_found')return json(res,400,{error:'team_not_found',message:'Ekip hesabı bulunamadı.'});if(error.message==='team_collateral_limit_exceeded')return json(res,409,{error:error.message,message:'Bu işlem ekip teminat sınırını aşıyor.'});if(error.message==='team_investment_capacity_exceeded')return json(res,409,{error:error.message,message:'Teminatsız kullanıcının ödenmiş çeklere dayalı yatırım limiti yetersiz.'});throw error;}finally{if(client)client.release();}
-    addAudit('owner_transaction_added',owner.email,{transactionId:id,userId:user.id,type,amount,status,appliedToBalance:applyBalance,teamAccountId:tx.teamAccountId,createdAt});if(collateralSync?.autoPausedTeamAccountId)addAudit('team_account_collateral_auto_paused',tx.teamAccountId,{teamAccountId:tx.teamAccountId,transactionId:id});if(collateralSync?.autoResumedTeamAccountId)addAudit('team_account_collateral_auto_resumed',tx.teamAccountId,{teamAccountId:tx.teamAccountId,transactionId:id});return json(res,201,{ok:true,transaction:tx});
+    }catch(error){if(pool&&client)await client.query('ROLLBACK');if(error.code==='23505')return json(res,409,{error:'duplicate_transaction'});if(error.message==='negative_balance')return json(res,409,{error:'negative_balance',message:'Çekim bakiyeyi sıfırın altına düşüreceği için eklenmedi.'});if(error.message==='team_not_found')return json(res,400,{error:'team_not_found',message:'Ekip hesabı bulunamadı.'});if(error.message==='wallet_team_mismatch')return json(res,400,{error:'wallet_team_mismatch',message:'Seçilen cüzdan, seçilen ekibe bağlı değil. Ekip ve cüzdanı kontrol edin.'});if(error.message==='team_collateral_limit_exceeded')return json(res,409,{error:error.message,message:'Bu işlem ekip teminat sınırını aşıyor.'});if(error.message==='team_investment_capacity_exceeded')return json(res,409,{error:error.message,message:'Teminatsız kullanıcının ödenmiş çeklere dayalı yatırım limiti yetersiz.'});throw error;}finally{if(client)client.release();}
+    addAudit('owner_transaction_added',owner.email,{transactionId:id,userId:user.id,type,amount,status,appliedToBalance:applyBalance,walletId:tx.walletId||null,teamAccountId:tx.teamAccountId,createdAt});if(collateralSync?.autoPausedTeamAccountId)addAudit('team_account_collateral_auto_paused',tx.teamAccountId,{teamAccountId:tx.teamAccountId,transactionId:id});if(collateralSync?.autoResumedTeamAccountId)addAudit('team_account_collateral_auto_resumed',tx.teamAccountId,{teamAccountId:tx.teamAccountId,transactionId:id});return json(res,201,{ok:true,transaction:tx});
   }
   const reverseManualTxMatch=adminQuery.pathname.match(/^\/api\/admin\/data-tools\/transactions\/([^/]+)$/);
   if(reverseManualTxMatch&&req.method==='POST'){

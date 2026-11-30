@@ -30,7 +30,7 @@ async function copyHistoryInfo(id) {
 }
 async function reopenHistoryTransaction(id) {
   const tx=historyById(id); if(!tx || !['rejected','auto-rejected'].includes(tx.status)) return;
-  if(!confirm(id+' işlemini yeniden inceleme sırasına almak istiyor musunuz?')) return;
+  if(!await SafeDialog.confirm(id+' işlemini yeniden inceleme sırasına almak istiyor musunuz?')) return;
   try { await adminFetch('/transactions/reopen',{method:'POST',body:JSON.stringify({transactionId:id})}); location.href='requests.html?type='+encodeURIComponent(tx.type)+'&open='+encodeURIComponent(id)+(historyTestRunId?'&testRunId='+encodeURIComponent(historyTestRunId):''); }
   catch(e) { alert(e.message||'İşlem yeniden açılamadı.'); }
 }

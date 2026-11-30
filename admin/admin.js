@@ -6,17 +6,45 @@ function formatTime(s){let m=Math.floor(s/60),sec=s%60;return String(m).padStart
 function tick(){document.querySelectorAll('.timer').forEach(el=>{let s=parseInt(el.dataset.seconds||'0');if(s>0)s--;el.dataset.seconds=s;el.textContent=s?formatTime(s):'Otomatik reddediliyor';el.classList.remove('timer-green','timer-yellow','timer-red');if(s>600)el.classList.add('timer-green');else if(s>300)el.classList.add('timer-yellow');else if(s>0)el.classList.add('timer-red');else{el.classList.add('timer-red');if(el.dataset.autored==='1'){el.textContent='Otomatik reddedildi'}}})}
 setInterval(tick,1000)
 
+let supportTeamAccountsPromise=null;
 window.copySupportTransactionDetails=async function(transaction,user={},team={}){
   if(!transaction)return;
-  const displayName=[user.firstName,user.lastName].filter(Boolean).join(' ').trim()||user.name||transaction.userId||'—';
-  const username=user.username?('@'+String(user.username).replace(/^@/,'')):'—';
-  const requested=Number(transaction.requestedAmount??transaction.amount),approved=Number(transaction.receivedAmount??transaction.amount);
-  const amountLine=Math.abs(requested-approved)>1e-8?`Talep / onaylanan tutar: ${requested.toLocaleString('tr-TR')} / ${approved.toLocaleString('tr-TR')} USDT`:`Tutar: ${approved.toLocaleString('tr-TR')} USDT`;
-  const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Süre doldu'};
-  const teamLabel=transaction.teamName||transaction.teamEmail||transaction.teamAccountId||team.email||team.id||'Belirtilmedi';
-  const lines=['SafePays · Destek işlem özeti','İşlem ID: '+(transaction.id||'—'),'Ekip: '+teamLabel,'Üye: '+displayName,'Kullanıcı adı: '+username,'Üye ID: '+(transaction.userId||user.id||'—'),'İşlem tipi: '+(transaction.type==='deposit'?'Yatırım':transaction.type==='withdrawal'?'Çekim':transaction.type||'—'),amountLine,'Ağ: '+(transaction.network||'—'),'TX Hash / adres: '+(transaction.txHash||transaction.address||'—'),'Durum: '+(statusLabel[transaction.status]||transaction.status||'—'),'Oluşturulma: '+(transaction.createdAt?new Date(transaction.createdAt).toLocaleString('tr-TR'):'—'),'Son işlem: '+(transaction.decisionAt?new Date(transaction.decisionAt).toLocaleString('tr-TR'):'—')].join('\n');
-  try{await navigator.clipboard.writeText(lines);}catch(_){const field=document.createElement('textarea');field.value=lines;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();try{document.execCommand('copy');}finally{field.remove();}}
-  alert('Destek için işlem özeti kopyalandı.');
+  const value=(...items)=>items.find(item=>item!==undefined&&item!==null&&String(item).trim()!=='')??'—';
+  const formatDate=value=>{if(!value||value==='—')return '—';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString('tr-TR');};
+  const firstName=value(user.firstName,transaction.firstName),lastName=value(user.lastName,transaction.lastName);
+  const name=[firstName,lastName].filter(part=>part!=='—').join(' ')||value(user.name,transaction.userName,transaction.userId);
+  const requested=Number(transaction.requestedAmount??transaction.amount),approved=Number(transaction.receivedAmount??transaction.approvedAmount??transaction.amount);
+  const amount=Number.isFinite(requested)&&Number.isFinite(approved)&&Math.abs(requested-approved)>1e-8
+    ?`${requested.toLocaleString('tr-TR')} talep / ${approved.toLocaleString('tr-TR')} onay`
+    :`${(Number.isFinite(approved)?approved:0).toLocaleString('tr-TR')}`;
+  const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Süre doldu',cancelled:'İptal edildi',reversed:'Geri alındı'};
+  const isTeamAccount=team.role==='Team Admin'||team.role==='team_admin'||team.role==='team';
+  const teamId=value(transaction.teamAccountId,transaction.teamId,transaction.claimedByTeamId,isTeamAccount?team.id:undefined);
+  let assignedTeam=null;
+  if(location.pathname.includes('/owner/')&&teamId!=='—'&&typeof window.adminFetch==='function'){
+    try{supportTeamAccountsPromise=supportTeamAccountsPromise||window.adminFetch('/team-accounts').then(data=>Array.isArray(data.accounts)?data.accounts:[]);assignedTeam=(await supportTeamAccountsPromise).find(account=>String(account.id)===String(teamId))||null;}
+    catch(_){supportTeamAccountsPromise=null;}
+  }
+  const teamEmail=value(transaction.teamEmail,transaction.claimedByTeamEmail,assignedTeam?.email,isTeamAccount?team.email:undefined);
+  const wallet=value(transaction.walletLabel,transaction.walletName,transaction.walletId,transaction.depositWalletId);
+  const fields=[
+    ['İşlem ID',value(transaction.id)],['Üye ID',value(transaction.userId,user.id)],['Ad',firstName],['Soyad',lastName],
+    ['Kullanıcı adı',user.username?('@'+String(user.username).replace(/^@/,'')):value(transaction.username)],
+    ['E-posta',value(user.email,transaction.userEmail,transaction.email)],['Telefon',value(user.phone,transaction.phone)],
+    ['İşlem türü',transaction.type==='deposit'?'Yatırım':transaction.type==='withdrawal'?'Çekim':value(transaction.type)],
+    ['Tutar',amount+' '+value(transaction.currency,'USDT')],['Durum',statusLabel[transaction.status]||value(transaction.status)],
+    ['Ekip',value(transaction.teamName,transaction.claimedByTeamName,assignedTeam?.email,isTeamAccount?team.name:undefined)],['Ekip e-postası',teamEmail],['Ekip ID',teamId],
+    ['Cüzdan',wallet],['Cüzdan türü',value(transaction.walletType,transaction.network)],['Ağ',value(transaction.network)],
+    ['Adres',value(transaction.address,transaction.walletAddress,transaction.depositAddress)],['TX Hash',value(transaction.payoutTxHash,transaction.txHash)],
+    ['Firma / birim',value(transaction.companyName,transaction.providerName)],
+    ['Oluşturulma',formatDate(transaction.createdAt)],['Karar zamanı',formatDate(transaction.decisionAt)],['Son kullanım',formatDate(transaction.expiresAt)],
+    ['Kararı veren',value(transaction.decisionBy,transaction.decidedBy,transaction.approvedBy)],
+    ['Ret açıklaması',value(transaction.rejectionReason,transaction.rejectedReason)],
+    ['Kayıt kaynağı',transaction.isTestData||transaction.isSynthetic?'Test işlemi':value(transaction.source)]
+  ];
+  const line='SafePays destek özeti | '+fields.map(([label,data])=>`${label}: ${String(data).replace(/[\r\n|]+/g,' ').trim()}`).join(' | ');
+  try{await navigator.clipboard.writeText(line);}catch(_){const field=document.createElement('textarea');field.value=line;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();let copied=false;try{copied=document.execCommand('copy');}catch(__){}finally{field.remove();}if(!copied){alert('İşlem özeti kopyalanamadı. Tarayıcı pano iznini kontrol edin.');return false;}}
+  alert('Destek için işlem özeti kopyalandı.');return true;
 };
 
 // Apply consistent semantic colors to financial values in every staff table.

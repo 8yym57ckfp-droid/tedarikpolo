@@ -17,6 +17,8 @@
   $('teamPaidChecksCapacity').addEventListener('change',syncCollateralMode);
   $('teamCollateralTotal').addEventListener('input',()=>{if(Number($('teamCollateralTotal').value)===0){$('teamPaidChecksCapacity').checked=true;syncCollateralMode();}});
   function syncSaveButton(){const id=$('teamAccountId').value,email=$('teamEmail').value.trim(),password=$('teamPassword').value;const ready=$('teamEmail').validity.valid&&(!!id||password.length>=12)&&(!password||password.length>=12);$('saveTeamAccount').classList.toggle('is-ready',ready);}
+  function makeTeamTotpSecret(){const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',bytes=crypto.getRandomValues(new Uint8Array(20));let bits=0,value=0,out='';for(const byte of bytes){value=(value<<8)|byte;bits+=8;while(bits>=5){out+=alphabet[(value>>(bits-5))&31];bits-=5;}}if(bits)out+=alphabet[(value<<(5-bits))&31];return out;}
+  $('generateTeamTotpSecret').addEventListener('click',()=>{$('teamTotpSecret').value=makeTeamTotpSecret();$('teamAccountMessage').textContent='Yeni 2FA anahtarı oluşturuldu. Hesabı kaydettiğinizde bu anahtar ekiple paylaşılmaya hazır olacak.';});
   ['teamEmail','teamPassword'].forEach(id=>{const field=$(id);field.addEventListener('input',syncSaveButton);field.addEventListener('change',syncSaveButton);});
   function closeAccountTotp(){accountTotpBackdrop.hidden=true;pendingAccountSave=null;pendingTwoFactorVerification=null;accountTotpCode.value='';accountTotpStatus.textContent='';accountTotpStatus.className='team-action-dialog-status';accountTotpSubmit.disabled=false;}
   $('teamAccountTotpCancel').addEventListener('click',closeAccountTotp);
@@ -27,7 +29,8 @@
   async function request(url,body){
     const response=await fetch('../api/owner/team-accounts'+url,{method:body?'POST':'GET',credentials:'include',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
     const data=await response.json().catch(()=>({error:'invalid_response'}));
-    if(!response.ok)throw new Error(data.message||data.error||'Ekip hesabı işlemi tamamlanamadı.');
+    const messages={invalid_team_account:'Ekip hesabı bulunamadı. Listeyi yenileyip yeniden deneyin.',invalid_team_aqccount:'Ekip hesabı bulunamadı. Listeyi yenileyip yeniden deneyin.',invalid_2fa_code:'Owner doğrulama kodu kabul edilmedi. Owner hesabındaki doğrulayıcı kodunu süresi dolmadan yeniden girin.',invalid_team_2fa_code:'Ekip doğrulama kodu hatalı. Ekip doğrulayıcı uygulamasındaki güncel kodu kontrol edin.',invalid_team_totp_secret:'2FA anahtarı geçerli Base32 biçiminde değil.',team_email_in_use:'Bu e-posta başka bir ekip hesabında kullanılıyor.',team_account_not_found:'Ekip hesabı bulunamadı veya silinmiş.',team_email_matches_owner:'Ekip hesabı e-postası Owner hesabından farklı olmalı.',team_password_matches_owner:'Ekip hesabı parolası Owner parolasından farklı olmalı.',invalid_team_settings:'Cüzdan sınırı, teminat ve otomatik duraklatma değerlerini kontrol edin.'};
+    if(!response.ok)throw new Error(data.message||messages[data.error]||data.error||'Ekip hesabı işlemi tamamlanamadı.');
     return data;
   }
   function render(){
@@ -103,10 +106,10 @@
   };
   window.recordTeamRepayment=async id=>{
     const account=accounts.find(item=>item.id===id);if(!account)return;
-    const raw=prompt(`${account.email} için merkeze fiilen alınan geri ödeme tutarı (USDT):`);if(raw===null)return;
+    const raw=await SafeDialog.prompt(`${account.email} için merkeze fiilen alınan geri ödeme tutarı (USDT):`,'',{title:'Geri ödeme kaydet',inputMode:'decimal'});if(raw===null)return;
     let normalized=String(raw).replace(/\s/g,'');if(normalized.includes(',')&&normalized.includes('.'))normalized=normalized.lastIndexOf(',')>normalized.lastIndexOf('.')?normalized.replace(/\./g,'').replace(',','.'):normalized.replace(/,/g,'');else if(normalized.includes(','))normalized=normalized.replace(',','.');const amount=Number(normalized);if(!Number.isFinite(amount)||amount<=0){alert('Geçerli ve sıfırdan büyük bir tutar gir.');return;}
-    const reason=prompt('Geri ödeme açıklaması:','Merkez kasaya alınan geri ödeme');if(reason===null)return;
-    const ownerTotpCode=prompt('Kaydetmek için Owner Google Authenticator kodunu gir:');if(!ownerTotpCode)return;
+    const reason=await SafeDialog.prompt('Geri ödeme açıklaması:','Merkez kasaya alınan geri ödeme',{title:'Geri ödeme açıklaması'});if(reason===null)return;
+    const ownerTotpCode=await SafeDialog.prompt('Kaydetmek için Owner doğrulayıcı uygulamasındaki 6 haneli kodu girin:','',{title:'Owner doğrulaması',inputMode:'numeric',maxLength:6,autocomplete:'one-time-code'});if(!ownerTotpCode)return;
     try{await request('/'+encodeURIComponent(id)+'/repayment',{amount,reason,ownerTotpCode});await load();$('teamAccountMessage').textContent='Geri ödeme kaydedildi; yatırım kapasitesi artırıldı.';}
     catch(error){alert(error.message||'Geri ödeme kaydedilemedi.');}
   };
@@ -121,19 +124,19 @@
   window.toggleTeamTwoFactor=async id=>{
     const account=accounts.find(item=>item.id===id);if(!account)return;
     if(account.twoFactorEnabled){
-      if(!confirm(`${account.email} hesabında 2FA kapatılsın mı?`))return;
-      const ownerTotpCode=prompt('Owner Google Authenticator kodunu girin:');if(!ownerTotpCode)return;
+      if(!await SafeDialog.confirm(`${account.email} hesabında 2FA kapatılsın mı?`))return;
+      const ownerTotpCode=await SafeDialog.prompt('Owner doğrulayıcı uygulamasındaki 6 haneli kodu girin:','',{title:'Owner doğrulaması',inputMode:'numeric',maxLength:6,autocomplete:'one-time-code'});if(!ownerTotpCode)return;
       try{await request('/'+encodeURIComponent(id),{action:'disable_2fa',ownerTotpCode});await load();}
       catch(error){alert(error.message||'2FA kapatılamadı.');}
       return;
     }
     if(account.twoFactorSetupPending){openTwoFactorVerification(id);return;}
-    const ownerTotpCode=prompt('Owner Google Authenticator kodunu girin:');if(!ownerTotpCode)return;
+    const ownerTotpCode=await SafeDialog.prompt('Owner doğrulayıcı uygulamasındaki 6 haneli kodu girin:','',{title:'Owner doğrulaması',inputMode:'numeric',maxLength:6,autocomplete:'one-time-code'});if(!ownerTotpCode)return;
     try{
       const setup=await request('/'+encodeURIComponent(id),{action:'begin_2fa',ownerTotpCode});
-      alert(`Bu anahtarı ekip hesabının doğrulayıcı uygulamasına ekleyin:\n\n${setup.secret}\n\nKurulum için uygulamada oluşan 6 haneli kodu bir sonraki adımda girin.`);
-      const teamTotpCode=prompt('Ekip doğrulayıcı uygulamasındaki 6 haneli kod:');if(!teamTotpCode)return;
-      const confirmOwnerCode=prompt('İşlemi tamamlamak için Owner doğrulama kodunu tekrar girin:');if(!confirmOwnerCode)return;
+      showTwoFactorSetup(setup);window.alert('Yeni 2FA anahtarı sayfadaki “Ekip için 2FA anahtarı hazır” bölümünde gösteriliyor. Önce ekip doğrulayıcı uygulamasına ekleyin.');
+      const teamTotpCode=await SafeDialog.prompt('Ekip doğrulayıcı uygulamasındaki güncel 6 haneli kodu girin:','',{title:'Ekip 2FA doğrulaması',inputMode:'numeric',maxLength:6,autocomplete:'one-time-code'});if(!teamTotpCode)return;
+      const confirmOwnerCode=await SafeDialog.prompt('İşlemi tamamlamak için Owner doğrulayıcı uygulamasındaki güncel kodu tekrar girin:','',{title:'Owner doğrulaması',inputMode:'numeric',maxLength:6,autocomplete:'one-time-code'});if(!confirmOwnerCode)return;
       await request('/'+encodeURIComponent(id),{action:'verify_2fa',teamTotpCode,ownerTotpCode:confirmOwnerCode});await load();
     }catch(error){alert(error.message||'2FA kurulamadı.');}
   };
