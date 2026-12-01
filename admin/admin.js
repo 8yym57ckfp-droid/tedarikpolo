@@ -14,7 +14,7 @@ window.transactionNetworkMarkup=function(transaction={}){
   if(isBank){
     const directory=window.SafePaysBankDirectory;
     const bank=directory?.getBank(address);
-    return bank?directory.logoMarkup(bank,'/assets/bank-logos/'): '<span class="bank-brand bank-brand-unknown"><span class="bank-logo-fallback" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-5 9 5M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18M2 10h20"/></svg></span><span class="bank-brand-name">Banka IBAN</span></span>';
+    return bank?directory.logoMarkup(bank,'/assets/bank-logos/'): '<span class="bank-brand bank-brand-unknown"><span class="bank-brand-name">Banka IBAN</span></span>';
   }
   if(network==='TRC20'||network==='ERC20')return `<span class="network-inline ${network==='TRC20'?'trc':'erc'}">${network==='TRC20'?'TRC-20':'ERC-20'}</span>`;
   return `<span class="network-text">${escape(transaction.network||'—')}</span>`;

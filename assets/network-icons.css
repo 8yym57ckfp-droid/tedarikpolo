@@ -17,10 +17,8 @@
 .wallet-table td:nth-child(2){vertical-align:middle}
 .wallet-table .network-inline{justify-content:flex-start;gap:6px;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 .bank-brand{display:inline-flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;font-weight:800;color:inherit}
-.bank-logo-image,.bank-logo-fallback{width:22px;height:22px;flex:0 0 22px;object-fit:contain;border-radius:6px}
-.bank-logo-fallback{display:inline-flex;align-items:center;justify-content:center;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.24);color:#54b9ff;font-size:10px;font-weight:900}
+.bank-logo-image{width:22px;height:22px;flex:0 0 22px;object-fit:contain;border-radius:6px}
 .bank-brand-name{overflow:hidden;text-overflow:ellipsis;max-width:130px}
-.bank-brand-unknown .bank-logo-fallback{font-size:13px}
 .network-text{white-space:nowrap}
 .history-userline{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
 .history-userline b{white-space:nowrap;line-height:1.2}
@@ -33,8 +31,6 @@
 
 /* Transaction queue bank marks and row alignment */
 .queue-table .bank-logo-image{width:54px;height:34px;flex:0 0 54px;padding:3px;box-sizing:border-box;object-fit:contain;background:#fff;border:1px solid #d7e2ed;border-radius:6px}
-.queue-table .bank-logo-fallback{width:34px;height:34px;flex:0 0 34px;box-sizing:border-box;background:#fff;border:1px solid #d7e2ed;color:#174d83;border-radius:6px}
-.queue-table .bank-logo-fallback svg{width:22px;height:22px}
 .queue-table .bank-brand-name{max-width:92px;color:#edf4fb;font-size:11px;font-weight:800}
 .queue-table .hash{display:block;width:100%;max-width:100%;box-sizing:border-box;white-space:nowrap;text-align:left}
 .queue-table td.actions{vertical-align:middle!important}
