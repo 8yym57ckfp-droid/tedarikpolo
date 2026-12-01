@@ -1,0 +1,24 @@
+/* Keep the owner wallet header and body on one predictable 12-column grid. */
+.owner-page .wrap{overflow-x:auto;overflow-y:hidden}
+.owner-page .wallet-table{width:100%;min-width:1500px;table-layout:fixed;border-collapse:collapse}
+.owner-page .wallet-table th:nth-child(1),.owner-page .wallet-table td:nth-child(1){width:10%}
+.owner-page .wallet-table th:nth-child(2),.owner-page .wallet-table td:nth-child(2){width:7%}
+.owner-page .wallet-table th:nth-child(3),.owner-page .wallet-table td:nth-child(3){width:15%}
+.owner-page .wallet-table th:nth-child(4),.owner-page .wallet-table td:nth-child(4){width:9%}
+.owner-page .wallet-table th:nth-child(5),.owner-page .wallet-table td:nth-child(5){width:10%}
+.owner-page .wallet-table th:nth-child(6),.owner-page .wallet-table td:nth-child(6){width:6%}
+.owner-page .wallet-table th:nth-child(7),.owner-page .wallet-table td:nth-child(7){width:5%}
+.owner-page .wallet-table th:nth-child(8),.owner-page .wallet-table td:nth-child(8){width:8%}
+.owner-page .wallet-table th:nth-child(9),.owner-page .wallet-table td:nth-child(9){width:8%}
+.owner-page .wallet-table th:nth-child(10),.owner-page .wallet-table td:nth-child(10){width:7%}
+.owner-page .wallet-table th:nth-child(11),.owner-page .wallet-table td:nth-child(11){width:6%}
+.owner-page .wallet-table th:nth-child(12),.owner-page .wallet-table td:nth-child(12){width:9%}
+.owner-page .wallet-table th,.owner-page .wallet-table td{box-sizing:border-box;vertical-align:middle}
+.owner-page .wallet-table .label,.owner-page .wallet-table .sub,.owner-page .wallet-table .wallet-limit-note{display:block;min-width:0;overflow-wrap:anywhere}
+.owner-page .wallet-table .address{max-width:none;overflow-wrap:anywhere;word-break:break-word}
+.owner-page .wallet-table td:nth-child(7),.owner-page .wallet-table td:nth-child(8),.owner-page .wallet-table td:nth-child(9),.owner-page .wallet-table td:nth-child(10){white-space:nowrap}
+.owner-page .wallet-table td.actions{display:table-cell}
+.owner-page .wallet-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:5px;margin:0}
+.owner-page .wallet-actions .mini{flex:0 0 auto;white-space:nowrap}
+.owner-page .wallet-table .wallet-team-assignment{max-width:100%}
+.owner-page .wallet-table .wallet-team-email{max-width:calc(100% - 28px)}
