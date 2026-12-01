@@ -9,6 +9,7 @@
   let pendingTeamAction=null;
   let pendingAccountSave=null;
   let pendingTwoFactorVerification=null;
+  let accountSaveInProgress=false;
   function permissions(){return {dashboard:true,transactions:$('permTransactions').checked,reports:$('permReports').checked,wallets:$('permWallets').checked,support:$('permSupport').checked};}
   function setPermissions(value={}){$('permTransactions').checked=value.transactions!==false;$('permReports').checked=value.reports!==false;$('permWallets').checked=value.wallets!==false;$('permSupport').checked=value.support!==false;}
   function syncCollateralMode(){const paid=$('teamPaidChecksCapacity').checked,panel=$('teamCollateralSettings'),autoPauseSetting=$('teamCollateralAutoPauseSetting');if(panel)panel.hidden=paid;if(autoPauseSetting)autoPauseSetting.hidden=paid;if(paid)$('teamCollateralAutoPause').checked=false;}
@@ -20,11 +21,11 @@
   function makeTeamTotpSecret(){const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',bytes=crypto.getRandomValues(new Uint8Array(20));let bits=0,value=0,out='';for(const byte of bytes){value=(value<<8)|byte;bits+=8;while(bits>=5){out+=alphabet[(value>>(bits-5))&31];bits-=5;}}if(bits)out+=alphabet[(value<<(5-bits))&31];return out;}
   $('generateTeamTotpSecret').addEventListener('click',()=>{$('teamTotpSecret').value=makeTeamTotpSecret();$('teamAccountMessage').textContent='Yeni 2FA anahtarı oluşturuldu. Hesabı kaydettiğinizde bu anahtar ekiple paylaşılmaya hazır olacak.';});
   ['teamEmail','teamPassword'].forEach(id=>{const field=$(id);field.addEventListener('input',syncSaveButton);field.addEventListener('change',syncSaveButton);});
-  function closeAccountTotp(){accountTotpBackdrop.hidden=true;pendingAccountSave=null;pendingTwoFactorVerification=null;accountTotpCode.value='';accountTotpStatus.textContent='';accountTotpStatus.className='team-action-dialog-status';accountTotpSubmit.disabled=false;}
+  function closeAccountTotp(){if(accountSaveInProgress)return;accountTotpBackdrop.hidden=true;pendingAccountSave=null;pendingTwoFactorVerification=null;accountTotpCode.value='';accountTotpStatus.textContent='';accountTotpStatus.className='team-action-dialog-status';accountTotpSubmit.disabled=false;$('teamAccountTotpCancel').disabled=false;$('saveTeamAccount').disabled=false;}
   $('teamAccountTotpCancel').addEventListener('click',closeAccountTotp);
   accountTotpBackdrop.addEventListener('click',event=>{if(event.target===accountTotpBackdrop)closeAccountTotp();});
   accountTotpBackdrop.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeAccountTotp();}});
-  accountTotpForm.addEventListener('submit',async event=>{event.preventDefault();const code=accountTotpCode.value.trim();if(!/^\d{6}$/.test(code)){accountTotpStatus.textContent='6 haneli kodu gir.';accountTotpStatus.classList.add('is-error');accountTotpCode.focus();return;}accountTotpSubmit.disabled=true;accountTotpStatus.textContent='Sunucuya kaydediliyor…';accountTotpStatus.className='team-action-dialog-status';try{if(pendingAccountSave){await pendingAccountSave(code);closeAccountTotp();return;}if(pendingTwoFactorVerification){const state=pendingTwoFactorVerification;if(state.step==='team'){state.teamTotpCode=code;state.step='owner';accountTotpTitle.textContent='Owner doğrulaması';accountTotpDescription.textContent='Ekip doğrulayıcı kodu alındı. Şimdi Owner doğrulayıcı uygulamasındaki 6 haneli kodu girin.';accountTotpLabel.firstChild.textContent='Owner doğrulama kodu';accountTotpCode.value='';accountTotpStatus.textContent='';accountTotpSubmit.disabled=false;accountTotpCode.focus();return;}await request('/'+encodeURIComponent(state.id),{action:'verify_2fa',teamTotpCode:state.teamTotpCode,ownerTotpCode:code});await load();$('teamAccountMessage').textContent='Ekip 2FA kodu doğrulandı.';closeAccountTotp();}}catch(error){accountTotpStatus.textContent=error.message||'İşlem tamamlanamadı.';accountTotpStatus.classList.add('is-error');accountTotpSubmit.disabled=false;}});
+  accountTotpForm.addEventListener('submit',async event=>{event.preventDefault();const code=accountTotpCode.value.trim();if(!/^\d{6}$/.test(code)){accountTotpStatus.textContent='6 haneli kodu gir.';accountTotpStatus.classList.add('is-error');accountTotpCode.focus();return;}accountTotpSubmit.disabled=true;accountTotpStatus.textContent='Sunucuya kaydediliyor…';accountTotpStatus.className='team-action-dialog-status';try{if(pendingAccountSave){await pendingAccountSave(code);closeAccountTotp();return;}if(pendingTwoFactorVerification){const state=pendingTwoFactorVerification;if(state.step==='team'){state.teamTotpCode=code;state.step='owner';accountTotpTitle.textContent='Owner doğrulaması';accountTotpDescription.textContent='Ekip doğrulayıcı kodu alındı. Şimdi Owner doğrulayıcı uygulamasındaki 6 haneli kodu girin.';accountTotpLabel.firstChild.textContent='Owner doğrulama kodu';accountTotpCode.value='';accountTotpStatus.textContent='';accountTotpSubmit.disabled=false;accountTotpCode.focus();return;}await request('/'+encodeURIComponent(state.id),{action:'verify_2fa',teamTotpCode:state.teamTotpCode,ownerTotpCode:code});await load();$('teamAccountMessage').textContent='Ekip 2FA kodu doğrulandı.';closeAccountTotp();}}catch(error){if(pendingAccountSave){$('teamAccountMessage').textContent=error.message||'Ekip hesabı kaydedilemedi. Bilgileri kontrol edip yeniden deneyin.';$('teamAccountMessage').classList.add('is-error');closeAccountTotp();$('teamPassword').focus();return;}accountTotpStatus.textContent=error.message||'İşlem tamamlanamadı.';accountTotpStatus.classList.add('is-error');accountTotpSubmit.disabled=false;}});
   function openTwoFactorVerification(id,step='team'){const account=accounts.find(item=>item.id===id);if(!account)return;pendingTwoFactorVerification={id,step,teamTotpCode:''};accountTotpTitle.textContent=step==='team'?'Ekip 2FA doğrulaması':'Owner doğrulaması';accountTotpDescription.textContent=step==='team'?`${account.email} için ekip doğrulayıcı uygulamasında görünen 6 haneli kodu girin.`:'Ekip doğrulayıcı kodu alındı. Şimdi Owner doğrulayıcı uygulamasındaki 6 haneli kodu girin.';accountTotpLabel.firstChild.textContent=step==='team'?'Ekip doğrulama kodu':'Owner doğrulama kodu';accountTotpCode.value='';accountTotpCode.setCustomValidity('');accountTotpCode.autocomplete='one-time-code';accountTotpStatus.textContent='';accountTotpStatus.className='team-action-dialog-status';accountTotpSubmit.disabled=false;accountTotpSubmit.textContent=step==='team'?'Devam et':'Doğrula ve tamamla';accountTotpBackdrop.hidden=false;accountTotpCode.focus();}
   async function request(url,body){
     const response=await fetch('../api/owner/team-accounts'+url,{method:body?'POST':'GET',credentials:'include',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
@@ -99,7 +100,7 @@
   function resetForm({keepSetup=false}={}){
     $('teamAccountId').value='';$('teamEmail').value='';$('teamPassword').value='';$('teamEmail').readOnly=false;
     $('teamTotpSecret').value='';$('teamTotpSecret').disabled=false;$('teamCurrency').value='USDT';$('teamCurrency').disabled=false;if(!keepSetup)$('teamTwoFactorSetupPanel').hidden=true;$('teamTwoFactorCopyMessage').textContent='';
-    $('saveTeamAccount').textContent='Ekip hesabı ekle';$('cancelTeamEdit').hidden=true;setPermissions({});setControls({});$('teamAccountMessage').textContent='';syncSaveButton();
+    $('saveTeamAccount').textContent='Ekip hesabı ekle';$('cancelTeamEdit').hidden=true;setPermissions({});setControls({});$('teamAccountMessage').textContent='';$('teamAccountMessage').classList.remove('is-error');syncSaveButton();
   }
   window.editTeamAccount=id=>{
     const account=accounts.find(item=>item.id===id);if(!account)return;
@@ -164,14 +165,16 @@
     if(!form.reportValidity())return;
     pendingAccountSave=async ownerTotpCode=>{
       const payload={email,permissions:permissions(),ownerTotpCode,...controls()};if(password)payload.password=password;if(!id&&$('teamTotpSecret').value.trim())payload.totpSecret=$('teamTotpSecret').value.trim();
-      $('saveTeamAccount').disabled=true;$('teamAccountMessage').textContent='Kaydediliyor…';
-      let resultMessage='Ekip hesabı kaydedildi.';
-      if(id){await request('/'+encodeURIComponent(id),{action:'update',...payload});$('teamAccountMessage').textContent='Ekip hesabı kaydedildi.';}
-      else{
-        const result=await request('',payload),setup=result.twoFactorSetup;showTwoFactorSetup(setup);
-        if(setup)resultMessage='Hesap oluşturuldu. 2FA anahtarı aşağıda hazır; ekibe paylaşıp listeden “2FA doğrula” ile kurulumu tamamlayın. Doğrulanana kadar giriş kapalı.';
-      }
-      resetForm({keepSetup:!id});$('teamAccountMessage').textContent=resultMessage;await load();$('saveTeamAccount').disabled=false;
+      const saveLabel=$('saveTeamAccount').textContent;accountSaveInProgress=true;$('saveTeamAccount').disabled=true;$('saveTeamAccount').textContent='Kaydediliyor…';$('teamAccountTotpSubmit').disabled=true;$('teamAccountTotpCancel').disabled=true;$('teamAccountMessage').classList.remove('is-error');$('teamAccountMessage').textContent='Kaydediliyor…';
+      try{
+        let resultMessage='Ekip hesabı kaydedildi.';
+        if(id){await request('/'+encodeURIComponent(id),{action:'update',...payload});}
+        else{
+          const result=await request('',payload),setup=result.twoFactorSetup;showTwoFactorSetup(setup);
+          if(setup)resultMessage='Hesap oluşturuldu. 2FA anahtarı aşağıda hazır; ekibe paylaşıp listeden “2FA doğrula” ile kurulumu tamamlayın. Doğrulanana kadar giriş kapalı.';
+        }
+        resetForm({keepSetup:!id});$('teamAccountMessage').textContent=resultMessage;await load();
+      }finally{accountSaveInProgress=false;if($('saveTeamAccount').textContent==='Kaydediliyor…')$('saveTeamAccount').textContent=saveLabel;$('saveTeamAccount').disabled=false;$('teamAccountTotpSubmit').disabled=false;$('teamAccountTotpCancel').disabled=false;}
     };
     accountTotpCode.value='';accountTotpStatus.textContent='';accountTotpStatus.className='team-action-dialog-status';accountTotpBackdrop.hidden=false;accountTotpCode.focus();
   });
