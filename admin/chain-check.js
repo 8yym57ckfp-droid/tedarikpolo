@@ -112,7 +112,7 @@
     const explorer=document.getElementById('chainCheckExplorer');
     const panel=document.getElementById('chainCheckPanel');
     const transactionId=text('dId');
-    const network=text('dNetwork');
+    const network=document.getElementById('dNetwork')?.dataset.network||text('dNetwork');
     const isWithdrawal=text('dType')==='Çekim';
     const txHash=isWithdrawal?document.getElementById('chainCheckHash').value.trim():'';
     const amount=Number(document.getElementById('decisionAmount')?.value||0);

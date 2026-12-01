@@ -6,6 +6,7 @@ let wallets=[],transactions=[],teamAccounts=[],teamSettings={};
 const ownerView=location.pathname.includes('/owner/');
 const testRunId=new URLSearchParams(location.search).get('testRunId');
 const bankDirectory=window.SafePaysBankDirectory;
+if(!ownerView&&window.SafeAdmin?.current?.()?.currency==='TRY')document.querySelectorAll('.admin-grid>.card:nth-child(-n+2)').forEach(card=>card.hidden=true);
 const walletCurrency=wallet=>wallet?.network==='BANK'?'TRY':(ownerView?teamAccounts.find(team=>String(team.id)===String(wallet?.teamId))?.currency:teamSettings.currency)==='TRY'?'TRY':'USDT';
 if(testRunId){
   const form=document.querySelector('.add-grid');

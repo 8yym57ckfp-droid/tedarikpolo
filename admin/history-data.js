@@ -17,7 +17,8 @@ function historyStatus(status) {
   if (status === 'auto-rejected') return '<span class="status s-auto">Oto-red</span>';
   return '<span class="status s-rejected">Reddedildi</span>';
 }
-function historyNetwork(transaction) { return window.transactionNetworkMarkup?.(transaction) || `<span class="network-text">${historyEsc(transaction.network||'—')}</span>`; }
+function historyNetwork(transaction) { if(historyTeamCurrency==='TRY'&&['TRC20','ERC20'].includes(transaction.network))return '<span class="network-text">Transfer</span>';return window.transactionNetworkMarkup?.(transaction) || `<span class="network-text">${historyEsc(transaction.network||'—')}</span>`; }
+function syncHistoryNetworkFilter(){const select=document.getElementById('network');if(!select)return;if(location.pathname.includes('/owner/')){select.hidden=false;return;}if(!historyTeamCurrency)return;select.hidden=false;if(historyTeamCurrency==='TRY'){select.innerHTML='<option value="all">Tüm kanallar</option><option value="BANK">Banka / IBAN</option>';select.value='all';}else{select.innerHTML='<option value="all">Tüm ağlar</option><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option>';}}
 function historyStats() {
   document.getElementById('approvedCount').textContent = historyTransactions.filter(x => x.status === 'approved').length;
   document.getElementById('rejectedCount').textContent = historyTransactions.filter(x => ['rejected','auto-rejected'].includes(x.status)).length;
@@ -58,7 +59,8 @@ async function loadHistory() {
   if(historyLoadInFlight)return;historyLoadInFlight=true;
   try {
     const tasks=[adminFetch('/transactions'),adminFetch('/users')];if(!location.pathname.includes('/owner/'))tasks.push(adminFetch('/me').catch(()=>null));const [txData,userData,profile]=await Promise.all(tasks);
-    const teamProfile=profile?.admin||window.SafeAdmin?.current?.();historyTeamCurrency=profile||teamProfile?(teamProfile?.currency==='TRY'?'TRY':'USDT'):'';
+    const teamProfile=profile?.admin||window.SafeAdmin?.current?.();historyTeamCurrency=location.pathname.includes('/owner/')?'':teamProfile?.currency==='TRY'?'TRY':'USDT';
+    syncHistoryNetworkFilter();
     historyTransactions=(txData.transactions||[]).filter(x=>x.status!=='pending');
     if(historyTeamCurrency)historyTransactions=historyTransactions.filter(x=>(x.currency||'USDT')===historyTeamCurrency);
     historyUsers=new Map((userData.users||[]).map(x=>[String(x.id),x]));

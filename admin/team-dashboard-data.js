@@ -120,7 +120,8 @@
         const type=x.type==='deposit'?'Yatırım':x.type==='withdrawal'?'Çekim':x.type||'—';
         const status=statusLabel[x.status]||escapeHtml(x.status||'—');
         const date=x.createdAt?new Date(x.createdAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';
-        return `<tr><td><a href="requests.html?open=${encodeURIComponent(x.id||'')}" class="overview-link">${escapeHtml(String(x.id||'—').slice(0,14))}</a></td><td>${escapeHtml(type)}</td><td>${escapeHtml(x.network||'—')}</td><td><b>${amount(x.amount,x.currency||accountCurrency)}</b></td><td><span class="overview-status ${escapeHtml(x.status||'')}">${status}</span></td><td>${escapeHtml(date)}</td><td><button class="finance-copy-transaction" type="button" onclick="copyTeamOverviewTransaction('${escapeHtml(x.id)}')">Kopyala</button></td></tr>`;
+        const networkLabel=accountCurrency==='TRY'&&['TRC20','ERC20'].includes(x.network)?'Transfer':x.network||'—';
+        return `<tr><td><a href="requests.html?open=${encodeURIComponent(x.id||'')}" class="overview-link">${escapeHtml(String(x.id||'—').slice(0,14))}</a></td><td>${escapeHtml(type)}</td><td>${escapeHtml(networkLabel)}</td><td><b>${amount(x.amount,x.currency||accountCurrency)}</b></td><td><span class="overview-status ${escapeHtml(x.status||'')}">${status}</span></td><td>${escapeHtml(date)}</td><td><button class="finance-copy-transaction" type="button" onclick="copyTeamOverviewTransaction('${escapeHtml(x.id)}')">Kopyala</button></td></tr>`;
       }).join('')||'<tr><td class="overview-empty" colspan="7">Henüz işlem kaydı yok.</td></tr>';
       byId('updatedAt').textContent='Son güncelleme: '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
     }catch(_){
