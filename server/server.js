@@ -1195,6 +1195,16 @@ async function route(req,res){
     if(!/^\d{6}$/.test(ownerCode)||!ADMIN_TOTP_SECRET||!verifyTotp(ADMIN_TOTP_SECRET,ownerCode))return json(res,401,{error:'invalid_2fa_code'});
     const accounts=await getTeamAccounts(),index=accounts.findIndex(account=>account.id===id);if(index<0)return json(res,404,{error:'team_account_not_found'});
     const account={...accounts[index]},now=new Date().toISOString();
+    if(action==='delete'){
+      const transactions=await getTransactions(),wallets=await getWalletAddresses(),history=transactions.some(item=>item.teamAccountId===id||item.claimedByTeamId===id)||wallets.some(item=>item.teamId===id);
+      let linkedHistory=history;
+      if(pool){const refs=await pool.query('SELECT (SELECT COUNT(*) FROM team_capacity_adjustments WHERE team_account_id=$1) AS adjustments,(SELECT COUNT(*) FROM synthetic_finance_runs WHERE team_account_id=$1) AS test_runs',[id]);linkedHistory=linkedHistory||Number(refs.rows[0]?.adjustments||0)>0||Number(refs.rows[0]?.test_runs||0)>0;}
+      else{const db=readDb();linkedHistory=linkedHistory||(db.teamCapacityAdjustments||[]).some(item=>item.teamAccountId===id)||(db.syntheticFinanceRuns||[]).some(item=>item.teamAccountId===id);}
+      await clearTeamSessions(id);
+      if(linkedHistory){account.active=false;account.depositsPaused=true;account.updatedAt=now;await saveTeamAccount(account);addAudit('team_account_deactivated_for_delete',admin.email,{teamAccountId:id,email:account.email,historyPreserved:true});return json(res,200,{ok:true,deleted:false,deactivated:true,message:'Hesabın işlem geçmişi veya bağlı kayıtları var. Raporları korumak için silinmedi; giriş ve yeni yatırım alımı kapatılarak pasife alındı.'});}
+      if(pool)await pool.query('DELETE FROM team_accounts WHERE id=$1',[id]);else{const db=readDb();db.teamAccounts=(db.teamAccounts||[]).filter(item=>item.id!==id);writeDb(db);}
+      addAudit('team_account_deleted',admin.email,{teamAccountId:id,email:account.email});return json(res,200,{ok:true,deleted:true,message:'Ekip hesabı silindi.'});
+    }
     if(action==='set_wallet_limit_permission'){
       if(typeof b.enabled!=='boolean')return json(res,400,{error:'invalid_wallet_limit_permission'});
       const previous=account.allowTeamWalletLimitChanges!==false;account.allowTeamWalletLimitChanges=b.enabled;account.updatedAt=now;await saveTeamAccount(account);
