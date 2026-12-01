@@ -21,6 +21,7 @@
     invalid_usdt_amount:'Tutar USDT’nin 6 ondalık hassasiyetine uygun değil.'
   };
   let wrapperInstalled=false;
+  let historyPanel=null;
 
   function installPanel(){
     const hashBlock=document.getElementById('dHash')?.parentElement?.parentElement;
@@ -37,6 +38,12 @@
       document.head.appendChild(style);
       panel.querySelector('#chainCheckButton').addEventListener('click',verifyCurrent);
     }
+    historyPanel=document.getElementById('memberHistoryPanel');
+    if(!historyPanel){historyPanel=document.createElement('section');historyPanel.id='memberHistoryPanel';historyPanel.style.cssText='margin:12px 0;padding:14px;border:1px solid #245074;border-radius:12px;background:#0b2037;color:#e7f1fc';historyPanel.innerHTML='<div style="font-size:13px;font-weight:900;margin-bottom:8px">Üyenin önceki yatırım / çekim geçmişi</div><div id="memberHistoryContent" style="max-height:260px;overflow:auto"></div>';panel.parentElement.insertBefore(historyPanel,panel.nextSibling);}
+    const showHistory=document.getElementById('backdrop')?.dataset.memberHistoryMode==='true',recent=document.getElementById('uRecent'),recentTitle=recent?.previousElementSibling;
+    panel.hidden=showHistory;historyPanel.hidden=!showHistory;
+    if(recentTitle)recentTitle.hidden=showHistory;if(recent)recent.hidden=showHistory;
+    if(showHistory){const content=historyPanel.querySelector('#memberHistoryContent');content.innerHTML=recent?.innerHTML||'';if(!content.textContent.trim())content.textContent='Bu üyenin önceki yatırım veya çekim kaydı bulunamadı.';}
     const type=text('dType');
     const isWithdrawal=type==='Çekim';
     const label=panel.querySelector('.chain-check-label');
