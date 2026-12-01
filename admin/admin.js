@@ -6,6 +6,20 @@ function formatTime(s){let m=Math.floor(s/60),sec=s%60;return String(m).padStart
 function tick(){document.querySelectorAll('.timer').forEach(el=>{let s=parseInt(el.dataset.seconds||'0');if(s>0)s--;el.dataset.seconds=s;el.textContent=s?formatTime(s):'Otomatik reddediliyor';el.classList.remove('timer-green','timer-yellow','timer-red');if(s>600)el.classList.add('timer-green');else if(s>300)el.classList.add('timer-yellow');else if(s>0)el.classList.add('timer-red');else{el.classList.add('timer-red');if(el.dataset.autored==='1'){el.textContent='Otomatik reddedildi'}}})}
 setInterval(tick,1000)
 
+window.transactionNetworkMarkup=function(transaction={}){
+  const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const network=String(transaction.network||'').trim().toUpperCase().replace(/[\s_-]/g,'');
+  const address=[transaction.address,transaction.destinationAddress,transaction.iban,transaction.bankIban,transaction.accountNumber,transaction.walletAddress,transaction.depositAddress].find(value=>String(value||'').trim())||'';
+  const isBank=network==='BANK'||network==='IBAN'||/^TR\d{6,}/i.test(String(address).replace(/[\s-]/g,''));
+  if(isBank){
+    const directory=window.SafePaysBankDirectory;
+    const bank=directory?.getBank(address);
+    return bank?directory.logoMarkup(bank,'../assets/bank-logos/'): '<span class="bank-brand bank-brand-unknown"><span class="bank-logo-fallback">₺</span><span class="bank-brand-name">Banka IBAN</span></span>';
+  }
+  if(network==='TRC20'||network==='ERC20')return `<span class="network-inline ${network==='TRC20'?'trc':'erc'}">${network==='TRC20'?'TRC-20':'ERC-20'}</span>`;
+  return `<span class="network-text">${escape(transaction.network||'—')}</span>`;
+};
+
 let supportTeamAccountsPromise=null;
 window.copySupportTransactionDetails=async function(transaction,user={},team={}){
   if(!transaction)return;

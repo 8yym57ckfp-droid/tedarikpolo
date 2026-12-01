@@ -16,3 +16,17 @@
 .network-inline{display:inline-flex;align-items:center;gap:7px;font-weight:800;white-space:nowrap}
 .wallet-table td:nth-child(2){vertical-align:middle}
 .wallet-table .network-inline{justify-content:flex-start;gap:6px;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.bank-brand{display:inline-flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;font-weight:800;color:inherit}
+.bank-logo-image,.bank-logo-fallback{width:22px;height:22px;flex:0 0 22px;object-fit:contain;border-radius:6px}
+.bank-logo-fallback{display:inline-flex;align-items:center;justify-content:center;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.24);color:#54b9ff;font-size:10px;font-weight:900}
+.bank-brand-name{overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.bank-brand-unknown .bank-logo-fallback{font-size:13px}
+.network-text{white-space:nowrap}
+.history-userline{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.history-userline b{white-space:nowrap;line-height:1.2}
+.history-userline small{display:block;color:#9fb0c4;font-size:10px;line-height:1.2}
+.team-member-identity{display:flex;flex-direction:column;gap:3px;min-width:0}
+.team-member-identity b,.userline b{white-space:nowrap;line-height:1.2}
+.team-member-identity small,.userline small{display:block;line-height:1.2}
+.copy-info-labeled{gap:6px;min-width:76px;width:auto!important;padding:0 9px!important;white-space:nowrap}
+.copy-info-labeled span{display:inline-block}
