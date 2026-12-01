@@ -154,7 +154,7 @@ function updateWalletForm(){
 }
 async function removeWallet(id){const w=wallets.find(x=>x.id===id);if(!w||!await SafeDialog.confirm(`${w.label} kaldırılsın mı? Geçmiş işlemlerde kullanılan adres pasif yapılır.`))return;try{await adminFetch('/wallet-addresses',{method:'POST',body:JSON.stringify({action:'delete',id})});await refreshWalletDataAfterWrite();}catch(e){alert('Adres kaldırılamadı: '+e.message);}}
 window.addAddress=addAddress;window.toggleWallet=toggleWallet;window.editWallet=editWallet;window.removeWallet=removeWallet;window.assignWalletTeam=assignWalletTeam;
-document.getElementById('newNetwork')?.addEventListener('change',updateWalletForm);
+document.getElementById('newNetwork')?.addEventListener('change',()=>{const address=$('newAddress');if(address)address.value='';updateWalletForm();});
 document.getElementById('newAddress')?.addEventListener('input',updateWalletForm);
 document.getElementById('teamAssign')?.addEventListener('change',updateWalletForm);
 document.getElementById('newLabel')?.addEventListener('input',event=>{if(event.target.value)delete event.target.dataset.autoBankLabel;});
