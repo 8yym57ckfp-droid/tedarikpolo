@@ -14,3 +14,5 @@
 .network.trc::before,.network-inline.trc::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ef4444' d='M4 5h16l-8 14L4 5Z'/%3E%3Cpath fill='%23fff' opacity='.34' d='M7 7h10l-5 8.8L7 7Z'/%3E%3C/svg%3E")}
 .network.erc::before,.network-inline.erc::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23627eea' d='M12 2.5 17.1 12 12 9.1 6.9 12 12 2.5Z'/%3E%3Cpath fill='%23627eea' opacity='.58' d='m12 10.2 5.1 2.9-5.1 8.4-5.1-8.4 5.1-2.9Z'/%3E%3C/svg%3E")}
 .network-inline{display:inline-flex;align-items:center;gap:7px;font-weight:800;white-space:nowrap}
+.wallet-table td:nth-child(2){vertical-align:middle}
+.wallet-table .network-inline{justify-content:flex-start;gap:6px;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
