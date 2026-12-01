@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../admin/admin.css?v=20261130.2">
   <link rel="stylesheet" href="../assets/dark-theme.css">
   <link rel="stylesheet" href="../assets/owner.css?v=20261005.7">
-  <link rel="stylesheet" href="data-management.css?v=20261130.2">
+  <link rel="stylesheet" href="data-management.css?v=20261201.1">
   <script src="../admin/admin.js?v=20261130.2"></script>
   <script src="../admin/admin-api.js?v=20261130.1"></script>
   <script src="../assets/app.js?v=20261130.4"></script>
@@ -48,8 +48,8 @@
           <h2>Yeni üye ekle</h2><p>Şifreyi boş bırakırsanız sistem güçlü, rastgele bir giriş şifresi üretir.</p>
           <button class="admin-btn" id="createRandomUser" type="button">Rastgele üye oluştur</button>
           <form id="createUserForm" class="dm-form">
-            <div class="dm-form-grid"><label><span class="dm-label-title">Ad</span><input name="firstName" required maxlength="100"></label><label><span class="dm-label-title">Soyad</span><input name="lastName" required maxlength="100"></label><label><span class="dm-label-title">E-posta</span><input name="email" type="email" required maxlength="254"></label><label><span class="dm-label-title">Kullanıcı adı</span><input name="username" maxlength="50"></label><label><span class="dm-label-title">Telefon</span><input name="phone" maxlength="40"></label><label><span class="dm-label-title">Hesap para birimi</span><select name="currency"><option value="USDT">USDT</option><option value="TRY">TRY</option></select></label><label><span class="dm-label-title">İlk bakiye (<span data-currency-label="new-user">USDT</span>)</span><input name="balance" type="number" min="0" step="0.00000001" value="0"></label><label class="dm-wide"><span class="dm-label-title">Şifre (boşsa sistem oluşturur)</span><input name="password" type="password" minlength="8" autocomplete="new-password"></label></div>
-            <button class="admin-btn primary" type="submit">Üyeyi oluştur</button><span id="createMessage" class="dm-message" role="status"></span><button id="copyCreatedEmail" class="admin-btn dm-copy-email" type="button" hidden>Oluşturulan e-postayı kopyala</button>
+            <div class="dm-form-grid"><label><span class="dm-label-title">Ad</span><input name="firstName" required maxlength="100"></label><label><span class="dm-label-title">Soyad</span><input name="lastName" required maxlength="100"></label><label><span class="dm-label-title">E-posta</span><div class="dm-email-copy-field"><input name="email" type="email" required maxlength="254"><button id="copyCreatedEmail" class="admin-btn dm-copy-email" type="button" hidden>E-postayı kopyala</button></div></label><label><span class="dm-label-title">Kullanıcı adı</span><input name="username" maxlength="50"></label><label><span class="dm-label-title">Telefon</span><input name="phone" maxlength="40"></label><label><span class="dm-label-title">Hesap para birimi</span><select name="currency"><option value="USDT">USDT</option><option value="TRY">TRY</option></select></label><label><span class="dm-label-title">İlk bakiye (<span data-currency-label="new-user">USDT</span>)</span><input name="balance" type="number" min="0" step="0.00000001" value="0"></label><label class="dm-wide"><span class="dm-label-title">Şifre (boşsa sistem oluşturur)</span><input name="password" type="password" minlength="8" autocomplete="new-password"></label></div>
+            <button class="admin-btn primary" type="submit">Üyeyi oluştur</button><span id="createMessage" class="dm-message" role="status"></span>
           </form>
         </section>
         <section class="admin-card dm-section">
@@ -88,6 +88,6 @@
     </main>
   </div>
   <script src="../assets/bank-directory.js?v=20261130.4"></script>
-  <script src="data-management.js?v=20261130.6"></script>
+  <script src="data-management.js?v=20261201.1"></script>
 </body>
 </html>
