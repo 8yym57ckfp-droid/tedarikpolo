@@ -1382,7 +1382,7 @@ async function route(req,res){
     if(owner&&!testRunId&&requestedCurrency)financeTransactions=financeTransactions.filter(tx=>(tx.currency||'USDT')===requestedCurrency);
     if(teamAdmin&&!owner&&!testRunId){
       const accounts=await getTeamAccounts(),account=accounts.find(item=>item.id===teamAdmin.adminId),wallets=await getWalletAddresses(),walletById=new Map(wallets.map(wallet=>[wallet.id,wallet]));
-      financeTransactions=financeTransactions.filter(tx=>transactionTeamId(tx,financeTransactions,walletById)===teamAdmin.adminId);
+      financeTransactions=financeTransactions.filter(tx=>transactionTeamId(tx,financeTransactions,walletById)===teamAdmin.adminId&&(tx.currency||'USDT')===(account?.currency==='TRY'?'TRY':'USDT'));
       commissionPercent=Number(account?.commissionPercent??3);commissionRate=commissionPercent/100;commissionEnabled=!!account;
       lifetimeSettlement=calculateSettlement(financeTransactions,{commissionRate});
     }else if(owner&&!testRunId){
@@ -1615,7 +1615,8 @@ async function route(req,res){
   if(adminQuery.pathname==='/api/admin/stats' && req.method==='GET'){
     if(!admin)return json(res,401,{error:'unauthorized'}); const allUsers=await getUsers(),allTx=await getTransactions();
     const users=allUsers.filter(user=>requestedTestRunId?user.testRunId===requestedTestRunId:isProductionUser(user));
-    const tx=allTx.filter(item=>requestedTestRunId?item.testRunId===requestedTestRunId:isProductionTransaction(item));
+    let tx=allTx.filter(item=>requestedTestRunId?item.testRunId===requestedTestRunId:isProductionTransaction(item));
+    if(teamAdmin&&!owner){const account=(await getTeamAccounts()).find(item=>String(item.id)===String(teamAdmin.adminId));if(account)tx=tx.filter(item=>(item.currency||'USDT')===(account.currency==='TRY'?'TRY':'USDT'));}
     const sum=(arr)=>arr.reduce((a,x)=>a+Number(x.amount||0),0),approved=tx.filter(x=>x.status==='approved'),todayKey=financeDateKey(),approvedToday=approved.filter(x=>financeDateKey(x.decisionAt||x.createdAt)===todayKey),byCurrency=(rows,type)=>({USDT:sum(rows.filter(x=>x.type===type&&(x.currency||'USDT')==='USDT')),TRY:sum(rows.filter(x=>x.type===type&&x.currency==='TRY'))}),stats={pending:tx.filter(x=>x.status==='pending').length,approved:approved.length,approvedToday:approvedToday.length,todayDeposits:sum(approvedToday.filter(x=>x.type==='deposit')),todayWithdrawals:sum(approvedToday.filter(x=>x.type==='withdrawal')),todayDepositsByCurrency:byCurrency(approvedToday,'deposit'),todayWithdrawalsByCurrency:byCurrency(approvedToday,'withdrawal'),totalDeposits:sum(tx.filter(x=>x.type==='deposit'&&x.status==='approved')),totalWithdrawals:sum(tx.filter(x=>x.type==='withdrawal'&&x.status==='approved'))};
     if(owner)Object.assign(stats,{users:users.length,kycPending:users.filter(x=>x.kycStatus==='pending').length});
     return json(res,200,stats);
@@ -1696,7 +1697,15 @@ async function route(req,res){
     const syntheticWallets=requestedTestRunId?makeSyntheticWallets({runId:requestedTestRunId,teamAccountId:requestedTestRun.teamAccountId,transactions}).wallets:[];
     const walletById=new Map([...wallets,...syntheticWallets].map(wallet=>[String(wallet.id),wallet]));
     const teams=await getTeamAccounts(),teamById=new Map(teams.map(account=>[String(account.id),account])),depositSettings=await getDepositSettings();
-    if(teamAdmin&&!owner)transactions=transactions.filter(item=>item.type==='withdrawal'&&item.status==='pending'?(!item.claimedByTeamId||String(item.claimedByTeamId)===String(teamAdmin.adminId)):String(transactionTeamId(item,all,walletById)||'')===String(teamAdmin.adminId));
+    if(teamAdmin&&!owner){
+      const account=teamById.get(String(teamAdmin.adminId)),currency=account?.currency==='TRY'?'TRY':'USDT';
+      transactions=transactions.filter(item=>{
+        if((item.currency||'USDT')!==currency)return false;
+        return item.type==='withdrawal'&&item.status==='pending'
+          ?(!item.claimedByTeamId||String(item.claimedByTeamId)===String(teamAdmin.adminId))
+          :String(transactionTeamId(item,all,walletById)||'')===String(teamAdmin.adminId);
+      });
+    }
     const memberById=teamAdmin&&!owner?new Map((await getUsers()).map(user=>[String(user.id),user])):null;
     return json(res,200,{transactions:transactions.map(item=>{
       const teamId=item.type==='withdrawal'&&item.status==='pending'?(item.claimedByTeamId||null):transactionTeamId(item,all,walletById);

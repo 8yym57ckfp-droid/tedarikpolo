@@ -60,7 +60,7 @@
     try{
       const [stats,data,profile,userData]=await Promise.all([adminFetch('/stats'),adminFetch('/transactions'),adminFetch('/me'),adminFetch('/users').catch(()=>({users:[]}))]);
       const admin=profile.admin||{},selfDisable=byId('selfDisableTeam'),selfDisableControl=byId('selfDisableTeamControl');
-      overviewTransactions=Array.isArray(data.transactions)?data.transactions:[];overviewMembers=new Map((userData.users||[]).map(user=>[String(user.id),user]));overviewTeam=admin;
+      accountCurrency=admin.currency==='TRY'?'TRY':'USDT';overviewTransactions=(Array.isArray(data.transactions)?data.transactions:[]).filter(item=>(item.currency||'USDT')===accountCurrency);overviewMembers=new Map((userData.users||[]).map(user=>[String(user.id),user]));overviewTeam=admin;
       updateTeamCash(admin);
       if(selfDisable&&selfDisableControl){
         selfDisableControl.hidden=!admin.allowSelfDisable;
@@ -111,7 +111,7 @@
       byId('teamCollateralNote').textContent=unsecured?`${amount(investmentUse)} kullanıldı · ${amount(admin.investmentCapacityAvailable)} kullanılabilir · yalnızca ödenen çekler limit olur`:`${amount(admin.collateralExposure)} kullanım · ${amount(admin.collateralAvailable)} kapasite${admin.collateralPaused?' · yeni yatırımlar duraklatıldı':''}`;
       const tx=overviewTransactions;
       const pending=tx.filter(x=>x.status==='pending');
-      byId('pendingCount').textContent=number(stats.pending);
+      byId('pendingCount').textContent=number(pending.length);
       byId('pendingNote').textContent=`${pending.filter(x=>x.type==='deposit').length} yatırım · ${pending.filter(x=>x.type==='withdrawal').length} çekim`;
       const recent=tx.slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,8);
       const today=istanbulDay(new Date()),approvedToday=tx.filter(item=>item.status==='approved'&&istanbulDay(item.decisionAt||item.createdAt)===today).length;

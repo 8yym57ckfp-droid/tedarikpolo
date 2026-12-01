@@ -81,6 +81,18 @@
   };
 
   function reasonMessage(reason,network){
+    const isTryTeam=window.SafeAdmin?.current?.()?.currency==='TRY';
+    if(isTryTeam){
+      const tryMessages={
+        confirmed_transfer:'Doğru ağ, alıcı ve tutarla kesinleşmiş transfer bulundu.',
+        usdt_transfer_not_found:'İşlemde uygun token transferi bulunamadı.',
+        recipient_mismatch:'Transfer bu talepte kayıtlı adrese yapılmamış.',
+        amount_mismatch:'Ağdaki transfer tutarı talep ile uyuşmuyor.',
+        invalid_usdt_amount:'Tutar seçilen ağın izin verdiği hassasiyete uygun değil.'
+      };
+      if(reason==='invalid_tx_hash')return 'İşlem kimliği biçimi bu ağa uygun değil. Cüzdan adresini değil transfer işlem kimliğini girin.';
+      if(tryMessages[reason])return tryMessages[reason];
+    }
     if(reason==='invalid_tx_hash')return network==='TRC20'
       ?'TRC20 TX ID, 64 hexadecimal karakterden oluşmalı. Cüzdan adresini değil transfer işlem kimliğini girin.'
       :'ERC20 TX ID, 0x + 64 hexadecimal karakter olmalı. Cüzdan adresini değil transfer işlem kimliğini girin.';
@@ -115,7 +127,7 @@
       if(link){explorer.href=link;explorer.hidden=false;}
       if(check.status==='verified')resultBox.textContent+=' Admin onayı yine gereklidir.';
     }catch(error){
-      resultBox.textContent=messages[error.message]||'Zincir kontrolü tamamlanamadı. Dış cüzdan gezgininden manuel kontrol edebilirsiniz.';
+      resultBox.textContent=reasonMessage(error.message,network)||'Zincir kontrolü tamamlanamadı. Dış cüzdan gezgininden manuel kontrol edebilirsiniz.';
       const link=explorerUrl(network,isWithdrawal?txHash:text('dHash'));
       if(link){explorer.href=link;explorer.hidden=false;}
     }finally{button.disabled=false;}

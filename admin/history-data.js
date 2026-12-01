@@ -1,5 +1,6 @@
 let historyTransactions = [];
 let historyUsers = new Map();
+let historyTeamCurrency = '';
 let typeFilter = new URLSearchParams(location.search).get('type') || 'deposit';
 let statusFilter = new URLSearchParams(location.search).get('status') || 'approved';
 const requestedUser = new URLSearchParams(location.search).get('user') || '';
@@ -45,7 +46,8 @@ function renderHistory() {
   window.SafePaysBankDirectory?.attachLogoFallback(document.getElementById('rows'));
   const total=filtered.reduce((sum,x)=>sum+Number(x.amount||0),0);
   document.getElementById('totalCount').textContent=filtered.length;
-  const byCurrency=['USDT','TRY'].map(currency=>{const amount=filtered.filter(x=>(x.currency||'USDT')===currency).reduce((sum,x)=>sum+Number(x.amount||0),0);return `${historyMoney(amount,currency)}`;}).join(' · ');
+  const currencies=historyTeamCurrency?[historyTeamCurrency]:['USDT','TRY'];
+  const byCurrency=currencies.map(currency=>{const amount=filtered.filter(x=>(x.currency||'USDT')===currency).reduce((sum,x)=>sum+Number(x.amount||0),0);return `${historyMoney(amount,currency)}`;}).join(' · ');
   document.getElementById('totalLine').textContent=`Filtrede ${filtered.length} işlem · ${byCurrency} toplam tutar`;
   const pager=document.getElementById('historyPager');
   if(pager){pager.innerHTML='<span>'+(filtered.length?`${first+1}–${last} / ${filtered.length} kayıt`:'0 kayıt')+'</span><div class="requests-pagination__controls"><button type="button" data-history-delta="-1" '+(historyPage<=1?'disabled':'')+'>Önceki</button><span class="requests-pagination__page">'+historyPage+' / '+pageCount+'</span><button type="button" data-history-delta="1" '+(historyPage>=pageCount?'disabled':'')+'>Sonraki</button></div>';pager.querySelectorAll('[data-history-delta]').forEach(button=>button.addEventListener('click',()=>{historyPage+=Number(button.dataset.historyDelta);renderHistory();}));}
@@ -55,8 +57,10 @@ function renderHistory() {
 async function loadHistory() {
   if(historyLoadInFlight)return;historyLoadInFlight=true;
   try {
-    const [txData,userData]=await Promise.all([adminFetch('/transactions'),adminFetch('/users')]);
+    const tasks=[adminFetch('/transactions'),adminFetch('/users')];if(!location.pathname.includes('/owner/'))tasks.push(adminFetch('/me').catch(()=>null));const [txData,userData,profile]=await Promise.all(tasks);
+    const teamProfile=profile?.admin||window.SafeAdmin?.current?.();historyTeamCurrency=profile||teamProfile?(teamProfile?.currency==='TRY'?'TRY':'USDT'):'';
     historyTransactions=(txData.transactions||[]).filter(x=>x.status!=='pending');
+    if(historyTeamCurrency)historyTransactions=historyTransactions.filter(x=>(x.currency||'USDT')===historyTeamCurrency);
     historyUsers=new Map((userData.users||[]).map(x=>[String(x.id),x]));
     historyStats();renderHistory();
   } catch(e) { document.getElementById('rows').innerHTML=`<tr><td colspan="11" class="empty">Kayıtlar alınamadı: ${historyEsc(e.message)}</td></tr>`; }

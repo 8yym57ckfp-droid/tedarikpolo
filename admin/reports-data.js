@@ -4,12 +4,12 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const owner=location.pathname.includes('/owner/');
   const teamSelect=el('reportTeam'),currencySelect=el('reportCurrency');
-  let teams=[];
+  let teams=[],teamCurrency='USDT';
   let latestReportData=null,latestReportTeamId='',latestReportCurrency='USDT',reportRequestId=0;
-  const selectedCurrency=()=>owner?(el('reportCurrency')?.value||'USDT'):'USDT';
+  const selectedCurrency=()=>owner?(el('reportCurrency')?.value||'USDT'):teamCurrency;
   const selectedTeamId=()=>owner?(teamSelect?.value||''):'';
   function syncTeamCurrency(){const team=teams.find(item=>String(item.id)===selectedTeamId());if(currencySelect){currencySelect.disabled=!!team;if(team)currencySelect.value=team.currency==='TRY'?'TRY':'USDT';}}
-  async function loadTeamOptions(){if(!owner||!teamSelect)return;const query=new URLSearchParams(location.search);if(query.has('testRunId')){teamSelect.hidden=true;if(teamSelect.previousElementSibling)teamSelect.previousElementSibling.hidden=true;return;}try{const data=await adminFetch('/team-accounts');teams=Array.isArray(data.accounts)?data.accounts:[];const requested=query.get('teamId')||'';teamSelect.innerHTML='<option value="">Tüm ekipler</option>'+teams.map(team=>`<option value="${esc(team.id)}">${esc(team.email||team.id)} · ${team.currency==='TRY'?'TRY':'USDT'}</option>`).join('');teamSelect.value=teams.some(team=>String(team.id)===requested)?requested:'';syncTeamCurrency();}catch(_){teamSelect.innerHTML='<option value="">Ekip listesi alınamadı</option>';teamSelect.disabled=true;}}
+  async function loadTeamOptions(){if(!owner){try{const profile=await adminFetch('/me');teamCurrency=profile.admin?.currency==='TRY'?'TRY':'USDT';}catch(_){}return;}if(!teamSelect)return;const query=new URLSearchParams(location.search);if(query.has('testRunId')){teamSelect.hidden=true;if(teamSelect.previousElementSibling)teamSelect.previousElementSibling.hidden=true;return;}try{const data=await adminFetch('/team-accounts');teams=Array.isArray(data.accounts)?data.accounts:[];const requested=query.get('teamId')||'';teamSelect.innerHTML='<option value="">Tüm ekipler</option>'+teams.map(team=>`<option value="${esc(team.id)}">${esc(team.email||team.id)} · ${team.currency==='TRY'?'TRY':'USDT'}</option>`).join('');teamSelect.value=teams.some(team=>String(team.id)===requested)?requested:'';syncTeamCurrency();}catch(_){teamSelect.innerHTML='<option value="">Ekip listesi alınamadı</option>';teamSelect.disabled=true;}}
   const dayKey=date=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date),part=type=>parts.find(item=>item.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day');};
   function updateChart(rows){
     const bars=el('reportBars');if(!bars)return;

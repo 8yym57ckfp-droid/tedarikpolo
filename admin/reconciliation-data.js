@@ -8,11 +8,11 @@
   const testRunId=new URLSearchParams(location.search).get('testRunId');
   const owner=location.pathname.includes('/owner/');
   const teamSelect=el('reportTeam'),currencySelect=el('reportCurrency');
-  let teams=[];
-  const selectedCurrency=()=>owner?(el('reportCurrency')?.value||'USDT'):'USDT';
+  let teams=[],teamCurrency='USDT';
+  const selectedCurrency=()=>owner?(el('reportCurrency')?.value||'USDT'):teamCurrency;
   const selectedTeamId=()=>owner?(teamSelect?.value||''):'';
   function syncTeamCurrency(){const team=teams.find(item=>String(item.id)===selectedTeamId());if(currencySelect){currencySelect.disabled=!!team;if(team)currencySelect.value=team.currency==='TRY'?'TRY':'USDT';}}
-  async function loadTeamOptions(){if(!owner||!teamSelect)return;if(testRunId){teamSelect.hidden=true;if(teamSelect.previousElementSibling)teamSelect.previousElementSibling.hidden=true;return;}try{const data=await adminFetch('/team-accounts');teams=Array.isArray(data.accounts)?data.accounts:[];const requested=new URLSearchParams(location.search).get('teamId')||'';teamSelect.innerHTML='<option value="">Tüm ekipler</option>'+teams.map(team=>`<option value="${esc(team.id)}">${esc(team.email||team.id)} · ${team.currency==='TRY'?'TRY':'USDT'}</option>`).join('');teamSelect.value=teams.some(team=>String(team.id)===requested)?requested:'';syncTeamCurrency();}catch(_){teamSelect.innerHTML='<option value="">Ekip listesi alınamadı</option>';teamSelect.disabled=true;}}
+  async function loadTeamOptions(){if(!owner){try{const profile=await adminFetch('/me');teamCurrency=profile.admin?.currency==='TRY'?'TRY':'USDT';}catch(_){}return;}if(!teamSelect)return;if(testRunId){teamSelect.hidden=true;if(teamSelect.previousElementSibling)teamSelect.previousElementSibling.hidden=true;return;}try{const data=await adminFetch('/team-accounts');teams=Array.isArray(data.accounts)?data.accounts:[];const requested=new URLSearchParams(location.search).get('teamId')||'';teamSelect.innerHTML='<option value="">Tüm ekipler</option>'+teams.map(team=>`<option value="${esc(team.id)}">${esc(team.email||team.id)} · ${team.currency==='TRY'?'TRY':'USDT'}</option>`).join('');teamSelect.value=teams.some(team=>String(team.id)===requested)?requested:'';syncTeamCurrency();}catch(_){teamSelect.innerHTML='<option value="">Ekip listesi alınamadı</option>';teamSelect.disabled=true;}}
   let selectedDate='',latestData=null,lastChartRange='',latestTeamId='',latestCurrency='USDT',refreshRequestId=0;
 
   function render(data){
