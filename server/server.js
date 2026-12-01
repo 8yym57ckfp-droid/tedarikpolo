@@ -1228,6 +1228,12 @@ async function route(req,res){
       const assignedWallets=await getWalletAddresses(),accountTransactions=await getTransactions();
       if(assignedWallets.some(wallet=>wallet.teamId===id)||accountTransactions.some(transaction=>transaction.teamAccountId===id||transaction.claimedByTeamId===id))return json(res,409,{error:'team_currency_in_use',message:'Bu ekipte işlem veya atanmış cüzdan bulunduğu için para birimi değiştirilemez.'});
     }
+    let twoFactorSetup=null;
+    if(b.totpSecret!==undefined&&String(b.totpSecret).trim()){
+      const suppliedSecret=String(b.totpSecret).replace(/[\s-]/g,'').replace(/=+$/,'').toUpperCase();
+      if(!/^[A-Z2-7]{16,64}$/.test(suppliedSecret))return json(res,400,{error:'invalid_team_totp_secret',message:'2FA anahtarı 16–64 karakter uzunluğunda Base32 olmalı (A–Z ve 2–7).'});
+      account.totpSecret=suppliedSecret;account.twoFactorEnabled=false;twoFactorSetup=suppliedSecret;
+    }
     const wasCollateralPaused=!!account.collateralPaused,controls=readTeamControls(b,account);if(!controls)return json(res,400,{error:'invalid_team_settings',message:'Cüzdan sınırı, komisyon, teminat ve otomatik duraklatma değerlerini kontrol edin.'});Object.assign(account,controls);
     if(b.active!==undefined){account.active=!!b.active;if(account.active)account.depositsPaused=false;}
     const teamMetrics=teamCollateralMetrics(id,await getTransactions(),await getWalletAddresses(),await getDepositIntents()),currentExposure=teamMetrics.collateralExposure,threshold=Number(account.collateralTotal||0)*Number(account.collateralPausePercent??80)/100;
@@ -1235,8 +1241,9 @@ async function route(req,res){
     if(account.collateralAutoPause&&account.collateralTotal>0&&currentExposure>=threshold-1e-8)account.collateralPaused=true;
     else if(wasCollateralPaused)account.collateralPaused=false;
     if(b.permissions!==undefined)account.permissions=cleanTeamPermissions(b.permissions);
-    account.updatedAt=now;await saveTeamAccount(account);if(b.email!==undefined||!!b.password||b.permissions!==undefined)await clearTeamSessions(id);addAudit('team_account_updated',admin.email,{teamAccountId:id,emailChanged:b.email!==undefined,passwordChanged:!!b.password,active:account.active,depositsPaused:account.depositsPaused,permissions:account.permissions,walletLimit:account.walletLimit,collateralExposure:currentExposure,commissionPercent:account.commissionPercent});
-    return json(res,200,{ok:true,account:publicTeamAccount(account,teamMetrics)});
+    account.updatedAt=now;await saveTeamAccount(account);if(b.email!==undefined||!!b.password||b.permissions!==undefined||twoFactorSetup)await clearTeamSessions(id);addAudit('team_account_updated',admin.email,{teamAccountId:id,emailChanged:b.email!==undefined,passwordChanged:!!b.password,twoFactorSecretChanged:!!twoFactorSetup,twoFactorEnabled:account.twoFactorEnabled,active:account.active,depositsPaused:account.depositsPaused,permissions:account.permissions,walletLimit:account.walletLimit,collateralExposure:currentExposure,commissionPercent:account.commissionPercent});
+    const label=encodeURIComponent(`SafePays:${account.email}`),issuer=encodeURIComponent('SafePays');
+    return json(res,200,{ok:true,account:publicTeamAccount(account,teamMetrics),...(twoFactorSetup?{twoFactorSetup:{secret:twoFactorSetup,otpauthUrl:`otpauth://totp/${label}?secret=${twoFactorSetup}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`}}:{})});
   }
   if(adminUrl.pathname==='/api/admin/synthetic-finance/status' && req.method==='GET'){
     if(!owner)return json(res,403,{error:'owner_only'});
