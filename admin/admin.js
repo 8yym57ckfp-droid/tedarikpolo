@@ -21,37 +21,60 @@ window.transactionNetworkMarkup=function(transaction={}){
 };
 
 let supportTeamAccountsPromise=null;
-window.copySupportTransactionDetails=async function(transaction,user={},team={}){
-  if(!transaction)return;
+window.buildSupportTransactionSummary=function(transaction,user={},team={},assignedTeam=null){
+  if(!transaction)return '';
   const value=(...items)=>items.find(item=>item!==undefined&&item!==null&&String(item).trim()!=='')??'—';
-  const formatDate=value=>{if(!value||value==='—')return '—';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString('tr-TR');};
-  const firstName=value(user.firstName,transaction.firstName),lastName=value(user.lastName,transaction.lastName);
-  const name=[firstName,lastName].filter(part=>part!=='—').join(' ')||value(user.name,transaction.userName,transaction.userId);
+  const clean=item=>String(item??'—').replace(/[\r\n|]+/g,' ').replace(/\s+/g,' ').trim()||'—';
+  const formatDate=item=>{if(!item||item==='—')return '—';const date=new Date(item);return Number.isNaN(date.getTime())?clean(item):date.toLocaleString('tr-TR',{hour12:false});};
+  const firstName=value(user.firstName,transaction.firstName,transaction.userFirstName),lastName=value(user.lastName,transaction.lastName,transaction.userLastName);
+  const name=clean([firstName,lastName].filter(part=>part!=='—').join(' ')||value(user.fullName,user.name,transaction.userName,transaction.memberName,transaction.userId,user.id));
+  const username=clean(value(user.username,transaction.username,transaction.userUsername)).replace(/^@/,'');
+  const currency=String(value(transaction.currency,'USDT')).toUpperCase();
   const amount=Number(transaction.receivedAmount??transaction.approvedAmount??transaction.amount);
-  const amountText=`${(Number.isFinite(amount)?amount:0).toLocaleString('tr-TR')} ${value(transaction.currency,'USDT')}`;
-  const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Oto-red',cancelled:'İptal edildi',reversed:'Geri alındı'};
-  const isTeamAccount=team.role==='Team Admin'||team.role==='team_admin'||team.role==='team';
+  const amountText=`${Number.isFinite(amount)?amount.toFixed(2):'0.00'} ${currency==='TRY'?'₺':currency}`;
+  const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Süresi doldu',cancelled:'İptal edildi',reversed:'Geri alındı'};
+  const status=clean(statusLabel[transaction.status]||value(transaction.status));
+  const address=clean(value(transaction.address,transaction.iban,transaction.bankIban,transaction.accountNumber,transaction.walletAddress,transaction.depositAddress,transaction.payoutTxHash,transaction.txHash));
+  const directory=window.SafePaysBankDirectory;
+  const bank=directory?.getBank(address);
+  const rawNetwork=String(transaction.network||'').trim().toUpperCase().replace(/[\s_-]/g,'');
+  const bankName=bank?.name==='İş Bankası'?'Türkiye İş Bankası':bank?.name;
+  const networkName=rawNetwork==='TRC20'?'TRC-20':rawNetwork==='ERC20'?'ERC-20':rawNetwork==='BANK'||rawNetwork==='IBAN'?'Banka IBAN':value(transaction.network);
+  const channel=clean(value(bankName,transaction.bankName,transaction.bank,networkName));
+  const company=value(transaction.companyName,transaction.company,transaction.merchantName,user.companyName);
+  const isTeamAccount=['Team Admin','team_admin','team'].includes(team.role);
+  const teamEmail=value(transaction.teamEmail,transaction.claimedByTeamEmail,assignedTeam?.email,isTeamAccount?team.email:undefined);
+  const rawTransactionTeamName=value(transaction.teamDisplayName,transaction.groupName,transaction.teamName);
+  const transactionTeamName=['Havuzda','Atanmamış','—'].includes(String(rawTransactionTeamName))||String(rawTransactionTeamName).includes('@')?undefined:rawTransactionTeamName;
+  const group=value(transactionTeamName,transaction.claimedByTeamName,assignedTeam?.name,isTeamAccount?team.name:undefined,assignedTeam?.email,teamEmail,assignedTeam?.id,transaction.teamAccountId,transaction.claimedByTeamId);
+  const transactionType=transaction.type==='deposit'?'Yatırım':transaction.type==='withdrawal'?'Çekim':value(transaction.type);
+  const updatedAt=value(transaction.updatedAt,transaction.decisionAt,transaction.claimedAt,transaction.createdAt);
+  return [
+    `📎 ID : ${clean(value(transaction.id))}`,
+    `👤 Müşteri : ${name}`,
+    `✉️ Kullanıcı adı : ${username}`,
+    `🌐 Firma : ${company==='—'?'—':'- '+clean(company)}`,
+    `🏦 Banka : ${channel}`,
+    `👥 Grup : ${group==='—'?'—':'- '+clean(group)}`,
+    `💳 Hesap : ${address==='—'?'—':'('+address+')'}`,
+    `💰 Miktar : ${amountText}`,
+    `📊 İşlem türü : ${transactionType}`,
+    `📌 Durum : ${status}`,
+    `🕒 Oluşturma : ${formatDate(transaction.createdAt)}`,
+    `🔁 Güncelleme : ${formatDate(updatedAt)}`
+  ].join('\n');
+};
+window.copySupportTransactionDetails=async function(transaction,user={},team={}){
+  if(!transaction)return false;
+  const value=(...items)=>items.find(item=>item!==undefined&&item!==null&&String(item).trim()!=='')??'—';
+  const isTeamAccount=['Team Admin','team_admin','team'].includes(team.role);
   const teamId=value(transaction.teamAccountId,transaction.teamId,transaction.claimedByTeamId,isTeamAccount?team.id:undefined);
   let assignedTeam=null;
   if(location.pathname.includes('/owner/')&&teamId!=='—'&&typeof window.adminFetch==='function'){
     try{supportTeamAccountsPromise=supportTeamAccountsPromise||window.adminFetch('/team-accounts').then(data=>Array.isArray(data.accounts)?data.accounts:[]);assignedTeam=(await supportTeamAccountsPromise).find(account=>String(account.id)===String(teamId))||null;}
     catch(_){supportTeamAccountsPromise=null;}
   }
-  const teamEmail=value(transaction.teamEmail,transaction.claimedByTeamEmail,assignedTeam?.email,isTeamAccount?team.email:undefined);
-  const userTag=user.username?'@'+String(user.username).replace(/^@/,''):'';
-  const teamLabel=value(transaction.teamName,transaction.claimedByTeamName,assignedTeam?.email,teamEmail,isTeamAccount?team.name:undefined);
-  const transactionType=transaction.type==='deposit'?'Yatırım':transaction.type==='withdrawal'?'Çekim':value(transaction.type);
-  const payInfo=[transaction.network,transaction.companyName,transaction.address||transaction.walletAddress||transaction.depositAddress||transaction.payoutTxHash||transaction.txHash].filter(item=>item&&item!=='—').map(item=>String(item).replace(/[\r\n|]+/g,' ').trim()).join(' · ')||'—';
-  const lines=[
-    `İşlem ID: ${value(transaction.id)}`,
-    `Üye: ${name}${userTag?' ('+userTag+')':''} · ID ${value(transaction.userId,user.id)}`,
-    `İşlem: ${transactionType} · ${amountText} · ${statusLabel[transaction.status]||value(transaction.status)}`,
-    `Ekip: ${teamLabel}`,
-    `Ödeme: ${payInfo}`,
-    `Tarih: ${formatDate(transaction.createdAt)}`
-  ];
-  if(transaction.rejectionReason||transaction.rejectedReason)lines.push(`Ret nedeni: ${String(transaction.rejectionReason||transaction.rejectedReason).replace(/[\r\n|]+/g,' ').trim()}`);
-  const summary=lines.join('\n');
+  const summary=window.buildSupportTransactionSummary(transaction,user,team,assignedTeam);
   try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(summary);else throw new Error('clipboard_unavailable');}
   catch(_){const field=document.createElement('textarea');field.value=summary;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();let copied=false;try{copied=document.execCommand('copy');}catch(__){}finally{field.remove();}if(!copied){if(window.showAppModal)window.showAppModal('Kopyalama yapılamadı','İşlem özeti panoya aktarılamadı. Tarayıcı pano iznini kontrol edin.','error');return false;}}
   return true;
