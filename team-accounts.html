@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"><script data-theme-early>(function(){var p=location.pathname||"",isAdmin=p.indexOf("/admin/")!==-1,isOwner=p.indexOf("/owner/")!==-1,scope=isAdmin?"admin":isOwner?"owner":"member",theme="dark";try{theme=localStorage.getItem("safepays-"+scope+"-theme")||"dark"}catch(_){}theme="dark";var root=document.documentElement;root.classList.toggle("dark-theme",theme==="dark");if(isAdmin)root.classList.add("admin-portal");if(isOwner)root.classList.add("owner-portal");function apply(){var b=document.body;if(!b)return false;if(isAdmin)b.classList.add("admin-body");else if(isOwner)b.classList.add("admin-body","owner-page");else if(!b.classList.contains("maintenance-page")){b.classList.add("member-premium");b.dataset.memberTheme="obsidian"}b.classList.toggle("dark-theme",theme==="dark");return true}if(!apply()){var watch=new MutationObserver(function(){if(apply())watch.disconnect()});watch.observe(root,{childList:true})}})();</script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Safepays Owner — Ekip Hesapları</title>
+  <link rel="stylesheet" href="../assets/styles.css?v=20261130.6">
+  <link rel="stylesheet" href="../admin/admin.css?v=20261130.2">
+  <link rel="stylesheet" href="../assets/dark-theme.css">
+  <link rel="stylesheet" href="../assets/owner.css?v=20261005.7">
+  <script src="../assets/app.js?v=20261130.4"></script>
+  <script src="../admin/admin-store.js?v=20261005.5"></script>
+  <script src="owner.js?v=20261005.7"></script>
+  <style>
+    .team-account-card{margin-top:4px;padding:22px;border:1px solid #4b1d78;border-radius:17px;background:linear-gradient(145deg,#170a27,#10051d)}
+    .team-account-intro{max-width:800px;margin:8px 0 19px;color:#c0b1d1;line-height:1.65;font-size:12px}
+    .team-account-table-wrap{overflow:auto}
+    .team-account-table{width:100%;min-width:1040px;border-collapse:collapse}
+    .team-account-table th,.team-account-table td{padding:13px 10px;border-bottom:1px solid #351750;text-align:left;font-size:12px}
+    .team-account-table th{color:#a88dbc;font-size:9px;letter-spacing:.07em;text-transform:uppercase}
+    .team-account-table td{color:#f0e8f8}
+    .team-account-email{font-weight:850}
+    .team-account-badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:rgba(53,224,160,.12);color:#62efbb;font-size:10px;font-weight:850}
+    .team-account-badge.is-warning{background:rgba(255,196,71,.12);color:#ffd66a}
+    .team-account-badge.is-error{background:rgba(255,102,123,.12);color:#ff9aa4}
+    .team-account-state{padding:18px;border:1px dashed #5a2a88;border-radius:12px;color:#c0b1d1;font-size:12px;line-height:1.6}
+    .team-account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:17px}
+    .team-account-footnote{margin:17px 0 0;color:#a88dbc;font-size:10px;line-height:1.6}
+    .team-chain-setting{min-width:148px}.team-chain-setting .team-account-badge{margin:0 0 6px}.team-chain-setting .team-row-action{display:block;margin:0}.team-account-badge.is-off{background:rgba(255,102,123,.12);color:#ff9aa4}
+    .team-account-form{display:grid;gap:14px;margin:20px 0;padding:18px;border:1px solid #3b2b52;border-radius:14px;background:rgba(255,255,255,.025)}
+    .team-account-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .team-2fa-field{display:grid;grid-column:1/-1;align-content:start;gap:7px}.team-2fa-field label{display:block}.team-2fa-field small{color:#a88dbc;font-size:10px;font-weight:600}.team-generate-secret{justify-self:start}
+    .team-account-form label{display:grid;gap:7px;color:#e9e1f0;font-size:12px;font-weight:750}.team-collateral-settings{display:contents}.team-collateral-settings[hidden],#teamCollateralAutoPauseSetting[hidden]{display:none!important}.team-paid-check-capacity{display:flex!important;align-items:center;gap:9px;grid-column:1/-1;padding:10px 12px;border:1px solid #49385e;border-radius:10px;background:rgba(255,255,255,.025)}
+    .team-account-fields small{color:#a88dbc;font-size:10px;font-weight:600}
+    .team-account-form input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #49385e;border-radius:10px;background:#100c17;color:#f7f2fb;font:inherit}
+    .team-account-form select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #49385e;border-radius:10px;background:#100c17;color:#f7f2fb;font:inherit}
+    .team-permissions{display:flex;flex-wrap:wrap;gap:9px}
+    .team-permissions label{display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #49385e;border-radius:10px;background:rgba(255,255,255,.025)}
+    .team-account-form-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .team-account-form-actions button,.team-row-action{padding:9px 12px;border:1px solid #58436f;border-radius:9px;background:#241630;color:#f4eaff;font-weight:800;cursor:pointer}
+    .team-account-form-actions .primary{background:linear-gradient(135deg,#726085,#44364f);border-color:#89779a}
+    .team-account-form-actions .primary.is-ready{background:linear-gradient(135deg,#20a768,#087847);border-color:#38d98a;color:#fff;box-shadow:0 0 0 1px rgba(56,217,138,.18),0 6px 20px rgba(8,120,71,.22)}
+    .team-account-form-actions .primary:disabled{opacity:.62;cursor:wait}
+    .team-row-action{padding:7px 9px;margin:2px;font-size:10px}
+    .team-row-action.danger{border-color:#76424a;background:#351c23;color:#ffb6bd}
+    .team-account-form-message{font-size:11px;color:#c4b3d4}
+    .team-account-permission-list{display:flex;flex-wrap:wrap;gap:5px;color:#c3b5d0;font-size:10px}
+    .team-account-state{min-height:44px}
+    .team-account-actions .admin-btn{background:rgba(255,255,255,.06);border:1px solid #49385e;color:#f4eaff}
+    .team-2fa-key-panel{margin:14px 0;padding:15px;border:1px solid #4d3670;border-radius:13px;background:rgba(130,82,200,.09)}.team-2fa-key-panel[hidden]{display:none}.team-2fa-key-panel strong{display:block;color:#f3eaff;font-size:12px}.team-2fa-key-panel p{margin:6px 0 10px;color:#b9a5cc;font-size:11px;line-height:1.5}.team-2fa-key-value{display:block;margin:9px 0;padding:11px 12px;border:1px solid #49385e;border-radius:9px;background:#100c17;color:#a8d5ff;font:700 13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;user-select:all}.team-2fa-key-actions{display:flex;gap:9px;flex-wrap:wrap}.team-2fa-key-actions button,.team-2fa-key-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid #655080;border-radius:9px;background:#241630;color:#f4eaff;font:inherit;font-size:11px;font-weight:800;text-decoration:none;cursor:pointer}
+    .team-action-backdrop{position:fixed;inset:0;z-index:6000;display:grid;place-items:center;padding:18px;background:rgba(5,2,12,.76);backdrop-filter:blur(7px)}.team-action-backdrop[hidden]{display:none}.team-action-dialog{width:min(100%,420px);padding:22px;border:1px solid #55327d;border-radius:18px;background:linear-gradient(145deg,#1a0d2a,#10071c);box-shadow:0 24px 80px rgba(0,0,0,.55);color:#f4eaff}.team-action-dialog h2{margin:0;font-size:19px}.team-action-dialog p{color:#b9a5cc;font-size:12px;line-height:1.55}.team-action-dialog label{display:grid;gap:7px;margin-top:16px;color:#e9e1f0;font-size:12px;font-weight:750}.team-action-dialog label[hidden]{display:none!important}.team-action-dialog input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #60417e;border-radius:10px;background:#100c17;color:#fff;font:inherit;letter-spacing:.25em}.team-action-dialog-status{min-height:18px;margin-top:10px;color:#c4b3d4;font-size:11px}.team-action-dialog-status.is-error{color:#ff9aa4}.team-action-dialog-status.is-success{color:#62efbb}.team-action-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:15px}.team-action-dialog-actions button{min-height:39px;padding:0 14px;border:1px solid #58436f;border-radius:9px;background:#241630;color:#f4eaff;font:inherit;font-size:11px;font-weight:800;cursor:pointer}.team-action-dialog-actions button.primary{border-color:#2786e8;background:linear-gradient(135deg,#2786e8,#6252d9)}.team-action-dialog-actions button:disabled{opacity:.6;cursor:wait}
+    @media(max-width:600px){.team-account-card{padding:16px}}
+    @media(max-width:640px){.team-account-fields{grid-template-columns:1fr}}
+  </style>
+</head>
+<body class="admin-body owner-page dark-theme">
+  <div class="admin-layout">
+    <aside class="admin-side"><a class="logo" href="dashboard.html"><img class="owner-brand-mark" src="../assets/safepays-mark.png?v=2" alt=""><span class="owner-brand-wordmark">Safe<span>Pays</span></span><small>OWNER PANEL</small></a><nav class="admin-nav" aria-label="Owner yönetim menüsü"><div class="owner-nav-title">GENEL</div><a href="dashboard.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-5h5v5"/></svg></span><span>Genel Bakış</span></a><div class="owner-nav-title">İŞLEMLER</div><a href="requests.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><span>Bekleyen İşlemler</span></a><a href="requests.html?type=withdrawal"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5A1.5 1.5 0 0 1 20 9v9.5A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-11Z"/><path d="M4 7.5V6a2 2 0 0 1 2-2h11"/><path d="M15.5 14h.01"/></svg></span><span>Çekim Havuzu</span></a><a href="history.html?status=approved"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><span>Onaylanan İşlemler</span></a><a href="history.html?status=rejected"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><span>Reddedilen İşlemler</span></a><a href="reconciliation.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 11 4-4 4 3 3-3 5 4-3 3 1 1-4 4-3-3-2 2-5-5 2-2-2-2Z"/></svg></span><span>Mutabakat</span></a><a href="reports.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg></span><span>Raporlar</span></a><div class="owner-nav-title">FİNANS</div><a href="wallet-addresses.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5A1.5 1.5 0 0 1 20 9v9.5A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-11Z"/><path d="M4 7.5V6a2 2 0 0 1 2-2h11"/><path d="M15.5 14h.01"/></svg></span><span>Cüzdan Hesapları</span></a><a href="team-accounts.html" class="active"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3 2.4-4.5 5.5-4.5s5 1.5 5.5 4.5"/><circle cx="17" cy="9" r="2.2"/><path d="M15 14c2.6.2 4.2 1.7 4.7 4"/></svg></span><span>Ekip Hesapları</span></a><a href="earnings.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.5"/><path d="M9 6.5v5M7 8.5c0-1 4-1 4 0s-4 1-4 2 4 1 4 2"/><path d="M14 14a5.5 5.5 0 0 0 4.5 1.5M15 17a5.5 5.5 0 0 0 2.5 2"/></svg></span><span>Kazanç & Bonuslar</span></a><a href="test-data.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg></span><span>Finans Test Verisi</span></a><div class="owner-nav-title">KULLANICILAR</div><a href="member-operations.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3.5 2.3-5 5.5-5s5 1.5 5.5 5"/><path d="M16 6a3 3 0 0 1 0 6M16 14c2.5.3 4 1.8 4.5 5"/></svg></span><span>Üye Operasyonları</span></a><a href="support.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>Destek Talepleri</span></a><div class="owner-nav-title">İÇERİK</div><a href="content.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>İçerik Merkezi</span></a><div class="owner-nav-title">SİSTEM</div><a href="panel-site-management.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.1l2-1.5-2-3.4-2.4 1a7 7 0 0 0-1.9-1.1L14.3 3h-4.1l-.3 2.9a7 7 0 0 0-1.9 1.1l-2.4-1-2 3.4 2 1.5A7 7 0 0 0 5.5 12c0 .4 0 .7.1 1.1l-2 1.5 2 3.4 2.4-1c.6.5 1.2.9 1.9 1.1l.3 2.9h4.1l.3-2.9c.7-.2 1.3-.6 1.9-1.1l2.4 1 2-3.4-2-1.5c.1-.4.1-.7.1-1.1Z"/></svg></span><span>Panel & Site Yönetimi</span></a><a href="audit.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span>İşlem / Audit Logları</span></a><a href="settings.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.1l2-1.5-2-3.4-2.4 1a7 7 0 0 0-1.9-1.1L14.3 3h-4.1l-.3 2.9a7 7 0 0 0-1.9 1.1l-2.4-1-2 3.4 2 1.5A7 7 0 0 0 5.5 12c0 .4 0 .7.1 1.1l-2 1.5 2 3.4 2.4-1c.6.5 1.2.9 1.9 1.1l.3 2.9h4.1l.3-2.9c.7-.2 1.3-.6 1.9-1.1l2.4 1 2-3.4-2-1.5c.1-.4.1-.7.1-1.1Z"/></svg></span><span>Ayarlar</span></a><a href="profile.html"><span class="owner-nav-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4.1 3-6 7-6s6.3 1.9 7 6"/></svg></span><span>Profilim</span></a></nav></aside>
+    <main class="admin-main">
+      <header class="admin-head"><div><div class="admin-muted">OWNER CONTROL CENTER</div><h1>Ekip Hesapları</h1><div class="admin-muted">Ekip giriş bilgilerini, durumunu ve panel erişimlerini yönetin.</div></div><div class="owner-badge">● OWNER</div></header>
+      <section class="team-account-card">
+        <h2>Admin ekip girişi</h2>
+        <p class="team-account-intro">Teminatlı ekiplerde sabit teminat sınırını belirle. “Teminatsız kullanıcı” seçilirse yatırım kapasitesi yalnızca ekibin gerçekten ödediği onaylı çekimlerden oluşur; açık ve bekleyen yatırımlar bu tutardan düşülür. Örneğin 10.000 USDT ödenmiş çekim, toplam yatırımı en fazla 10.000 USDT ile sınırlar. Yatırım alımı durdurulsa bile ekip çekim ödemelerini sürdürebilir.</p>
+        <form class="team-account-form" id="teamAccountForm">
+          <input id="teamAccountId" type="hidden">
+          <div class="team-account-fields">
+            <label for="teamEmail">Giriş e-postası<input id="teamEmail" type="email" required autocomplete="off"></label>
+              <label for="teamPassword">Yeni parola<input id="teamPassword" type="password" autocomplete="new-password" placeholder="Yeni hesapta en az 12 karakter; düzenlemede isteğe bağlı"></label>
+            <div class="team-2fa-field"><label for="teamTotpSecret">Paylaşılacak 2FA anahtarı</label><input id="teamTotpSecret" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Base32 anahtarı gir; boş bırakılırsa otomatik oluşturulur"><button class="team-row-action team-generate-secret" id="generateTeamTotpSecret" type="button">2FA anahtarı oluştur</button><small>Elle yazabilir veya boş bırakarak sistemin üretmesini sağlayabilirsin. Düzenlemede yeni anahtar girersen eski 2FA sıfırlanır; ekip yeni anahtarı ekleyip doğrulamalıdır.</small></div>
+            <label for="teamCurrency">Hesap para birimi<select id="teamCurrency"><option value="USDT">USDT</option><option value="TRY">Türk lirası (TRY)</option></select><small>Bu ekipten açılan üye hesabı, yatırımlar, çekimler ve işlem geçmişi bu birimde tutulur.</small></label>
+            <label for="teamWalletLimit">Cüzdan sınırı<input id="teamWalletLimit" type="number" min="0" max="5000" step="1" value="0"><small>0 = sınırsız</small></label>
+            <label class="team-paid-check-capacity"><input id="teamPaidChecksCapacity" type="checkbox" checked> Teminatsız kullanıcı · yatırım limiti yalnızca ödediği çekler kadar olsun</label><div class="team-collateral-settings" id="teamCollateralSettings" hidden><label for="teamCollateralTotal">Toplam teminat (USDT)<input id="teamCollateralTotal" type="number" min="0" step="0.01" value="0"></label>
+            <label for="teamCollateralBalance">Kullanılmış teminat (USDT)<input id="teamCollateralBalance" type="number" min="0" step="0.01" value="0" readonly><small>Sunucu işlemlerden otomatik hesaplar.</small></label>
+            <label for="teamCollateralPausePercent">Otomatik pasife düşme eşiği (%)<input id="teamCollateralPausePercent" type="number" min="0" max="100" step="1" value="80"></label></div>
+            <label for="teamCommissionPercent">Yatırım komisyonu (%)<input id="teamCommissionPercent" type="number" min="0" max="100" step="0.01" value="3"><small>Onaylanan yatırımlardan hesaplanır.</small></label>
+          </div>
+          <div class="team-permissions">
+            <label><input id="teamAllowSelfDisable" type="checkbox"> Ekibin kendi hesabını pasife alma düğmesine izin ver</label>
+            <label><input id="teamAllowWalletLimitChanges" type="checkbox" checked> Ekip cüzdan alt ve üst yatırım limitlerini değiştirebilsin</label>
+            <label id="teamCollateralAutoPauseSetting"><input id="teamCollateralAutoPause" type="checkbox"> Teminat eşiğine ulaşınca ekibi otomatik pasife al</label>
+          </div>
+          <div><div class="admin-muted">İşlem yetkileri</div><div class="team-permissions">
+            <label><input id="permTransactions" type="checkbox" checked> Yatırım ve çekim talepleri</label>
+            <label><input id="permReports" type="checkbox" checked> Raporlar ve mutabakat</label>
+            <label><input id="permWallets" type="checkbox" checked> Cüzdan hesapları</label>
+            <label><input id="permSupport" type="checkbox" checked> Destek talepleri</label>
+          </div></div>
+          <div class="team-account-form-actions"><button class="primary" id="saveTeamAccount" type="submit">Ekip hesabı ekle</button><button id="cancelTeamEdit" type="button" hidden>İptal</button><span id="teamAccountMessage" class="team-account-form-message" role="status" aria-live="polite"></span></div>
+        </form>
+        <section class="team-2fa-key-panel" id="teamTwoFactorSetupPanel" hidden aria-live="polite">
+          <strong>Ekip için 2FA anahtarı hazır</strong>
+          <p>Bu anahtarı ekip üyesine güvenli kanaldan gönderin. Doğrulayıcıya eklenip ilk kod onaylanana kadar giriş 2FA kurulum beklemede kalır.</p>
+          <code class="team-2fa-key-value" id="teamTwoFactorSecretValue"></code>
+          <div class="team-2fa-key-actions"><button type="button" id="copyTeamTwoFactorSecret">Anahtarı kopyala</button><button type="button" id="copyTeamTwoFactorUri">Kurulum bağlantısını kopyala</button><a id="openTeamTwoFactorSetup" href="#" rel="noopener">Authenticator'a ekle</a></div>
+          <span id="teamTwoFactorCopyMessage" class="team-account-form-message" role="status" aria-live="polite"></span>
+        </section>
+        <div id="teamAccountContent" class="team-account-state" role="status" aria-live="polite">Ekip hesabı bilgisi yükleniyor…</div>
+        <div class="team-account-actions"><a class="admin-btn dark" href="../admin/login.html">Ekip giriş sayfası</a></div>
+        <p class="team-account-footnote">Cüzdan sınırında 0 sınırsız demektir. Eşik, toplam teminatın kullanılmasına izin verilen yüzdesidir. Çekim ödendiğinde kapasite aynı tutarda geri açılır. Zincir doğrulamasını kapatmak, o ekibin işlemlerinin ağda doğrulanmadan onaylanmasına izin verir; değişiklik owner audit kaydına yazılır ve owner doğrulama kodu ister.</p>
+      </section>
+    </main>
+  </div>
+  <div class="team-action-backdrop" id="teamActionBackdrop" hidden>
+    <section class="team-action-dialog" role="dialog" aria-modal="true" aria-labelledby="teamActionTitle" aria-describedby="teamActionDescription">
+      <h2 id="teamActionTitle">Yatırım alımını aç</h2>
+      <p id="teamActionDescription">Ekip hesabına yeni yatırım yönlendirmesi açılacak. Owner doğrulama kodunu girerek işlemi kaydet.</p>
+      <label for="teamActionTotpCode">Owner doğrulama kodu<input id="teamActionTotpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 haneli kod"></label>
+      <div class="team-action-dialog-status" id="teamActionStatus" role="status" aria-live="polite"></div>
+      <div class="team-action-dialog-actions"><button type="button" id="teamActionCancel">Vazgeç</button><button type="button" class="primary" id="teamActionSubmit">Yatırımı aç</button></div>
+    </section>
+  </div>
+  <div class="team-action-backdrop" id="teamAccountTotpBackdrop" hidden>
+    <form class="team-action-dialog" id="teamAccountTotpForm" role="dialog" aria-modal="true" aria-labelledby="teamAccountTotpTitle" aria-describedby="teamAccountTotpDescription">
+      <h2 id="teamAccountTotpTitle">Owner doğrulaması</h2>
+      <p id="teamAccountTotpDescription">Ekip hesabını kaydetmek için Owner doğrulayıcı uygulamasındaki 6 haneli kodu girin.</p>
+      <label id="teamAccountTeamTotpLabel" for="teamAccountTeamTotpCode" hidden>Ekip doğrulama kodu<input id="teamAccountTeamTotpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Ekip uygulamasındaki 6 haneli kod"></label>
+      <label id="teamAccountTotpLabel" for="teamAccountTotpCode">Owner doğrulama kodu<input id="teamAccountTotpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 haneli kod" required></label>
+      <div class="team-action-dialog-status" id="teamAccountTotpStatus" role="status" aria-live="polite"></div>
+      <div class="team-action-dialog-actions"><button type="button" id="teamAccountTotpCancel">Vazgeç</button><button type="submit" class="primary" id="teamAccountTotpSubmit">Onayla ve kaydet</button></div>
+    </form>
+  </div>
+  <script src="team-accounts-data.js?v=20261202.1"></script>
+</body>
+</html>
