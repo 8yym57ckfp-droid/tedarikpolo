@@ -30,3 +30,12 @@
 .team-member-identity small,.userline small{display:block;line-height:1.2}
 .copy-info-labeled{gap:6px;min-width:76px;width:auto!important;padding:0 9px!important;white-space:nowrap}
 .copy-info-labeled span{display:inline-block}
+
+/* Transaction queue bank marks and row alignment */
+.queue-table .bank-logo-image{width:54px;height:34px;flex:0 0 54px;padding:3px;box-sizing:border-box;object-fit:contain;background:#fff;border:1px solid #d7e2ed;border-radius:6px}
+.queue-table .bank-logo-fallback{width:34px;height:34px;flex:0 0 34px;box-sizing:border-box;background:#fff;border:1px solid #d7e2ed;color:#174d83;border-radius:6px}
+.queue-table .bank-logo-fallback svg{width:22px;height:22px}
+.queue-table .bank-brand-name{max-width:92px;color:#edf4fb;font-size:11px;font-weight:800}
+.queue-table .hash{display:block;width:100%;max-width:100%;box-sizing:border-box;white-space:nowrap;text-align:left}
+.queue-table td.actions{vertical-align:middle!important}
+.queue-table td.actions .action-group{align-items:center;align-content:center}

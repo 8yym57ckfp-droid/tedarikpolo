@@ -136,8 +136,9 @@
     const bank = typeof value === 'string' ? getBank(value) : value;
     if (!bank) return '';
     const name = escapeHtml(bank.name);
-    const initials = escapeHtml(bank.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase());
-    const image = bank.slug ? `<img class="bank-logo-image" src="${basePath}${encodeURIComponent(bank.slug)}.svg" alt="${name}" loading="lazy"><span class="bank-logo-fallback" hidden>${initials}</span>` : `<span class="bank-logo-fallback">${initials}</span>`;
+    const bankIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-5 9 5M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18M2 10h20"/></svg>';
+    const fallback = `<span class="bank-logo-fallback" aria-hidden="true">${bankIcon}</span>`;
+    const image = bank.slug ? `<img class="bank-logo-image" src="${basePath}${encodeURIComponent(bank.slug)}.svg" alt="${name}" loading="eager">${fallback.replace('<span class="bank-logo-fallback" aria-hidden="true">', '<span class="bank-logo-fallback" aria-hidden="true" hidden>')}` : fallback;
     return `<span class="bank-brand" aria-label="${name}">${image}<span class="bank-brand-name">${name}</span></span>`;
   }
 
@@ -145,11 +146,13 @@
     scope.querySelectorAll('.bank-logo-image').forEach(image => {
       if (image.dataset.fallbackBound) return;
       image.dataset.fallbackBound = 'true';
-      image.addEventListener('error', () => {
+      const useFallback = () => {
         image.hidden = true;
         const fallback = image.nextElementSibling;
         if (fallback) fallback.hidden = false;
-      }, { once: true });
+      };
+      image.addEventListener('error', useFallback, { once: true });
+      if (image.complete && image.naturalWidth === 0) useFallback();
     });
   }
 

@@ -815,7 +815,7 @@ function transactionTeamId(transaction,allTransactions,walletById){
   if(transaction.claimedByTeamId)return transaction.claimedByTeamId;
   if(transaction.teamAccountId)return transaction.teamAccountId;
   const timestamp=new Date(transaction.createdAt||0).getTime();
-  const latestDeposit=allTransactions.filter(item=>item.userId===transaction.userId&&!item.isSynthetic&&item.type==='deposit'&&item.status==='approved'&&new Date(item.createdAt||0).getTime()<=timestamp).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))[0];
+    const latestDeposit=allTransactions.filter(item=>String(item.userId)===String(transaction.userId)&&!item.isSynthetic&&item.type==='deposit'&&item.status==='approved'&&new Date(item.createdAt||0).getTime()<=timestamp).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))[0];
   return latestDeposit?.teamAccountId||findDepositWallet(latestDeposit)?.teamId||null;
 }
 async function teamOwnsTransaction(teamId,transaction,allTransactions){
@@ -1608,7 +1608,7 @@ async function route(req,res){
     let users=(await getUsers()).filter(user=>requestedTestRunId?user.testRunId===requestedTestRunId:isProductionUser(user));
     if(teamAdmin&&!owner){
       if(requestedTestRunId){users=users.filter(user=>user.testRunId===requestedTestRunId&&String(requestedTestRun.teamAccountId)===String(teamAdmin.adminId));}
-      else{const transactions=(await getTransactions()).filter(item=>isProductionTransaction(item)),wallets=await getWalletAddresses(),walletById=new Map(wallets.map(wallet=>[wallet.id,wallet]));const teamUserIds=new Set(transactions.filter(item=>transactionTeamId(item,transactions,walletById)===teamAdmin.adminId).map(item=>item.userId));users=users.filter(user=>teamUserIds.has(user.id));}
+      else{const transactions=(await getTransactions()).filter(item=>isProductionTransaction(item)),wallets=await getWalletAddresses(),walletById=new Map(wallets.map(wallet=>[String(wallet.id),wallet]));const teamUserIds=new Set(transactions.filter(item=>String(transactionTeamId(item,transactions,walletById)||'')===String(teamAdmin.adminId)).map(item=>String(item.userId)));users=users.filter(user=>teamUserIds.has(String(user.id)));}
       return json(res,200,{users:users.map(safeTeamMember)});
     }
     return json(res,200,{users:users.map(safeUser)});
@@ -1677,17 +1677,19 @@ async function route(req,res){
     let transactions=all.filter(item=>requestedTestRunId?item.testRunId===requestedTestRunId:isProductionTransaction(item));
     const wallets=await getWalletAddresses();
     const syntheticWallets=requestedTestRunId?makeSyntheticWallets({runId:requestedTestRunId,teamAccountId:requestedTestRun.teamAccountId,transactions}).wallets:[];
-    const walletById=new Map([...wallets,...syntheticWallets].map(wallet=>[wallet.id,wallet]));
-    const teams=await getTeamAccounts(),teamById=new Map(teams.map(account=>[account.id,account])),depositSettings=await getDepositSettings();
-    if(teamAdmin&&!owner)transactions=transactions.filter(item=>item.type==='withdrawal'&&item.status==='pending'?(!item.claimedByTeamId||String(item.claimedByTeamId)===String(teamAdmin.adminId)):transactionTeamId(item,all,walletById)===teamAdmin.adminId);
+    const walletById=new Map([...wallets,...syntheticWallets].map(wallet=>[String(wallet.id),wallet]));
+    const teams=await getTeamAccounts(),teamById=new Map(teams.map(account=>[String(account.id),account])),depositSettings=await getDepositSettings();
+    if(teamAdmin&&!owner)transactions=transactions.filter(item=>item.type==='withdrawal'&&item.status==='pending'?(!item.claimedByTeamId||String(item.claimedByTeamId)===String(teamAdmin.adminId)):String(transactionTeamId(item,all,walletById)||'')===String(teamAdmin.adminId));
+    const memberById=teamAdmin&&!owner?new Map((await getUsers()).map(user=>[String(user.id),user])):null;
     return json(res,200,{transactions:transactions.map(item=>{
       const teamId=item.type==='withdrawal'&&item.status==='pending'?(item.claimedByTeamId||null):transactionTeamId(item,all,walletById);
-      const team=teamId?teamById.get(teamId):null;
+      const team=teamId?teamById.get(String(teamId)):null;
       const bankTransfer=item.network==='BANK';const chainVerificationRequired=item.isSynthetic||bankTransfer?false:(team?team.requireChainVerification!==false:true)&&!(item.type==='deposit'&&!item.txHash&&!depositSettings.requireTxId);const payoutTxHashRequired=!item.isSynthetic&&!bankTransfer&&item.type==='withdrawal'&&(teamId?depositSettings.requireWithdrawalTxHash!==false:chainVerificationRequired);
       const syntheticWallet=item.isSynthetic&&item.type==='deposit'?walletForSyntheticDeposit(item,syntheticWallets):null;
       const presented=syntheticWallet?{...item,walletId:syntheticWallet.id,address:syntheticWallet.address}:item;
       const safe=value=>owner&&requestedTestRunId?value:safeTransaction(value);
-      return {...safe(presented),teamAccountId:teamId||null,claimedByTeamId:item.claimedByTeamId||null,claimedAt:item.claimedAt||null,teamName:team?.email||(item.type==='withdrawal'&&item.status==='pending'?'Havuzda':null),teamEmail:team?.email||null,chainVerificationRequired,payoutTxHashRequired,isTestData:!!item.isSynthetic};
+      const member=memberById?.get(String(item.userId));
+      return {...safe(presented),...(member?{member:safeTeamMember(member)}:{}),teamAccountId:teamId||null,claimedByTeamId:item.claimedByTeamId||null,claimedAt:item.claimedAt||null,teamName:team?.email||(item.type==='withdrawal'&&item.status==='pending'?'Havuzda':null),teamEmail:team?.email||null,chainVerificationRequired,payoutTxHashRequired,isTestData:!!item.isSynthetic};
     })});
   }
   if(req.url==='/api/admin/transactions/verify-chain' && req.method==='POST'){
