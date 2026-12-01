@@ -153,7 +153,8 @@ function updateWalletForm(){
   if(addressInput)addressInput.placeholder=isBank?'Türkiye IBAN’ı · TR00 0001 …':'Cüzdan adresi';
   if(holder){holder.hidden=!isBank;holder.required=isBank;holder.placeholder='Banka hesap sahibi adı';}
   if(preview){preview.hidden=!isBank||!bank;preview.innerHTML=bank?bankDirectory.logoMarkup(bank,'../assets/bank-logos/'):'';bankDirectory?.attachLogoFallback(preview);}
-  if(label&&isBank&&bank&&(!label.value||label.dataset.autoBankLabel==='true')){label.value=bank.name;label.dataset.autoBankLabel='true';}
+  if(label){label.readOnly=isBank;label.title=isBank?'Banka adı IBAN’dan otomatik belirlenir.':'Cüzdan etiketi düzenlenebilir.';}
+  if(label&&isBank&&bank){label.value=bank.name;label.dataset.autoBankLabel='true';}
   if(label&&(!isBank||!bank)&&label.dataset.autoBankLabel==='true'){label.value='';delete label.dataset.autoBankLabel;}
 }
 async function removeWallet(id){const w=wallets.find(x=>x.id===id);if(!w||!await SafeDialog.confirm(`${w.label} kaldırılsın mı? Geçmiş işlemlerde kullanılan adres pasif yapılır.`))return;try{await adminFetch('/wallet-addresses',{method:'POST',body:JSON.stringify({action:'delete',id})});await refreshWalletDataAfterWrite();}catch(e){alert('Adres kaldırılamadı: '+e.message);}}
