@@ -121,7 +121,7 @@ window.copySupportTransactionDetails=async function(transaction,user={},team={})
 
 // Add the client-side team theme preview tools after the team session is available.
 if(/\/admin\//.test(location.pathname)&&!/\/admin\/login\.html$/i.test(location.pathname)){
-  const loadTeamThemeEditor=()=>{if(typeof window.adminFetch!=='function')return;window.adminFetch('/me').then(()=>{if(document.getElementById('teamThemeEditorScript'))return;const script=document.createElement('script');script.id='teamThemeEditorScript';script.src='team-theme-editor.js?v=20261202.2';document.head.append(script);}).catch(()=>{});};
+  const loadTeamThemeEditor=()=>{if(typeof window.adminFetch!=='function')return;window.adminFetch('/me').then(()=>{if(document.getElementById('teamThemeEditorScript'))return;const script=document.createElement('script');script.id='teamThemeEditorScript';script.src='team-theme-editor.js?v=20261202.3';document.head.append(script);}).catch(()=>{});};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadTeamThemeEditor,{once:true});else loadTeamThemeEditor();
 }
 
