@@ -216,6 +216,23 @@ async function saveDepositSettings(value){
   else{const db=readDb();db.depositSettings=settings;writeDb(db);}
   return settings;
 }
+const DEFAULT_OWNER_SECURITY_SETTINGS={requireActionTotp:true};
+async function getOwnerSecuritySettings(){
+  let stored={};
+  if(pool){const result=await pool.query('SELECT content FROM site_content WHERE id=$1',['owner-security-settings']);stored=result.rows[0]?.content||{};}
+  else stored=readDb().ownerSecuritySettings||{};
+  return {...DEFAULT_OWNER_SECURITY_SETTINGS,requireActionTotp:stored.requireActionTotp!==false};
+}
+async function saveOwnerSecuritySettings(value){
+  const settings={requireActionTotp:value?.requireActionTotp!==false,updatedAt:new Date().toISOString()};
+  if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['owner-security-settings',JSON.stringify(settings)]);
+  else{const db=readDb();db.ownerSecuritySettings=settings;writeDb(db);}
+  return settings;
+}
+async function verifyOwnerActionTotp(code){
+  if(!(await getOwnerSecuritySettings()).requireActionTotp)return true;
+  return /^\d{6}$/.test(String(code||''))&&!!ADMIN_TOTP_SECRET&&verifyTotp(ADMIN_TOTP_SECRET,String(code));
+}
 function makeLegacyTeamAccount(){
   if(!TEAM_ADMIN_EMAIL||!TEAM_ADMIN_PASSWORD||!TEAM_ADMIN_TOTP_SECRET)return null;
   if(TEAM_ADMIN_EMAIL.toLowerCase()===ADMIN_EMAIL.toLowerCase()||TEAM_ADMIN_PASSWORD===ADMIN_PASSWORD||TEAM_ADMIN_TOTP_SECRET===ADMIN_TOTP_SECRET)return null;
@@ -1070,7 +1087,14 @@ async function route(req,res){
     return sendFile(req,res);
   }
   if(req.url==='/api/owner/me' && req.method==='GET'){
-    if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});return json(res,200,{owner:{id:owner.ownerId,email:owner.email,role:owner.role}},{'Set-Cookie':sessionCookie(OWNER_COOKIE,parseCookies(req)[OWNER_COOKIE],STAFF_TTL)});
+    if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});return json(res,200,{owner:{id:owner.ownerId,email:owner.email,role:owner.role},securitySettings:await getOwnerSecuritySettings()},{'Set-Cookie':sessionCookie(OWNER_COOKIE,parseCookies(req)[OWNER_COOKIE],STAFF_TTL)});
+  }
+  if(req.url==='/api/owner/security-settings'&&['GET','POST'].includes(req.method)){
+    if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
+    if(req.method==='GET')return json(res,200,{settings:await getOwnerSecuritySettings()});
+    const b=await body(req);if(typeof b.requireActionTotp!=='boolean')return json(res,400,{error:'invalid_owner_security_settings'});
+    const settings=await saveOwnerSecuritySettings(b);addAudit('owner_action_2fa_policy_updated',owner.email,{requireActionTotp:settings.requireActionTotp});
+    return json(res,200,{ok:true,settings});
   }
   if(new URL(req.url,'http://localhost').pathname==='/api/owner/member-pages-access'&&['GET','POST'].includes(req.method)){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
@@ -1135,7 +1159,7 @@ async function route(req,res){
   const ownerOnlyAdminRequest=adminPath==='/api/admin/content'||adminPath==='/api/admin/maintenance'||adminPath==='/api/admin/request-limits'||adminPath==='/api/admin/deposit-settings'||adminPath==='/api/admin/member-pages-access'||adminPath.startsWith('/api/admin/synthetic-finance')||adminPath.startsWith('/api/admin/team-accounts')||adminPath.startsWith('/api/admin/audit')||adminPath.startsWith('/api/admin/user-center')||adminPath.startsWith('/api/admin/user/')||adminPath.startsWith('/api/admin/kyc')||(adminPath==='/api/admin/rates'&&req.method==='POST');
   if(teamAdmin&&!owner&&ownerOnlyAdminRequest)return json(res,403,{error:'owner_only'});
   if(teamAdmin&&!owner){const permission=teamPermissionForPath(adminPath);if(!teamAdmin.permissions?.[permission])return json(res,403,{error:'team_permission_denied',permission});}
-  if(req.url==='/api/admin/verify-2fa' && req.method==='POST'){if(!admin)return json(res,401,{error:'unauthorized'});const b=await body(req),code=String(b.code||'').trim(),teamAccount=teamAdmin? (await getTeamAccounts()).find(account=>account.id===teamAdmin.adminId):null,secret=owner?ADMIN_TOTP_SECRET:teamAccount?.totpSecret,valid=!!secret&&verifyTotp(secret,code);if(!/^\d{6}$/.test(code)||!valid)return json(res,401,{error:'invalid_2fa_code'});addAudit('admin_sensitive_change_verified',admin.email,{role:admin.role});return json(res,200,{ok:true})}
+  if(req.url==='/api/admin/verify-2fa' && req.method==='POST'){if(!admin)return json(res,401,{error:'unauthorized'});const b=await body(req),code=String(b.code||'').trim(),teamAccount=teamAdmin? (await getTeamAccounts()).find(account=>account.id===teamAdmin.adminId):null,valid=owner?await verifyOwnerActionTotp(code):!!teamAccount?.totpSecret&&/^\d{6}$/.test(code)&&verifyTotp(teamAccount.totpSecret,code);if(!valid)return json(res,401,{error:'invalid_2fa_code'});addAudit('admin_sensitive_change_verified',admin.email,{role:admin.role,totpRequired:owner?(await getOwnerSecuritySettings()).requireActionTotp:true});return json(res,200,{ok:true})}
   if(req.url==='/api/admin/content' && req.method==='GET'){if(!admin)return json(res,401,{error:'unauthorized'});return json(res,200,{items:await getPublishedContent()});}
   if(req.url==='/api/admin/content' && req.method==='POST'){if(!admin)return json(res,401,{error:'unauthorized'});const clean=await savePublishedContent((await body(req)).items);addAudit('published_content_updated',admin.email,{items:clean.length});return json(res,200,{ok:true,items:clean});}
 
@@ -1171,7 +1195,7 @@ async function route(req,res){
   if(adminUrl.pathname==='/api/admin/team-accounts'&&req.method==='POST'){
     if(!owner)return json(res,403,{error:'owner_only'});
     const b=await body(req),email=String(b.email||'').trim().toLowerCase(),password=String(b.password||''),displayName=String(b.displayName||'').trim();
-    if(!/^\d{6}$/.test(String(b.ownerTotpCode||''))||!ADMIN_TOTP_SECRET||!verifyTotp(ADMIN_TOTP_SECRET,String(b.ownerTotpCode)))return json(res,401,{error:'invalid_2fa_code'});
+    if(!(await verifyOwnerActionTotp(b.ownerTotpCode)))return json(res,401,{error:'invalid_2fa_code'});
     if(!validEmail(email))return json(res,400,{error:'invalid_team_email',message:'Geçerli bir ekip e-posta adresi girin.'});
     if(!displayName||displayName.length>80)return json(res,400,{error:'invalid_team_display_name',message:'Ekip adı 1–80 karakter olmalı.'});
     if(email===ADMIN_EMAIL.toLowerCase())return json(res,400,{error:'team_email_matches_owner',message:'Ekip hesabı e-postası Owner hesabından farklı olmalı.'});
@@ -1191,7 +1215,7 @@ async function route(req,res){
     if(!owner)return json(res,403,{error:'owner_only'});
     const teamId=decodeURIComponent(teamRepaymentMatch[1]),b=await body(req),amount=managementNumber(b.amount),reason=String(b.reason||'Merkez kasaya fiilen alınan geri ödeme').trim().slice(0,240),code=String(b.ownerTotpCode||'');
     if(!Number.isFinite(amount)||amount<=0||amount>1e15)return json(res,400,{error:'invalid_repayment_amount',message:'Geçerli ve sıfırdan büyük geri ödeme tutarı girin.'});
-    if(!/^\d{6}$/.test(code)||!ADMIN_TOTP_SECRET||!verifyTotp(ADMIN_TOTP_SECRET,code))return json(res,401,{error:'invalid_2fa_code'});
+    if(!(await verifyOwnerActionTotp(code)))return json(res,401,{error:'invalid_2fa_code'});
     const now=new Date().toISOString(),id=`TCR-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
     if(pool){const client=await pool.connect();try{await client.query('BEGIN');const locked=await client.query('SELECT id FROM team_accounts WHERE id=$1 FOR UPDATE',[teamId]);if(!locked.rows.length){await client.query('ROLLBACK');return json(res,404,{error:'team_account_not_found'});}await client.query('INSERT INTO team_capacity_adjustments (id,team_account_id,amount,reason,created_by,created_at) VALUES ($1,$2,$3,$4,$5,$6)',[id,teamId,amount,reason,owner.email,now]);await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}
     else{const db=readDb();if(!(db.teamAccounts||[]).some(item=>item.id===teamId))return json(res,404,{error:'team_account_not_found'});db.teamCapacityAdjustments=db.teamCapacityAdjustments||[];db.teamCapacityAdjustments.push({id,teamAccountId:teamId,amount,reason,createdBy:owner.email,createdAt:now});writeDb(db);}
@@ -1201,7 +1225,7 @@ async function route(req,res){
   if(teamAccountMatch&&req.method==='POST'){
     if(!owner)return json(res,403,{error:'owner_only'});
     const id=decodeURIComponent(teamAccountMatch[1]),b=await body(req),ownerCode=String(b.ownerTotpCode||''),action=String(b.action||'update');
-    if(!/^\d{6}$/.test(ownerCode)||!ADMIN_TOTP_SECRET||!verifyTotp(ADMIN_TOTP_SECRET,ownerCode))return json(res,401,{error:'invalid_2fa_code'});
+    if(!(await verifyOwnerActionTotp(ownerCode)))return json(res,401,{error:'invalid_2fa_code'});
     const accounts=await getTeamAccounts(),index=accounts.findIndex(account=>account.id===id);if(index<0)return json(res,404,{error:'team_account_not_found'});
     const account={...accounts[index]},now=new Date().toISOString();
     if(action==='adjust_cash'){
@@ -1292,7 +1316,7 @@ async function route(req,res){
     if(!SYNTHETIC_FINANCE_SEED_ENABLED)return json(res,503,{error:'synthetic_seed_disabled',message:'Test hesabı işaretleme için SYNTHETIC_FINANCE_SEED_ENABLED=true ayarı açılmalı.'});
     const b=await body(req),targetUserId=String(b.targetUserId||'').trim(),confirmedEmail=String(b.confirmedEmail||'').trim().toLowerCase(),confirmText=String(b.confirmText||'').trim(),code=String(b.totpCode||'').trim();
     if(!targetUserId||confirmText!==`TEST ${targetUserId}`)return json(res,400,{error:'test_user_confirmation_required'});
-    if(!/^\d{6}$/.test(code)||!ADMIN_TOTP_SECRET||!verifyTotp(ADMIN_TOTP_SECRET,code))return json(res,401,{error:'invalid_2fa_code'});
+    if(!(await verifyOwnerActionTotp(code)))return json(res,401,{error:'invalid_2fa_code'});
     if(pool){
       const client=await pool.connect();
       try{
@@ -1330,7 +1354,7 @@ async function route(req,res){
     if(!SYNTHETIC_FINANCE_SEED_ENABLED)return json(res,503,{error:'synthetic_seed_disabled',message:'Seed işlemi için SYNTHETIC_FINANCE_SEED_ENABLED=true ayarı açılmalı.'});
     const b=await body(req),teamAccountId=String(b.teamAccountId||'').trim(),confirmedEmail=String(b.confirmedEmail||'').trim().toLowerCase(),confirmText=String(b.confirmText||'').trim(),code=String(b.totpCode||'').trim();
     if(!teamAccountId||confirmText!==`TEST ${teamAccountId}`)return json(res,400,{error:'test_team_confirmation_required'});
-    if(!/^\d{6}$/.test(code)||!ADMIN_TOTP_SECRET||!verifyTotp(ADMIN_TOTP_SECRET,code))return json(res,401,{error:'invalid_2fa_code'});
+    if(!(await verifyOwnerActionTotp(code)))return json(res,401,{error:'invalid_2fa_code'});
     const existingUsers=await getUsers(),teamAccount=(await getTeamAccounts()).find(account=>String(account.id)===teamAccountId);
     if(!teamAccount||String(teamAccount.email||'').toLowerCase()!==confirmedEmail)return json(res,404,{error:'test_team_not_found'});
     if(!/batman/i.test(String(teamAccount.email||'')))return json(res,400,{error:'batman_test_team_required',message:'Bu test çalıştırması yalnızca Batman ekip hesabına bağlanabilir.'});
@@ -1380,7 +1404,7 @@ async function route(req,res){
     if(!owner)return json(res,403,{error:'owner_only'});
     const b=await body(req),runId=String(b.runId||'').trim(),confirmText=String(b.confirmText||'').trim(),code=String(b.totpCode||'').trim();
     if(!runId||confirmText!==`SİL ${runId}`)return json(res,400,{error:'test_run_delete_confirmation_required'});
-    if(!/^\d{6}$/.test(code)||!ADMIN_TOTP_SECRET||!verifyTotp(ADMIN_TOTP_SECRET,code))return json(res,401,{error:'invalid_2fa_code'});
+    if(!(await verifyOwnerActionTotp(code)))return json(res,401,{error:'invalid_2fa_code'});
     const run=await getSyntheticFinanceRun(runId);if(!run)return json(res,404,{error:'synthetic_run_not_found'});
     if(pool){const client=await pool.connect();try{await client.query('BEGIN');const locked=await client.query('SELECT id FROM synthetic_finance_runs WHERE id=$1 FOR UPDATE',[runId]);if(!locked.rows.length){await client.query('ROLLBACK');return json(res,404,{error:'synthetic_run_not_found'});}await client.query('DELETE FROM ledger_entries WHERE test_run_id=$1',[runId]);await client.query('DELETE FROM transactions WHERE test_run_id=$1',[runId]);await client.query('DELETE FROM synthetic_finance_runs WHERE id=$1',[runId]);await client.query('DELETE FROM users WHERE test_run_id=$1',[runId]);await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}
     else{const db=readDb();db.ledger=(db.ledger||[]).filter(entry=>entry.testRunId!==runId);db.transactions=(db.transactions||[]).filter(tx=>tx.testRunId!==runId);db.syntheticFinanceRuns=(db.syntheticFinanceRuns||[]).filter(item=>item.id!==runId);db.users=(db.users||[]).filter(user=>user.testRunId!==runId);writeDb(db);}

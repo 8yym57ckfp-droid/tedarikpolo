@@ -20,6 +20,18 @@
     back:'<path d="M19 12H5m6-6-6 6 6 6"/>'
   };
   function me(){ try{return window.SafeAdmin?.current?.()||null}catch(e){return null} }
+  let ownerActionTotpPolicy;
+  async function ownerActionTotpRequired(){
+    if(typeof ownerActionTotpPolicy==='boolean')return ownerActionTotpPolicy;
+    try{const response=await fetch('../api/owner/security-settings',{credentials:'include',cache:'no-store'});if(!response.ok)throw new Error('settings_unavailable');const data=await response.json();ownerActionTotpPolicy=data.settings?.requireActionTotp!==false;return ownerActionTotpPolicy;}catch(_){return true;}
+  }
+  async function promptOwnerActionTotp(title='Owner doğrulaması'){
+    if(!(await ownerActionTotpRequired()))return '';
+    return window.SafeDialog?.prompt?.('Owner doğrulayıcı uygulamasındaki 6 haneli kodu girin:','',{title,inputMode:'numeric',maxLength:6,autocomplete:'one-time-code'})??null;
+  }
+  window.ownerActionTotpRequired=ownerActionTotpRequired;
+  window.ownerActionTotpPolicyUpdated=value=>{ownerActionTotpPolicy=!!value;};
+  window.promptOwnerActionTotp=promptOwnerActionTotp;
   async function guard(){
     const local=me();
     try{
@@ -28,6 +40,7 @@
       const d=await r.json();
       const owner=d.owner||{};
       if(owner.role!=='owner') throw new Error('forbidden');
+      ownerActionTotpPolicy=d.securitySettings?.requireActionTotp!==false;
       if(window.SafeAdmin?.setSessionProfile) SafeAdmin.setSessionProfile({id:owner.id,email:owner.email,role:'Super Admin',name:'Super Admin'});
       return true;
     }catch(e){

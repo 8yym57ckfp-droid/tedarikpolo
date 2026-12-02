@@ -12,6 +12,7 @@
   }
   async function loadTeams(){
     try{
+      const actionTotpRequired=typeof window.ownerActionTotpRequired==='function'?await window.ownerActionTotpRequired():true;el('totpCode').required=actionTotpRequired;el('totpCode').closest('label').hidden=!actionTotpRequired;
       const [settings,data]=await Promise.all([adminFetch('/synthetic-finance/status'),adminFetch('/team-accounts')]);
       const accounts=(data.accounts||[]).filter(account=>/batman/i.test(String(account.email||'')));
       team.replaceChildren(new Option(accounts.length?'Batman ekip hesabı seçin':'Batman ekip hesabı bulunamadı',''));
@@ -19,13 +20,13 @@
       const batman=accounts[0];
       if(batman){team.value=batman.id;updateConfirm();}
       button.disabled=!settings.enabled||!accounts.length;
-      show(!settings.enabled?'Sunucuda SYNTHETIC_FINANCE_SEED_ENABLED=true ayarı kapalı.':batman?'Batman hesabı seçildi. Owner 2FA ile 90 günlük TEST geçmişi oluştur.':'Batman ekip hesabı bulunamadı; başka bir ekibe test verisi eklenmedi.',!batman);
+      show(!settings.enabled?'Sunucuda SYNTHETIC_FINANCE_SEED_ENABLED=true ayarı kapalı.':batman?`Batman hesabı seçildi. ${actionTotpRequired?'Owner 2FA ile ':''}90 günlük TEST geçmişi oluştur.`:'Batman ekip hesabı bulunamadı; başka bir ekibe test verisi eklenmedi.',!batman);
     }catch(error){show(error.message||'Ekip hesapları alınamadı.',true);button.disabled=true;}
     await loadRuns();
   }
   async function deleteRun(runId){
     if(!await SafeDialog.confirm(`${runId} çalıştırmasına ait test üyelerini, işlemlerini ve test defter satırlarını kalıcı olarak silmek istiyor musunuz?`))return;
-    const code=await SafeDialog.prompt('Owner 2FA kodunu girin:');if(code===null)return;
+    const code=typeof window.promptOwnerActionTotp==='function'?await window.promptOwnerActionTotp():await SafeDialog.prompt('Owner 2FA kodunu girin:');if(code===null)return;
     try{await adminFetch('/synthetic-finance/runs/delete',{method:'POST',body:JSON.stringify({runId,confirmText:`SİL ${runId}`,totpCode:code.trim()})});show('Test çalıştırması ve ona bağlı test kayıtları silindi. Gerçek ekip bakiyesi ve kasa etkilenmedi.');await loadRuns();}
     catch(error){show(error.message||'Test çalıştırması silinemedi.',true);}
   }
