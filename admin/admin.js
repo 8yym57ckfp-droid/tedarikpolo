@@ -122,10 +122,19 @@ function filterTable(){let q=(document.getElementById('search')?.value||'').toLo
 function setupSharedProfile(){
   const a=window.SafeAdmin?.current?.();
   if(!a) return;
+  const isOwner=a.role==='Super Admin';
   let head=document.querySelector('.admin-head') || document.querySelector('.team-head');
   if(!head){head=document.createElement('div');head.className='admin-head admin-shared-head';document.querySelector('.admin-main')?.prepend(head);}
   if(!head) return;
-  const isOwner=a.role==='Super Admin';
+  if(!isOwner){
+    document.querySelectorAll('button').forEach(button=>{
+      if(!String(button.id||'').toLowerCase().includes('refresh')&&!button.classList.contains('refresh-button'))return;
+      const icon=button.querySelector('svg');
+      if(icon){icon.classList.add('team-refresh-icon');return;}
+      const mark=document.createElement('span');mark.className='team-refresh-icon';mark.setAttribute('aria-hidden','true');mark.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg>';
+      button.prepend(mark);
+    });
+  }
   if(!isOwner){
     head.classList.add('admin-shared-head');
     head.querySelectorAll('.admin-muted').forEach(node=>node.remove());
@@ -161,7 +170,7 @@ function setupSharedProfile(){
     u.setAttribute('aria-label','Hesap menüsünü aç');
     u.title='Hesap menüsü';
     const initials=String(a.email||a.name||'EP').split('@')[0].split(/[ ._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toLocaleUpperCase('tr-TR')).join('')||'EP';
-    u.innerHTML=isOwner?'<span class="team-profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.25"></circle><path d="M5.2 20c.55-3.8 2.85-5.8 6.8-5.8s6.25 2 6.8 5.8"></path></svg></span>':'<span class="team-profile-avatar" aria-hidden="true">'+initials+'</span><span class="team-profile-label"><b>Ekip hesabı</b><small>'+String(a.email||'Güvenli oturum').replace(/[&<>"']/g,'')+'</small></span><span class="team-profile-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></span>';
+    u.innerHTML=isOwner?'<span class="team-profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.25"></circle><path d="M5.2 20c.55-3.8 2.85-5.8 6.8-5.8s6.25 2 6.8 5.8"></path></svg></span>':'<span class="team-profile-avatar" aria-hidden="true">'+initials+'</span><span class="team-profile-label"><b>'+String(a.displayName||a.name||'Ekip hesabı').replace(/[&<>"']/g,'')+'</b><small>'+String(a.email||'Güvenli oturum').replace(/[&<>"']/g,'')+'</small></span><span class="team-profile-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></span>';
     if(!u.dataset.dropdownReady){
       u.dataset.dropdownReady='1';
       u.setAttribute('aria-haspopup','menu');
@@ -212,7 +221,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       const d=await r.json();
       const identity=ownerPortal?d.owner:d.admin;
       if(ownerPortal?identity?.role!=='owner':identity?.role!=='team_admin')return false;
-      if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':'Team Admin',name:ownerPortal?'Super Admin':'Admin Ekibi',permissions:identity.permissions});
+      if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':'Team Admin',name:ownerPortal?'Super Admin':identity.displayName||'Admin Ekibi',permissions:identity.permissions});
       return true;
     }catch(e){ return false; }
   }
@@ -253,7 +262,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       back:'<path d="M10 6 4 12l6 6"/><path d="M4 12h16"/>'
     };return `<span class="nav-icon nav-icon-${name}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg></span>`};
     const staffItems=[
-      ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Profilim'],['settings.html','settings','Ayarlar']
+      ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Profilim'],['profile.html#security','settings','Ayarlar']
     ];
     const ownerItems=[
       ['member-operations.html','user','Kullanıcılar'],

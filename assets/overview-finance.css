@@ -11,6 +11,7 @@
 .finance-kpi small{display:block;position:relative;z-index:1;color:#92a8c0;font-size:10px}
 .finance-kpi strong{display:block;position:relative;z-index:1;margin-top:9px;color:var(--accent,#e8eef7);font-size:21px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .finance-kpi.deposit{--accent:#58b4ff;--glow:#178bff}.finance-kpi.withdraw{--accent:#ff8893;--glow:#ff6572}.finance-kpi.commission{--accent:#5ee3aa;--glow:#34d399}.finance-kpi.receivable{--accent:#ffd66a;--glow:#e0ae3b}
+.finance-kpi.receivable.is-team-owed{--accent:#ff8893;--glow:#ff6572}.finance-kpi.receivable.is-safepays-owed{--accent:#66d6ae;--glow:#34d399}
 .finance-main-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.8fr);gap:13px;margin-bottom:13px}
 .finance-card h3{margin:0;color:#e8eef7;font-size:14px}
 .finance-card-subtitle{margin:5px 0 12px;color:#92a8c0;font-size:10px}

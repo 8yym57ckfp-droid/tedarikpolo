@@ -93,13 +93,15 @@
       const totals=finance.totals||{};
       const commissionEnabled=!!finance.commissionEnabled;
       const today=days.find(day=>day.date===range.endDate)||{};
+      const lifetime=finance.lifetimeSettlement||{},netPosition=Number(owner?totals.receivable:lifetime.receivable)||0,netCard=byId('financeReceivable')?.closest('.finance-kpi');
       byId('financeDeposits').textContent=amount(totals.deposit);
       byId('financeWithdrawals').textContent=amount(totals.withdrawal);
       byId('financeCommissions').textContent=commissionEnabled?amount(totals.commission):'—';
-      byId('financeReceivable').textContent=commissionEnabled?amount(totals.receivable):'—';
+      byId('financeReceivable').textContent=commissionEnabled?amount(Math.abs(netPosition)):'—';
+      if(netCard){netCard.classList.toggle('is-team-owed',netPosition<0);netCard.classList.toggle('is-safepays-owed',netPosition>0);const label=netCard.querySelector('small');if(label)label.textContent=owner?(netPosition<0?'SafePays borçlu · dönem':netPosition>0?'Ekipler borçlu · dönem':'Denk · dönem'):(netPosition<0?'SafePays ekibe borçlu':netPosition>0?'Ekip SafePays’e borçlu':'Net bakiye');}
       const commissionPercent=Number(finance.commissionPercent??Number(finance.commissionRate||0)*100);
       byId('financeCommissionNote').textContent=commissionEnabled?`Bugün ${amount(today.commission)} · ekip oranı %${commissionPercent.toLocaleString('tr-TR')}`:'Bu hesapta komisyon mutabakatı etkin değil.';
-      byId('financeReceivableNote').textContent=commissionEnabled?`Bugün ${amount(today.receivable)} net alacak`:'Komisyon modeli tanımlandığında hesaplanır.';
+      byId('financeReceivableNote').textContent=commissionEnabled?(owner?`Seçilen dönem: ${amount(totals.receivable)}`:'Kümülatif bakiye · gün değişiminde korunur'):'Komisyon modeli tanımlandığında hesaplanır.';
       byId('financeDepositsNote').textContent=`Bugün ${amount(today.deposit)}`;
       byId('financeWithdrawalsNote').textContent=`Bugün ${amount(today.withdrawal)}`;
       renderChart(days,commissionEnabled);

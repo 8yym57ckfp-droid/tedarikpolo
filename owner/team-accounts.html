@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Safepays Owner — Ekip Hesapları</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261130.6">
-  <link rel="stylesheet" href="../admin/admin.css?v=20261130.2">
+  <link rel="stylesheet" href="../admin/admin.css?v=20261202.1">
   <link rel="stylesheet" href="../assets/dark-theme.css">
   <link rel="stylesheet" href="../assets/owner.css?v=20261005.7">
   <script src="../assets/app.js?v=20261130.4"></script>
@@ -15,18 +15,20 @@
     .team-account-card{margin-top:4px;padding:22px;border:1px solid #4b1d78;border-radius:17px;background:linear-gradient(145deg,#170a27,#10051d)}
     .team-account-intro{max-width:800px;margin:8px 0 19px;color:#c0b1d1;line-height:1.65;font-size:12px}
     .team-account-table-wrap{overflow:auto}
-    .team-account-table{width:100%;min-width:1040px;border-collapse:collapse}
-    .team-account-table th,.team-account-table td{padding:13px 10px;border-bottom:1px solid #351750;text-align:left;font-size:12px}
+    .team-account-table{width:100%;min-width:1735px;border-collapse:collapse;table-layout:fixed}
+    .team-account-table th:nth-child(1),.team-account-table td:nth-child(1){width:145px}.team-account-table th:nth-child(2),.team-account-table td:nth-child(2){width:150px}.team-account-table th:nth-child(3),.team-account-table td:nth-child(3){width:70px}.team-account-table th:nth-child(4),.team-account-table td:nth-child(4){width:75px}.team-account-table th:nth-child(5),.team-account-table td:nth-child(5){width:80px}.team-account-table th:nth-child(6),.team-account-table td:nth-child(6){width:175px}.team-account-table th:nth-child(7),.team-account-table td:nth-child(7){width:135px}.team-account-table th:nth-child(8),.team-account-table td:nth-child(8){width:155px}.team-account-table th:nth-child(9),.team-account-table td:nth-child(9){width:95px}.team-account-table th:nth-child(10),.team-account-table td:nth-child(10){width:145px}.team-account-table th:nth-child(11),.team-account-table td:nth-child(11){width:140px}.team-account-table th:nth-child(12),.team-account-table td:nth-child(12){width:150px}.team-account-table th:nth-child(13),.team-account-table td:nth-child(13){width:220px}
+    .team-account-table th,.team-account-table td{padding:12px 9px;border-bottom:1px solid #351750;text-align:left;vertical-align:middle;font-size:12px;overflow-wrap:anywhere}
     .team-account-table th{color:#a88dbc;font-size:9px;letter-spacing:.07em;text-transform:uppercase}
     .team-account-table td{color:#f0e8f8}
     .team-account-email{font-weight:850}
-    .team-account-badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:rgba(53,224,160,.12);color:#62efbb;font-size:10px;font-weight:850}
+    .team-account-badge{display:inline-flex;align-items:center;justify-content:center;min-height:24px;box-sizing:border-box;padding:5px 9px;border-radius:999px;background:rgba(53,224,160,.12);color:#62efbb;text-align:center;font-size:10px;font-weight:850;line-height:1.25}
     .team-account-badge.is-warning{background:rgba(255,196,71,.12);color:#ffd66a}
     .team-account-badge.is-error{background:rgba(255,102,123,.12);color:#ff9aa4}
     .team-account-state{padding:18px;border:1px dashed #5a2a88;border-radius:12px;color:#c0b1d1;font-size:12px;line-height:1.6}
     .team-account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:17px}
     .team-account-footnote{margin:17px 0 0;color:#a88dbc;font-size:10px;line-height:1.6}
-    .team-chain-setting{min-width:148px}.team-chain-setting .team-account-badge{margin:0 0 6px}.team-chain-setting .team-row-action{display:block;margin:0}.team-account-badge.is-off{background:rgba(255,102,123,.12);color:#ff9aa4}
+    .team-chain-setting{text-align:center!important}.team-chain-setting .team-account-badge{margin:0 auto 7px}.team-chain-setting .team-row-action{display:block;margin:0 auto}.team-account-badge.is-off{background:rgba(255,102,123,.12);color:#ff9aa4}
+    .team-account-table td small.team-account-sub{display:block;margin-top:5px;color:#b8a8c8;font-size:10px;line-height:1.35}.team-account-name{font-weight:900}.team-account-name small{font-weight:600}.team-account-actions-cell{min-width:176px}.team-account-actions-grid{display:grid;grid-template-columns:repeat(2,minmax(78px,1fr));gap:7px;align-items:stretch}.team-account-actions-grid .team-row-action{min-height:34px;padding:7px 8px;white-space:normal;line-height:1.2}.team-cash-cell{text-align:center!important}.team-cash-cell b{display:block}.team-cash-cell .team-row-action{margin:8px auto 0;white-space:nowrap}.team-status-cell{text-align:center!important}
     .team-account-form{display:grid;gap:14px;margin:20px 0;padding:18px;border:1px solid #3b2b52;border-radius:14px;background:rgba(255,255,255,.025)}
     .team-account-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .team-2fa-field{display:grid;grid-column:1/-1;align-content:start;gap:7px}.team-2fa-field label{display:block}.team-2fa-field small{color:#a88dbc;font-size:10px;font-weight:600}.team-generate-secret{justify-self:start}
@@ -64,6 +66,7 @@
         <form class="team-account-form" id="teamAccountForm">
           <input id="teamAccountId" type="hidden">
           <div class="team-account-fields">
+            <label for="teamDisplayName">Ekip adı<input id="teamDisplayName" type="text" maxlength="80" required placeholder="Örn. Haziran Ekibi"></label>
             <label for="teamEmail">Giriş e-postası<input id="teamEmail" type="email" required autocomplete="off"></label>
               <label for="teamPassword">Yeni parola<input id="teamPassword" type="password" autocomplete="new-password" placeholder="Yeni hesapta en az 12 karakter; düzenlemede isteğe bağlı"></label>
             <div class="team-2fa-field"><label for="teamTotpSecret">Paylaşılacak 2FA anahtarı</label><input id="teamTotpSecret" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Base32 anahtarı gir; boş bırakılırsa otomatik oluşturulur"><button class="team-row-action team-generate-secret" id="generateTeamTotpSecret" type="button">2FA anahtarı oluştur</button><small>Elle yazabilir veya boş bırakarak sistemin üretmesini sağlayabilirsin. Düzenlemede yeni anahtar girersen eski 2FA sıfırlanır; ekip yeni anahtarı ekleyip doğrulamalıdır.</small></div>
@@ -119,6 +122,6 @@
       <div class="team-action-dialog-actions"><button type="button" id="teamAccountTotpCancel">Vazgeç</button><button type="submit" class="primary" id="teamAccountTotpSubmit">Onayla ve kaydet</button></div>
     </form>
   </div>
-  <script src="team-accounts-data.js?v=20261202.1"></script>
+  <script src="team-accounts-data.js?v=20261202.3"></script>
 </body>
 </html>

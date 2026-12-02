@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS synthetic_finance_runs (
 );
 ALTER TABLE synthetic_finance_runs ADD COLUMN IF NOT EXISTS team_account_id TEXT;
 CREATE TABLE IF NOT EXISTS team_accounts (
-  id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, totp_secret TEXT,
+  id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, display_name TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL, totp_secret TEXT,
   two_factor_enabled BOOLEAN NOT NULL DEFAULT FALSE, active BOOLEAN NOT NULL DEFAULT TRUE,
   permissions JSONB NOT NULL DEFAULT '{"dashboard":true,"transactions":true,"reports":true,"wallets":true,"support":true}'::jsonb,
   wallet_limit INTEGER NOT NULL DEFAULT 0, collateral_total NUMERIC(20,8) NOT NULL DEFAULT 0,
@@ -141,3 +141,14 @@ CREATE TABLE IF NOT EXISTS team_capacity_adjustments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_team_capacity_adjustments_team_created ON team_capacity_adjustments(team_account_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS team_cash_adjustments (
+  id TEXT PRIMARY KEY,
+  team_account_id TEXT NOT NULL REFERENCES team_accounts(id),
+  amount NUMERIC(20,8) NOT NULL CHECK (amount <> 0),
+  currency TEXT NOT NULL CHECK (currency IN ('USDT','TRY')),
+  reason TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_team_cash_adjustments_team_created ON team_cash_adjustments(team_account_id, created_at DESC);
