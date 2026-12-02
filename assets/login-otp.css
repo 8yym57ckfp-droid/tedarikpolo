@@ -1,0 +1,18 @@
+.login-otp-widget{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 9px;min-width:0}
+.login-otp-digits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;flex:1;min-width:0}
+.login-otp-digits{grid-column:1;min-width:0}
+.login-otp-digit{width:100%;min-width:0;height:50px;box-sizing:border-box;padding:0;text-align:center;border:1px solid #304760;border-radius:11px;background:#101f32;color:#f3f7fc;font-size:21px;font-weight:750;font-variant-numeric:tabular-nums;outline:none;transition:border-color .18s,box-shadow .18s}
+.login-otp-digit:focus{border-color:#4c9dff;box-shadow:0 0 0 3px rgba(52,137,240,.16)}
+.login-otp-digit::placeholder{color:#8195ab;opacity:1}
+.login-otp-paste{grid-column:2;grid-row:1;height:50px;flex:0 0 auto;padding:0 13px;border:1px solid #3b6a94;border-radius:11px;background:#162d46;color:#cfe7ff;font-size:13px;font-weight:700;cursor:pointer}
+.login-otp-paste:hover{border-color:#4c9dff;background:#1b3858}
+.login-otp-paste:focus-visible{outline:2px solid #4c9dff;outline-offset:2px}
+.login-otp-message{grid-column:1/-1;min-height:0;color:#ff9292;font-size:12px;line-height:1.35}
+body.admin-body .admin-login .logo.login-brand{display:flex;align-items:center;gap:11px;width:max-content;max-width:100%;margin:0 0 20px;font-size:27px;font-weight:800;line-height:1;letter-spacing:-.65px}
+body.admin-body .admin-login .login-brand img{display:block;width:42px;height:42px;flex:0 0 42px;object-fit:contain}
+body.admin-body .admin-login .login-brand-word{display:inline-block;white-space:nowrap;line-height:1.12;color:#f4f8ff}
+body.admin-body .admin-login .login-brand-word span{color:#48a8ff}
+body.admin-body .admin-login #f>.admin-btn{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:50px;padding:12px 18px;white-space:normal;line-height:1.25;letter-spacing:0;font-size:15px;font-weight:750;text-align:center;overflow-wrap:anywhere}
+@media(max-width:430px){.login-otp-widget{gap:6px}.login-otp-digits{gap:5px}.login-otp-digit{height:46px;font-size:19px}.login-otp-paste{height:46px;padding:0 9px;font-size:12px}}
+
+#code[type="hidden"]{display:none!important}

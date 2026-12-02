@@ -348,6 +348,43 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-card h2,
 html.admin-portal body.admin-body:not(.owner-page) .admin-card h3,
 html.admin-portal body.admin-body:not(.owner-page) .team-stat-value,
 html.admin-portal body.admin-body:not(.owner-page) .finance-kpi strong{color:#f4f8ff}
+html.admin-portal body.admin-body:not(.owner-page) .team-stat.amber .team-stat-value{color:#ffc85c!important}
+html.admin-portal body.admin-body:not(.owner-page) .team-stat.green .team-stat-value{color:#57d6a5!important}
+html.admin-portal body.admin-body:not(.owner-page) .team-stat.purple .team-stat-value{color:#57d6a5!important}
+html.admin-portal body.admin-body:not(.owner-page) .team-stat.blue .team-stat-value{color:#63a8ff!important}
+html.admin-portal body.admin-body:not(.owner-page) .finance-kpi.deposit strong{color:#58b4ff!important}
+html.admin-portal body.admin-body:not(.owner-page) .finance-kpi.withdraw strong{color:#ff8893!important}
+html.admin-portal body.admin-body:not(.owner-page) .finance-kpi.commission strong{color:#5ee3aa!important}
+html.admin-portal body.admin-body:not(.owner-page) .finance-kpi.receivable strong{color:#ffd66a!important}
+html.admin-portal body.admin-body:not(.owner-page) .finance-kpi.receivable.is-team-owed strong{color:#ff8893!important}
+html.admin-portal body.admin-body:not(.owner-page) .finance-kpi.receivable.is-safepays-owed strong{color:#66d6ae!important}
+.transaction-id-copy{display:inline-grid;place-items:center;vertical-align:middle;width:22px;height:22px;margin-left:5px;padding:0;border:1px solid #294b6b;border-radius:6px;background:#10263d;color:#8fc7ff;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.transaction-id-copy svg{display:block;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.transaction-id-copy:hover{background:#173b5d;border-color:#3e8bc6;color:#d9efff}
+.transaction-id-copy:focus-visible{outline:2px solid #55b6ff;outline-offset:2px}
+.transaction-id-copy.copied{border-color:#23865e;color:#5ee3aa}
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page){background:radial-gradient(ellipse at 12% 0%,rgba(32,111,191,.25),transparent 36%),radial-gradient(ellipse at 92% 12%,rgba(23,92,161,.13),transparent 30%),#061321!important}
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page) .admin-side{background:linear-gradient(180deg,#091b30 0%,#061321 100%)!important;border-color:#1d3c5b!important}
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page) .admin-card,
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page) .admin-grid .card,
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page) .team-panel,
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page) .finance-panel{background:linear-gradient(145deg,rgba(13,35,59,.98),rgba(8,25,43,.99))!important;border-color:#245078!important}
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page) .admin-btn.primary,
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page) .mini.view{border-color:#2c6493;background:linear-gradient(110deg,#145d9c,#1676b2);color:#f2f8ff}
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page) .admin-table th,
+html.team-blue-subpage.admin-portal body.admin-body:not(.owner-page) .recon-table th{color:#8fb4d5}
+html.dark-theme .type-tab[data-type="deposit"]{border-color:rgba(52,211,153,.56)!important}
+html.dark-theme .type-tab[data-type="deposit"] strong{color:#61e4ad!important}
+html.dark-theme .type-tab.active[data-type="deposit"]{background:rgba(20,113,81,.2)!important;border-color:#2eb77f!important;box-shadow:0 0 0 2px rgba(52,211,153,.1)!important}
+html.dark-theme .type-tab[data-type="withdrawal"]{border-color:rgba(255,105,122,.56)!important}
+html.dark-theme .type-tab[data-type="withdrawal"] strong{color:#ff8793!important}
+html.dark-theme .type-tab.active[data-type="withdrawal"]{background:rgba(133,40,53,.22)!important;border-color:#d84f61!important;box-shadow:0 0 0 2px rgba(255,105,122,.1)!important}
+html.dark-theme .filter-btn[data-status="approved"]{border-color:rgba(52,211,153,.5)!important;color:#61e4ad!important}
+html.dark-theme .filter-btn[data-status="approved"].active{background:rgba(20,113,81,.22)!important;border-color:#2eb77f!important}
+html.dark-theme .filter-btn[data-status="rejected"]{border-color:rgba(255,105,122,.5)!important;color:#ff8793!important}
+html.dark-theme .filter-btn[data-status="rejected"].active{background:rgba(133,40,53,.24)!important;border-color:#d84f61!important}
+html.dark-theme .filter-btn[data-status="all"]{border-color:rgba(255,197,84,.52)!important;color:#ffd46a!important}
+html.dark-theme .filter-btn[data-status="all"].active{background:rgba(127,88,18,.23)!important;border-color:#bd8c2d!important}
 html.admin-portal body.admin-body:not(.owner-page) .admin-muted,
 html.admin-portal body.admin-body:not(.owner-page) .metric-sub,
 html.admin-portal body.admin-body:not(.owner-page) .team-stat-note{color:#91a8c0!important}
@@ -379,6 +416,20 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head .admin-too
 html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head .team-dashboard-actions{display:flex;align-items:center;gap:10px;margin:0}
 .team-cash-shared{gap:12px;padding:8px 12px;border-color:#214666;background:linear-gradient(125deg,#0b2238,#091a2b);box-shadow:inset 0 1px rgba(255,255,255,.035)}
 .team-cash-shared>span:not(.team-cash-shared-status){min-width:88px}
+.team-investment-control-shared{display:flex;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;padding:8px 10px;border:1px solid #214666;border-radius:14px;background:linear-gradient(125deg,#0b2238,#091a2b);color:#b6c9dc;font-size:11px;font-weight:800;white-space:nowrap}
+.team-investment-control-shared[hidden]{display:none!important}
+.team-investment-toggle-shared{position:relative;width:48px;height:30px;flex:0 0 48px;padding:0;border:1px solid #16895a;border-radius:999px;background:#138654;box-shadow:inset 0 1px 3px rgba(0,0,0,.25);cursor:pointer;transition:background .2s,border-color .2s,opacity .2s}
+.team-investment-toggle-shared:before{content:"";position:absolute;top:2px;left:21px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .2s}
+.team-investment-toggle-shared:after{content:"✓";position:absolute;left:7px;top:5px;color:#fff;font-size:13px;font-weight:900}
+.team-investment-toggle-shared[aria-checked="false"]{background:#33465a;border-color:#536a82}
+.team-investment-toggle-shared[aria-checked="false"]:before{transform:translateX(-19px)}
+.team-investment-toggle-shared[aria-checked="false"]:after{content:"×";left:30px}
+.team-investment-toggle-shared:focus-visible{outline:3px solid rgba(86,171,255,.42);outline-offset:3px}
+.team-investment-toggle-shared:disabled{opacity:.6;cursor:wait}
+.history-table .bank-brand{display:inline-flex;align-items:center;gap:8px;min-height:28px;max-width:100%;vertical-align:middle;white-space:nowrap}
+.history-table .bank-logo-image{width:28px;height:28px;flex:0 0 28px;box-sizing:border-box;padding:2px;object-fit:contain;background:#fff;border:1px solid #d5e1ec;border-radius:6px}
+.history-table .bank-brand>span,.history-table .bank-brand strong{display:inline-block;min-width:0;line-height:1.2;vertical-align:middle}
+.history-table td{vertical-align:middle}
 html.admin-portal body.admin-body:not(.owner-page) .team-profile-chip{width:auto!important;min-width:0!important;height:44px!important;padding:4px 12px 4px 5px!important;border-radius:14px!important;display:flex!important;gap:9px!important;background:linear-gradient(140deg,#102a43,#091827)!important;border-color:#284a69!important}
 html.admin-portal body.admin-body:not(.owner-page) .team-profile-avatar{width:34px!important;height:34px!important;border-radius:11px!important;font-size:12px!important;box-shadow:0 4px 14px rgba(13,116,206,.28)}
 html.admin-portal body.admin-body:not(.owner-page) .team-profile-label{display:grid;gap:2px;text-align:left;max-width:160px}
@@ -389,8 +440,10 @@ html.admin-portal body.admin-body:not(.owner-page) .team-profile-chevron svg{wid
 .team-dashboard-head #teamCashIndicator{display:none!important}
 html.admin-portal body.admin-body:not(.owner-page) .team-dashboard-head .team-dashboard-actions{padding:0;border:0;background:transparent;box-shadow:none}
 html.admin-portal body.admin-body:not(.owner-page) .team-dashboard-head #teamCashShared{order:2}
-html.admin-portal body.admin-body:not(.owner-page) .team-dashboard-head #adminToolsShared{order:3}
-html.admin-portal body.admin-body:not(.owner-page) .team-dashboard-head .team-dashboard-actions{order:4;flex:0 0 100%;justify-content:flex-end}
+html.admin-portal body.admin-body:not(.owner-page) .team-dashboard-head #teamInvestmentControlShared{order:3}
+html.admin-portal body.admin-body:not(.owner-page) .team-dashboard-head #adminToolsShared{order:4}
+html.admin-portal body.admin-body:not(.owner-page) .team-dashboard-head .team-dashboard-actions{order:5;flex:0 1 auto;justify-content:flex-end}
+@media(max-width:920px){html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head{flex-wrap:wrap}html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head>div:first-child{flex:1 1 100%}html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head .admin-tools{margin-left:auto}}
 
 /* Reconciliation: compact controls, visible chart scales and a calm, structured ledger. */
 html.admin-portal body.admin-body:not(.owner-page) .recon-summary .card{position:relative;overflow:hidden;min-height:86px;border-radius:15px!important;padding:16px!important}
@@ -418,6 +471,7 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-login:before{content:"
 html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card{position:relative;z-index:1;width:min(450px,100%);padding:34px!important;border:1px solid #234664!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(12,32,52,.97),rgba(6,18,31,.98))!important;box-shadow:0 30px 90px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.045)!important}
 html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card h1{font-size:32px!important;letter-spacing:-1.3px!important;margin:18px 0 7px!important}
 html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card input{height:48px;margin:8px 0!important;padding:0 14px!important;border-radius:12px!important;background:#071523!important;border-color:#254866!important;color:#edf6ff!important}
+html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .login-otp-digit{width:100%;height:50px!important;margin:0!important;padding:0!important;min-width:0;text-align:center}
 html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card input:focus{border-color:#3aa6f5!important;box-shadow:0 0 0 4px rgba(58,166,245,.12)!important}
 html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .admin-btn.primary{height:48px;margin-top:10px;border-radius:12px;background:linear-gradient(110deg,#147bd1,#12a6b2)!important;border:0!important;box-shadow:0 10px 24px rgba(18,126,193,.24)}
 html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-login-note{border:1px solid #193750;background:rgba(8,25,41,.8)!important;border-radius:12px;color:#90a8c0!important}
@@ -442,7 +496,7 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .log
 .recon-chart-card .bar-group.is-zero .bar{height:0!important;min-height:0!important;opacity:0!important}
 .recon-chart-card .bar-group.is-zero .bar-stack{min-height:0!important}
 @media(max-width:900px){html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head{top:5px;padding:9px 10px}.team-cash-shared{flex-wrap:wrap}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label{max-width:130px}}
-@media(max-width:650px){html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head{position:relative;top:auto;gap:9px}.team-cash-shared{order:3;flex:1 1 100%;justify-content:space-between}.team-cash-shared>span:not(.team-cash-shared-status){min-width:90px}.team-cash-shared small{font-size:9px}.team-cash-shared b{font-size:12px}.team-cash-shared em{font-size:8px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-chip{height:40px!important;padding-right:8px!important}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label{max-width:105px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label small{max-width:105px}.team-dashboard-actions{flex-wrap:wrap}.claimed-withdrawals-card .section-head{align-items:flex-start}}
+@media(max-width:650px){html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head{position:relative;top:auto;gap:9px}html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head>div:first-child{order:1;flex:1 1 calc(100% - 170px)}html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head #adminToolsShared{order:2}.team-cash-shared{order:3;flex:1 1 100%;justify-content:space-between}.team-investment-control-shared{order:4;flex:1 1 auto;justify-content:space-between}.team-cash-shared>span:not(.team-cash-shared-status){min-width:90px}.team-cash-shared small{font-size:9px}.team-cash-shared b{font-size:12px}.team-cash-shared em{font-size:8px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-chip{height:40px!important;padding-right:8px!important}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label{max-width:105px}html.admin-portal body.admin-body:not(.owner-page) .team-profile-label small{max-width:105px}.team-dashboard-actions{flex-wrap:wrap}.claimed-withdrawals-card .section-head{align-items:flex-start}}
 .admin-password-field{position:relative;width:100%}
 .admin-login .admin-card .admin-password-field input{padding-right:52px!important}
 .admin-password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:transparent;color:#5b9ad1;cursor:pointer}
