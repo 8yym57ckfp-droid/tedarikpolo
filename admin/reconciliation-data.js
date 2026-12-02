@@ -16,6 +16,8 @@
   function syncTeamCurrency(){const team=teams.find(item=>String(item.id)===selectedTeamId());if(currencySelect){currencySelect.disabled=!!team;if(team)currencySelect.value=team.currency==='TRY'?'TRY':'USDT';}}
   async function loadTeamOptions(){if(!owner){try{const profile=await adminFetch('/me');teamCurrency=profile.admin?.currency==='TRY'?'TRY':'USDT';}catch(_){}return;}if(!teamSelect)return;if(testRunId){teamSelect.hidden=true;if(teamSelect.previousElementSibling)teamSelect.previousElementSibling.hidden=true;return;}try{const data=await adminFetch('/team-accounts');teams=Array.isArray(data.accounts)?data.accounts:[];const requested=new URLSearchParams(location.search).get('teamId')||'';teamSelect.innerHTML='<option value="">Tüm ekipler</option>'+teams.map(team=>`<option value="${esc(team.id)}">${esc(team.displayName||team.email||team.id)} · ${team.currency==='TRY'?'TRY':'USDT'}</option>`).join('');teamSelect.value=teams.some(team=>String(team.id)===requested)?requested:'';syncTeamCurrency();}catch(_){teamSelect.innerHTML='<option value="">Ekip listesi alınamadı</option>';teamSelect.disabled=true;}}
   let selectedDate='',latestData=null,lastChartRange='',latestTeamId='',latestCurrency='USDT',refreshRequestId=0;
+  function renderTeamCashMovements(items=[]){const host=el('teamCashMovements');if(!host)return;host.innerHTML=items.length?items.map(item=>{const value=Number(item.amount||0),currency=item.currency==='TRY'?'TRY':'USDT',sign=value>0?'+':'−',date=item.createdAt?new Date(item.createdAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';return `<article class="team-cash-movement"><span class="team-cash-movement-sign ${value>0?'is-positive':'is-negative'}">${sign}</span><div class="team-cash-movement-copy"><b>${money(Math.abs(value),currency)}</b><small>${esc(item.reason||'Açıklama yok')} · ${esc(date)}</small></div></article>`;}).join(''):'<div class="empty-row">Henüz Owner kasa hareketi yok.</div>';}
+  async function refreshTeamCashMovements(){if(owner)return;try{const data=await adminFetch('/team/cash-adjustments');renderTeamCashMovements(Array.isArray(data.adjustments)?data.adjustments:[]);}catch(_){renderTeamCashMovements([]);}}
 
   function render(data){
     const sourceDays=Array.isArray(data.days)?data.days:[],daysByDate=new Map(sourceDays.map(day=>[day.date,day]));
@@ -79,4 +81,5 @@
   document.querySelectorAll('[data-range]').forEach(button=>button.onclick=()=>setRange(button.dataset.range));
   const endKey=dayKey(new Date()),end=new Date(endKey+'T00:00:00Z');endEl.value=endKey;startEl.value=new Date(end.getTime()-89*86400000).toISOString().slice(0,10);
   (async()=>{await loadTeamOptions();await refresh();})();
+  refreshTeamCashMovements();if(!owner)setInterval(refreshTeamCashMovements,30000);
 })();

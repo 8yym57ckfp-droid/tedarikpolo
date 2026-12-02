@@ -119,6 +119,12 @@ window.copySupportTransactionDetails=async function(transaction,user={},team={})
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 
+// Add the client-side team theme preview tools after the team session is available.
+if(/\/admin\//.test(location.pathname)&&!/\/admin\/login\.html$/i.test(location.pathname)){
+  const loadTeamThemeEditor=()=>{if(typeof window.adminFetch!=='function')return;window.adminFetch('/me').then(()=>{if(document.getElementById('teamThemeEditorScript'))return;const script=document.createElement('script');script.id='teamThemeEditorScript';script.src='team-theme-editor.js?v=20261202.1';document.head.append(script);}).catch(()=>{});};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadTeamThemeEditor,{once:true});else loadTeamThemeEditor();
+}
+
 // Add a compact, ID-only copy action beside transaction IDs in every dynamically rendered panel.
 (function installTransactionIdCopy(){
   const selector='.txid,.overview-link,#transactionAuditRows td.mono,.finance-table tbody tr td:first-child strong';

@@ -44,6 +44,11 @@
     catch(_){markTeamCashStale();}
     finally{cashRefreshInFlight=false;}
   }
+  function renderTeamCashMovements(items=[]){
+    const host=byId('teamCashMovements');if(!host)return;
+    host.innerHTML=items.length?items.map(item=>{const value=Number(item.amount||0),currency=item.currency==='TRY'?'TRY':'USDT',sign=value>0?'+':'−',date=item.createdAt?new Date(item.createdAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';return `<article class="team-cash-movement"><span class="team-cash-movement-sign ${value>0?'is-positive':'is-negative'}">${sign}</span><div class="team-cash-movement-copy"><b>${amount(Math.abs(value),currency)}</b><small>${escapeHtml(item.reason||'Açıklama yok')} · ${escapeHtml(date)}</small></div></article>`;}).join(''):'<div class="finance-empty">Henüz Owner kasa hareketi yok.</div>';
+  }
+  async function refreshTeamCashMovements(){try{const data=await adminFetch('/team/cash-adjustments');renderTeamCashMovements(Array.isArray(data.adjustments)?data.adjustments:[]);}catch(_){renderTeamCashMovements([]);}}
   const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Oto-red'};
   let overviewTransactions=[],overviewMembers=new Map(),overviewTeam={};
   window.copyTeamOverviewTransaction=id=>{const tx=overviewTransactions.find(item=>String(item.id)===String(id));if(tx)return window.copySupportTransactionDetails?.(tx,overviewMembers.get(String(tx.userId))||{},overviewTeam);};
@@ -133,4 +138,5 @@
   loadTeamOverview();
   setInterval(loadTeamOverview,30000);
   setInterval(refreshTeamCash,15000);
+  refreshTeamCashMovements();setInterval(refreshTeamCashMovements,30000);
 })();
