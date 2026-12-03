@@ -44,3 +44,8 @@
 .finance-updated button{border:0;padding:0;background:transparent;color:#58b4ff;font:inherit;font-weight:800;cursor:pointer}
 @media(max-width:1050px){.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-main-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.finance-kpis,.finance-tables{grid-template-columns:1fr}.finance-kpi{min-height:80px}.finance-overview-head{align-items:flex-start;flex-direction:column}.finance-donut-area{gap:14px}.finance-donut{width:140px;height:140px;flex-basis:140px}.finance-donut:after{inset:30px}.finance-line-chart{height:205px}.finance-card{padding:13px}}
+
+/* Team overview: remove decorative shapes that cut through KPI values and keep totals inside the donut. */
+.team-dashboard-page .finance-kpi::after{display:none!important}
+.team-dashboard-page .finance-donut-center strong{width:100%;max-width:84px;box-sizing:border-box;padding:0 4px;line-height:1.12;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+@media(max-width:650px){.team-dashboard-page .finance-donut-center strong{max-width:68px;font-size:clamp(9px,2.8vw,11px)}}
