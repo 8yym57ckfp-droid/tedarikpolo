@@ -477,6 +477,11 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .adm
 html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-login-note{border:1px solid #193750;background:rgba(8,25,41,.8)!important;border-radius:12px;color:#90a8c0!important}
 html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .logo:before{content:none!important;display:none!important}
 html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .login-brand-mark{display:block;width:38px;height:38px;object-fit:contain;margin-right:8px}
+/* Keep saved email/password text the same size before and after focus. */
+html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card>#f>#email,
+html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card>#f>.admin-password-field>#password,
+html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card>#f>#email:focus,
+html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card>#f>.admin-password-field>#password:focus{font:600 16px/1.25 Inter,system-ui,sans-serif!important;text-size-adjust:100%;transition-property:border-color,box-shadow!important}
 .decision-actions button[hidden]{display:none!important}
 
 .claim-withdrawal-btn,.release-withdrawal-btn{min-height:32px;padding:7px 11px;border:1px solid #2a6a9a;border-radius:9px;background:linear-gradient(120deg,#126ab2,#0d8f9f);color:#fff;font-size:10px;font-weight:900;white-space:nowrap;cursor:pointer;box-shadow:0 5px 14px rgba(0,0,0,.18)}
