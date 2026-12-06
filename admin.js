@@ -163,6 +163,21 @@ window.copySupportTransactionDetails=async function(transaction,user={},team={})
 })();
 
 function filterTable(){let q=(document.getElementById('search')?.value||'').toLowerCase();document.querySelectorAll('#requests tr').forEach((r,i)=>{if(i===0)return;r.style.display=r.innerText.toLowerCase().includes(q)?'':'none'})}
+function showTeamDepositToggleWarning(message){
+  let backdrop=document.getElementById('teamDepositWarningBackdrop');
+  if(!backdrop){
+    backdrop=document.createElement('div');backdrop.id='teamDepositWarningBackdrop';backdrop.className='team-deposit-warning-backdrop';backdrop.hidden=true;
+    backdrop.innerHTML='<section class="team-deposit-warning" role="alertdialog" aria-modal="true" aria-labelledby="teamDepositWarningTitle" aria-describedby="teamDepositWarningMessage"><div class="team-deposit-warning-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 21 20H3L12 3.5Z"/><path d="M12 9v5m0 2.5h.01"/></svg></div><p class="team-deposit-warning-kicker">YATIRIM ALIMI</p><h2 id="teamDepositWarningTitle">Yatırım alımı açılamadı</h2><p id="teamDepositWarningMessage" class="team-deposit-warning-message"></p><button type="button" class="team-deposit-warning-close">Anladım</button></section>';
+    document.body.appendChild(backdrop);
+    const close=()=>{backdrop.hidden=true;document.getElementById('teamInvestmentToggleShared')?.focus();};
+    backdrop.querySelector('.team-deposit-warning-close')?.addEventListener('click',close);
+    backdrop.addEventListener('click',event=>{if(event.target===backdrop)close();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!backdrop.hidden)close();});
+  }
+  const text=backdrop.querySelector('#teamDepositWarningMessage');if(text)text.textContent=String(message||'Yatırım alımı açılamadı. Lütfen teminat ve kapasite bilgilerinizi kontrol edin.');
+  backdrop.hidden=false;backdrop.querySelector('.team-deposit-warning-close')?.focus();
+}
+
 function setupSharedProfile(){
   const a=window.SafeAdmin?.current?.();
   if(!a) return;
@@ -218,7 +233,7 @@ function setupSharedProfile(){
     const refreshToggle=async()=>{try{const r=await fetch('/api/admin/me',{credentials:'include',cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error('unavailable');const x=d.admin||{},active=x.acceptingDeposits===undefined?x.active!==false&&!x.depositsPaused&&!x.collateralPaused:!!x.acceptingDeposits;control.hidden=!x.allowSelfDisable;toggle.disabled=!x.allowSelfDisable;toggle.setAttribute('aria-checked',String(active));toggle.title=active?'Yatırım alımını durdur':'Yatırım alımını aç';const legacy=document.getElementById('selfDisableTeam');if(legacy)legacy.setAttribute('aria-checked',String(active));}catch(_){toggle.disabled=true;toggle.title='Durum alınamadı';}};
     if(!toggle.dataset.bound){
       toggle.dataset.bound='1';
-      toggle.addEventListener('click',async()=>{toggle.disabled=true;try{const r=await fetch('/api/admin/team/self-disable',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({depositsPaused:toggle.getAttribute('aria-checked')==='true'})}),data=await r.json();if(!r.ok)throw new Error(data.message||data.error||'Yatırım alım durumu değiştirilemedi');await refreshToggle();document.dispatchEvent(new CustomEvent('team-deposit-status-changed',{detail:data}));}catch(error){alert(error.message||'Yatırım alım durumu değiştirilemedi.');}finally{toggle.disabled=false;}});
+      toggle.addEventListener('click',async()=>{toggle.disabled=true;toggle.classList.add('is-loading');toggle.setAttribute('aria-busy','true');const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api/admin/team/self-disable',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({depositsPaused:toggle.getAttribute('aria-checked')==='true'}),signal:controller.signal}),data=await r.json();if(!r.ok)throw new Error(data.message||data.error||'Yatırım alım durumu değiştirilemedi');await refreshToggle();if(data.acceptingDeposits===false&&!data.depositsPaused){showTeamDepositToggleWarning('Yatırım alımı açılamadı. Ekibin kullanılabilir teminat kapasitesi bulunmuyor. Önce çekim ödeyerek kapasite oluşturun.');return;}document.dispatchEvent(new CustomEvent('team-deposit-status-changed',{detail:data}));}catch(error){showTeamDepositToggleWarning(error.name==='AbortError'?'Sunucu yanıtı zaman aşımına uğradı. Yatırım alım durumu değişmemiş olabilir; sayfayı yenileyip yeniden deneyin.':error.message||'Yatırım alım durumu değiştirilemedi.');await refreshToggle();}finally{clearTimeout(timeout);toggle.classList.remove('is-loading');toggle.removeAttribute('aria-busy');toggle.disabled=false;}});
     }
     // Remove the dashboard-only duplicate so the shared control is the single source of truth.
     document.getElementById('selfDisableTeamControl')?.remove();

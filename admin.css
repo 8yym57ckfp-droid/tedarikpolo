@@ -426,6 +426,22 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-shared-head .team-dash
 .team-investment-toggle-shared[aria-checked="false"]:after{content:"×";left:30px}
 .team-investment-toggle-shared:focus-visible{outline:3px solid rgba(86,171,255,.42);outline-offset:3px}
 .team-investment-toggle-shared:disabled{opacity:.6;cursor:wait}
+.team-investment-toggle-shared.is-loading{cursor:progress;opacity:.76}
+.team-investment-toggle-shared.is-loading:after{content:"";top:8px;left:7px;width:10px;height:10px;border:2px solid rgba(255,255,255,.95);border-right-color:transparent;border-radius:50%;animation:team-toggle-spin .7s linear infinite}
+.team-investment-toggle-shared[aria-checked="false"].is-loading:after{left:29px}
+@keyframes team-toggle-spin{to{transform:rotate(360deg)}}
+.team-deposit-warning-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:rgba(2,9,18,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.team-deposit-warning-backdrop[hidden]{display:none!important}
+.team-deposit-warning{box-sizing:border-box;width:min(100%,470px);padding:26px;border:1px solid #355474;border-radius:20px;background:linear-gradient(145deg,#10243a,#081625);color:#eaf3fc;box-shadow:0 28px 90px rgba(0,0,0,.55);animation:team-warning-enter .18s ease-out}
+.team-deposit-warning-icon{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(255,196,87,.35);border-radius:15px;background:rgba(232,174,40,.12);color:#ffd36c}
+.team-deposit-warning-icon svg{width:25px;height:25px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.team-deposit-warning-kicker{margin:18px 0 5px;color:#ffc957;font-size:10px;font-weight:800;letter-spacing:.08em}
+.team-deposit-warning h2{margin:0;color:#f4f8fc;font-size:21px;line-height:1.3;letter-spacing:.01em}
+.team-deposit-warning-message{margin:11px 0 21px;color:#b7c9db;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.team-deposit-warning-close{min-height:42px;padding:0 18px;border:1px solid #3674a8;border-radius:11px;background:linear-gradient(120deg,#1766a4,#1884a0);color:#fff;font:inherit;font-size:13px;font-weight:700;letter-spacing:.01em;cursor:pointer}
+.team-deposit-warning-close:hover{filter:brightness(1.1)}.team-deposit-warning-close:focus-visible{outline:3px solid rgba(102,184,255,.52);outline-offset:3px}
+@keyframes team-warning-enter{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:520px){.team-deposit-warning{padding:21px;border-radius:17px}.team-deposit-warning h2{font-size:19px}.team-deposit-warning-message{font-size:13px}}
 .history-table .bank-brand{display:inline-flex;align-items:center;gap:8px;min-height:28px;max-width:100%;vertical-align:middle;white-space:nowrap}
 .history-table .bank-logo-image{width:28px;height:28px;flex:0 0 28px;box-sizing:border-box;padding:2px;object-fit:contain;background:#fff;border:1px solid #d5e1ec;border-radius:6px}
 .history-table .bank-brand>span,.history-table .bank-brand strong{display:inline-block;min-width:0;line-height:1.2;vertical-align:middle}
@@ -525,3 +541,10 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card>#f>.
 .team-settings-page{display:grid;gap:14px}.team-settings-page>.admin-head{margin-bottom:0}.team-settings-card{margin:0!important;padding:22px}.team-settings-card h2{margin:0 0 8px;font-size:19px}.team-settings-card>p{line-height:1.55}.team-settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:16px}.team-settings-form label{display:grid;gap:7px;color:#afc5dc;font-size:12px;font-weight:750}.team-settings-form label:has(textarea),.team-settings-form label:has(input[type=file]),.team-settings-form .admin-btn,.team-settings-message,.team-issue-preview{grid-column:1/-1}.team-settings-form input,.team-settings-form select,.team-settings-form textarea{width:100%;min-width:0;box-sizing:border-box;padding:11px 12px;border:1px solid #294766;border-radius:10px;background:#081626;color:#eef6ff;font:inherit}.team-settings-form textarea{resize:vertical;line-height:1.55}.team-settings-form small{font-size:10px;color:#91a8c1;font-weight:500}.team-settings-message{min-height:18px;margin:0;color:#9bcaff;font-size:12px}.team-issue-preview{display:block;max-width:min(100%,680px);max-height:380px;object-fit:contain;border:1px solid #2b4966;border-radius:12px;background:#06101c}.team-settings-page .admin-btn{justify-self:start;min-width:190px}@media(max-width:650px){.team-settings-form{grid-template-columns:1fr}.team-settings-card{padding:17px}}
 .team-archive-list{margin-top:14px;border:1px solid #342759;border-radius:12px;padding:11px 13px;background:#100c1c}.team-archive-list summary{cursor:pointer;color:#c8b4fa;font-weight:800}.team-archive-list>div{display:grid;gap:7px;margin-top:10px}.team-archive-list article{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px;border:1px solid #2d2444;border-radius:9px}.team-archive-list article>span{display:grid;gap:4px}.team-archive-list small{color:#9d91b2;font-size:10px}
 .team-issue-history{display:grid;gap:9px}.team-issue-history-item{padding:12px;border:1px solid #294766;border-radius:11px;background:#081626}.team-issue-history-item>header{display:flex;justify-content:space-between;gap:12px;align-items:center}.team-issue-history-item>header small{color:#95abc4}.team-issue-history-item p{white-space:pre-wrap;overflow-wrap:anywhere;color:#c6d5e6;font-size:12px;line-height:1.55}.team-issue-reply{padding:10px;border-left:3px solid #48c998;border-radius:5px;background:#0a241e}.team-issue-reply b{color:#69e4ad;font-size:11px}.team-issue-reply p{margin-bottom:0}
+
+/* Sharper, roomier type across Owner and team panels. */
+html.admin-portal body.admin-body,
+html.admin-portal body.admin-body :where(*),
+html.admin-portal body.admin-body.owner-page *{font-family:"Segoe UI Variable","Segoe UI",Arial,sans-serif!important;letter-spacing:.01em!important;font-kerning:normal;text-rendering:optimizeLegibility;text-shadow:none!important}
+html.admin-portal body.admin-body :where(code,pre,.mono,.hash,.address,[data-monospace]),
+html.admin-portal body.admin-body.owner-page :where(code,pre,.mono,.hash,.address,[data-monospace]){font-family:ui-monospace,SFMono-Regular,Consolas,monospace!important;letter-spacing:.015em!important}
