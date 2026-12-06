@@ -124,7 +124,7 @@ async function loadUsers(){
 }
 function statusLabel(status){return ({approved:'Onaylı',pending:'Bekliyor',rejected:'Reddedildi',reversed:'Geri alındı',cancelled:'İptal edildi'})[status]||status||'—';}
 async function openUser(id){
-  try{const data=await adminFetch('/user/'+encodeURIComponent(id));selectedUser=data.user;selectedTransactions=data.transactions||[];const currency=selectedUser.balanceCurrency==='TRY'?'TRY':'USDT';$('selectedName').textContent=[selectedUser.firstName,selectedUser.lastName].filter(Boolean).join(' ')||'Üye';$('selectedIdentity').textContent=`${selectedUser.email} · ${selectedUser.id} · Bakiye ${money(selectedUser.balance,currency)}`;$('balanceCurrencyLabel').textContent=currency;$('balanceForm').elements.targetBalance.step=currency==='TRY'?'0.01':'0.00000001';$('balanceForm').elements.targetBalance.value=Number(selectedUser.balance||0);renderTransactions();$('memberPanel').classList.remove('dm-hidden');}
+  try{const data=await adminFetch('/user/'+encodeURIComponent(id));selectedUser=data.user;selectedTransactions=data.transactions||[];const currency=selectedUser.balanceCurrency==='TRY'?'TRY':'USDT';$('selectedName').textContent=[selectedUser.firstName,selectedUser.lastName].filter(Boolean).join(' ')||'Üye';$('selectedIdentity').textContent=`${selectedUser.email} · ${selectedUser.id} · Bakiye ${money(selectedUser.balance,currency)}`;$('balanceCurrencyLabel').textContent=currency;$('balanceForm').elements.targetBalance.step=currency==='TRY'?'0.01':'0.00000001';$('balanceForm').elements.targetBalance.dataset.moneyDigits=currency==='TRY'?'2':'8';$('balanceForm').elements.targetBalance.value=Number(selectedUser.balance||0);renderTransactions();$('memberPanel').classList.remove('dm-hidden');}
   catch(error){window.alert(error.message||'Üye bilgileri yüklenemedi.');}
 }
 function renderTransactions(){
@@ -148,8 +148,8 @@ function renderTeamOptions(){const select=$('transactionForm')?.elements.teamEma
 function updateCurrencyLabels(currency){
  const unit=currency==='TRY'?'TRY':'USDT',form=$('transactionForm'),amount=form?.elements.amount,newBalance=$('createUserForm')?.elements.balance;
  document.querySelectorAll('[data-currency-label="new-user"],[data-currency-label="transaction"]').forEach(el=>el.textContent=unit);
- if(newBalance)newBalance.step=unit==='TRY'?'0.01':'0.00000001';
- if(amount){amount.step=unit==='TRY'?'0.01':'0.00000001';amount.min=unit==='TRY'?'0.01':'0.00000001';amount.placeholder=unit==='TRY'?'Tutarı TRY olarak girin':'Tutarı USDT olarak girin';}
+ if(newBalance){newBalance.step=unit==='TRY'?'0.01':'0.00000001';newBalance.dataset.moneyDigits=unit==='TRY'?'2':'8';}
+ if(amount){amount.step=unit==='TRY'?'0.01':'0.00000001';amount.min=unit==='TRY'?'0.01':'0.00000001';amount.dataset.moneyDigits=unit==='TRY'?'2':'8';amount.placeholder=unit==='TRY'?'Tutarı TRY olarak girin':'Tutarı USDT olarak girin';}
  const depositNetwork=form?.elements.depositNetwork,withdrawalNetwork=form?.elements.withdrawalNetwork,depositBank=depositNetwork?.querySelector('option[value="BANK"]'),withdrawalBank=withdrawalNetwork?.querySelector('option[value="BANK"]');
  if(depositBank)depositBank.hidden=unit!=='TRY';if(depositNetwork&&unit!=='TRY'&&depositNetwork.value==='BANK')depositNetwork.value='TRC20';
  if(withdrawalBank)withdrawalBank.hidden=unit!=='TRY';if(withdrawalNetwork){if(unit==='TRY')withdrawalNetwork.value='BANK';else if(withdrawalNetwork.value==='BANK')withdrawalNetwork.value='TRC20';}

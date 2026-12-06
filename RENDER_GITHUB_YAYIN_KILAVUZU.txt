@@ -1,0 +1,222 @@
+SAFEPAYS SIFIRDAN GITHUB VE RENDER YAYIN KILAVUZU
+==================================================
+
+Bu rehber, bu klasördeki SafePays uygulamasını yeni bir GitHub deposuna
+yükleyip Render üzerinde PostgreSQL ile çalıştırmak içindir.
+
+ÖNEMLİ GÜVENLİK NOTLARI
+-----------------------
+- Owner parolası, 2FA anahtarı, ekip parolası, veritabanı bağlantı adresi ve
+  API anahtarlarını GitHub'a veya bu metin dosyasına yazmayın.
+- Bu projenin geçmişinde daha önce gerçek gizli bilgiler bulunmuş olabilir.
+  Yeni yayında eski kimlik bilgilerini kullanmayın; tüm parolaları ve 2FA
+  sırlarını yenileyin. Mümkünse GitHub'da yepyeni, PRIVATE (özel) bir depo
+  oluşturup temiz kaynak dosyalarını yükleyin. Eski Git geçmişini taşımayın.
+- Üretimde sentetik/test finans verisi kapalı olmalıdır.
+- Canlı para hareketlerinden önce sistemin hesaplama ve yetki akışlarını
+  kendi test ortamınızda doğrulayın.
+
+1. BİLGİSAYARDA PROJEYİ HAZIRLAYIN
+---------------------------------
+1) Bu klasörün tamamını bilgisayarınızda bulun:
+   tedarikpolo
+2) Dosya Gezgini'nde dosya uzantılarını gösterin. Proje kökünde aşağıdakiler
+   görünmeli:
+   - package.json
+   - render.yaml
+   - server\server.js
+   - Uygulamanın diğer html, js, css, görsel ve kaynak klasörleri
+3) node_modules klasörü varsa GitHub'a yüklemeyin. Render npm install ile
+   gerekli paketleri kuracaktır.
+4) GitHub'a gitmeden önce proje kökünde .gitignore dosyasını açıp/yoksa
+   oluşturup aşağıdaki kuralları ekleyin:
+
+   node_modules/
+   .env
+   .env.*
+   !.env.example
+   server/data/
+   *.log
+   *.bak
+   *backup*
+
+   Bu kurallar parolaları, yerel veritabanını ve geçici yedekleri yanlışlıkla
+   yüklemeyi önlemeye yardımcı olur. .gitignore dosyasının kendisini GitHub'a
+   yükleyin.
+5) .env, parola listesi, TOTP/Authenticator kurtarma bilgisi, db.json veya
+   eski canlı veritabanı yedeklerini kaynak kod deposuna koymayın.
+
+2. GITHUB'DA YENİ VE ÖZEL DEPO OLUŞTURUN
+----------------------------------------
+1) github.com hesabınıza giriş yapın.
+2) New repository / Yeni depo seçin.
+3) Depoya örneğin safepays adı verin.
+4) Visibility / Görünürlük ayarını PRIVATE / ÖZEL yapın.
+5) README, lisans veya .gitignore dosyasını GitHub'da ayrıca oluşturmayın;
+   projedeki dosyaları olduğu gibi yükleyeceğiz.
+6) Yeni depoyu oluşturun.
+
+PROJEYİ GITHUB'A YÜKLEME — GITHUB DESKTOP YÖNTEMİ
+1) GitHub Desktop'ı kurup GitHub hesabınızla oturum açın.
+2) File > Add local repository seçip tedarikpolo klasörünü gösterin.
+   Klasör henüz Git deposu değil uyarısı çıkarsa “Create a repository”
+   seçeneğini kullanın ve yerel yolun tedarikpolo klasörü olduğuna bakın.
+3) İlk commit açıklamasına “İlk SafePays yayını” yazıp Commit to main'e basın.
+4) Publish repository'ye basın. Depo adının doğru olduğunu ve “Keep this
+   code private” seçeneğinin işaretli kaldığını kontrol edin.
+5) GitHub web sayfasında deponun kökünde render.yaml ve package.json
+   dosyalarını gördüğünüzü doğrulayın. render.yaml bir alt klasörde kalırsa
+   Render Blueprint dosyasını bulamaz.
+
+İsterseniz Git kullanarak da yükleyebilirsiniz. Komutları proje kökünde
+çalıştırın ve GITHUB_KULLANICI ile DEPO adlarını kendi bilgilerinizle değiştirin:
+
+   git init
+   git add .
+   git status
+   git commit -m "İlk SafePays yayını"
+   git branch -M main
+   git remote add origin https://github.com/GITHUB_KULLANICI/DEPO.git
+   git push -u origin main
+
+git status çıktısında .env, server/data/db.json, parola veya yedek dosyası
+görürseniz commit/push yapmayın; .gitignore kurallarını düzeltin.
+
+3. RENDER'DA POSTGRESQL VERİTABANI OLUŞTURUN
+--------------------------------------------
+1) dashboard.render.com adresine giriş yapın.
+2) New + > PostgreSQL seçin.
+3) Database adını belirleyin (ör. safepays-db).
+4) Web servisiyle aynı bölgeyi (region) seçin.
+5) Güçlü ve benzersiz veritabanı parolası oluşturun; Render'ın ürettiği
+   parolayı kimseyle paylaşmayın.
+6) Planı ve yedekleme seçeneklerini iş gereksiniminize göre seçin. Canlı
+   veriler için yedekleme/geri yükleme imkanını yayın öncesi kontrol edin.
+7) PostgreSQL veritabanını oluşturun.
+8) Veritabanı sayfasında Internal Database URL / Internal bağlantı adresini
+   bulun. Bu adres gizlidir; ekran görüntüsünde paylaşmayın ve sohbetlere
+   yapıştırmayın. Web servisine DATABASE_URL olarak ekleyeceksiniz.
+
+4. RENDER BLUEPRINT İLE WEB SERVİSİNİ OLUŞTURUN
+-----------------------------------------------
+1) Render'da New + > Blueprint seçin.
+2) GitHub hesabınızı bağlayın ve safepays özel deposuna erişim verin.
+3) Doğru depo ve main dalını seçin.
+4) Render depo kökündeki render.yaml dosyasını okuyup safepays web servisini
+   tanımalıdır. Blueprint'i uygulayıp servisi oluşturun.
+5) Blueprint içinde PostgreSQL tanımlı değildir; veritabanı 3. bölümde ayrıca
+   oluşturulmalıdır.
+6) Web servisinin Environment / Ortam değişkenleri bölümünü açın. render.yaml
+   sabit ayarları ve aşağıdaki gizli değişken adlarını tanımlar. sync:false
+   olanlara Render panelinden değer girin:
+
+   ZORUNLU:
+   DATABASE_URL              PostgreSQL'in Internal Database URL adresi
+   ADMIN_EMAIL               Owner giriş e-postası
+   ADMIN_PASSWORD            Owner için yeni, güçlü ve benzersiz parola
+   ADMIN_TOTP_SECRET         Owner 2FA için yeni Base32 gizli anahtarı
+
+   AYRI EKİP YÖNETİCİSİ KULLANILACAKSA:
+   TEAM_ADMIN_EMAIL          Owner'dan farklı e-posta
+   TEAM_ADMIN_PASSWORD       Owner parolasından farklı güçlü parola
+   TEAM_ADMIN_TOTP_SECRET    Owner anahtarından farklı Base32 2FA anahtarı
+
+   İSTEĞE BAĞLI ENTEGRASYONLAR:
+   TRONGRID_API_KEY           TRON ağ kontrolü kullanılacaksa API anahtarı
+   ETHEREUM_RPC_URL           Ethereum kontrolü kullanılacaksa RPC adresi
+   ALLOWED_ORIGINS            Gerekirse izin verilecek web adresleri; virgülle
+                              ayrılmış origin adresleri kullanılır.
+
+   REPOYA GİZLİ OLARAK YAZILMAMASI GEREKEN SABİT AYARLAR:
+   NODE_ENV=production
+   PGSSL=true
+   STAFF_SESSION_TTL_SECONDS=43200
+   SYNTHETIC_FINANCE_SEED_ENABLED=false
+
+7) ADMIN_PASSWORD için en az 12 karakterli, tahmin edilmesi zor, başka yerde
+   kullanılmayan bir parola seçin. Ekip yönetici parolasını da farklı seçin.
+8) TOTP anahtarı (ADMIN_TOTP_SECRET ve varsa TEAM_ADMIN_TOTP_SECRET) Base32
+   biçiminde olmalıdır. İki hesabın anahtarı farklı olmalıdır. Bu anahtarları
+   güvenilir bir Authenticator uygulamasına “kurulum anahtarını gir” yoluyla
+   ekleyin; anahtarları parola kasasında saklayın. Anahtarları bu dosyaya veya
+   GitHub'a yazmayın.
+9) Servis ayarlarında bu değerleri doğrulayın:
+   Build Command: npm install
+   Start Command: npm start
+   Health Check Path: /api/health
+   Node: package.json en az Node 18 ister.
+10) Save / Deploy Blueprint seçin. İlk kurulumda değişkenler eksikse dağıtım
+    başarısız olabilir; eksikleri Environment bölümünde tamamlayıp yeniden
+    deploy edin.
+
+5. İLK ÇALIŞMAYI DOĞRULAYIN
+---------------------------
+1) Render web servisindeki Events / Deploys ve Logs ekranlarını açın.
+2) Build'in başarılı olduğunu, uygulamanın başladığını ve PostgreSQL şemasının
+   oluşturulduğunu kontrol edin. Parola veya DATABASE_URL içeren logları
+   paylaşmayın.
+3) Render'ın verdiği https://....onrender.com/api/health adresini açın.
+   Sağlıklı yanıt gelmeli. Sağlık kontrolü başarısızsa aşağıdaki sorun giderme
+   bölümüne bakın.
+4) Web servisinin URL'sinde Owner girişini açın:
+   https://....onrender.com/owner/login.html
+   ADMIN_EMAIL, ADMIN_PASSWORD ve Authenticator'ın güncel 6 haneli koduyla
+   giriş yapın.
+5) Ekip yönetici girişi:
+   https://....onrender.com/admin/login.html
+   Üye girişi:
+   https://....onrender.com/login.html
+6) Owner panelinden ekipleri, ekip izinlerini, para birimini, komisyon oranını,
+   cüzdan/adres ayarlarını ve bakım modunu kontrol edin. Gerçek para işlemi
+    yapmadan önce test edin.
+7) Uygulama verileri PostgreSQL'de saklanır. Eski sunucudaki geçici dosyalar
+   kendiliğinden PostgreSQL'e taşınmaz. Eski canlı veriye ihtiyacınız varsa
+   yayın öncesi dışa aktarma ve doğrulanmış bir aktarım planı gerekir.
+
+6. SONRAKİ GÜNCELLEMELER
+------------------------
+1) Değişiklikleri yerel projede kaydedin.
+2) Değişiklikleri GitHub'ın main dalına push edin.
+3) render.yaml içindeki autoDeployTrigger: commit nedeniyle Render yeni
+   commit'i otomatik deploy eder.
+4) Render Deploys ve Logs ekranından sonucu izleyin; /api/health yanıtını
+   tekrar kontrol edin.
+5) Veritabanı değişikliği içeren yayın öncesi yedek alın ve geri dönüş planını
+   hazır tutun. Render'da önceki uygulama dağıtımına dönmek veritabanı
+   değişikliklerini otomatik geri almayabilir.
+
+SORUN GİDERME
+-------------
+- “A persistent PostgreSQL DATABASE_URL is required in production”:
+  Web servisine doğru PostgreSQL Internal Database URL değerini DATABASE_URL
+  olarak ekleyin; baş/son boşluk olmadığını kontrol edin.
+- Owner değişkenleri eksik olduğu için açılmıyor:
+  ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_TOTP_SECRET değişkenlerinin üçünü de
+  Render Environment'a girip yeniden deploy edin.
+- Veritabanı SSL/bağlantı sorunu:
+  PostgreSQL ve web servisinin aynı bölgede olduğunu, DATABASE_URL'nin doğru
+  veritabanına ait olduğunu ve PGSSL=true olduğunu kontrol edin.
+- “Module not found” veya build hatası:
+  package.json ve package-lock.json (varsa) GitHub'da; node_modules ise
+  GitHub dışında olmalıdır. Build Command npm install olmalıdır.
+- Health check başarısız:
+  Render Logs'taki ilk uygulama hatasını inceleyin; environment değişkenlerini,
+  veritabanı durumunu, Start Command npm start ve /api/health yolunu kontrol edin.
+- GitHub push sonrası deploy başlamıyor:
+  Render'da doğru GitHub deposu/main dalı bağlı mı, auto deploy açık mı kontrol
+  edin. Gerekirse Render'dan Manual Deploy başlatın.
+
+YAYIN ÖNCESİ SON KONTROL
+-----------------------
+[ ] GitHub deposu private.
+[ ] .env, veritabanı dosyası, parola, TOTP anahtarı ve yedekler repoda yok.
+[ ] Owner parolası ve TOTP anahtarı yeni; Authenticator kodu çalışıyor.
+[ ] PostgreSQL oluşturuldu ve DATABASE_URL Render Environment'a eklendi.
+[ ] SYNTHETIC_FINANCE_SEED_ENABLED=false.
+[ ] Build/deploy logları temiz ve /api/health başarılı.
+[ ] Owner ve ekip oturumları doğru portallarda açılıyor.
+[ ] Canlı işleme geçmeden önce yedekleme ve geri yükleme yolu kontrol edildi.
+
+Bu kılavuz projedeki render.yaml, package.json ve README dağıtım notlarına göre
+hazırlanmıştır. Render panelindeki seçenek adları zaman içinde değişebilir;
+değerlerin anlamı ve gerekli ortam değişkenleri aynı kalmalıdır.

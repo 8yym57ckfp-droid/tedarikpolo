@@ -95,6 +95,13 @@ CREATE TABLE IF NOT EXISTS staff_sessions (
   expires_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_staff_sessions_expiry ON staff_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS auth_login_throttles (
+  throttle_key TEXT PRIMARY KEY, window_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  failures INTEGER NOT NULL DEFAULT 0, blocked_until TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS staff_totp_replay (
+  scope_key TEXT PRIMARY KEY, counter BIGINT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 -- v30 transaction control fields
 ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT;
@@ -146,6 +153,8 @@ CREATE TABLE IF NOT EXISTS team_cash_adjustments (
   id TEXT PRIMARY KEY,
   team_account_id TEXT NOT NULL REFERENCES team_accounts(id),
   amount NUMERIC(20,8) NOT NULL CHECK (amount <> 0),
+  commission_amount NUMERIC(20,8) NOT NULL DEFAULT 0 CHECK (commission_amount >= 0),
+  commission_percent NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK (commission_percent >= 0 AND commission_percent <= 100),
   currency TEXT NOT NULL CHECK (currency IN ('USDT','TRY')),
   reason TEXT NOT NULL,
   created_by TEXT NOT NULL,

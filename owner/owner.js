@@ -61,7 +61,7 @@
       ['FİNANS',[['wallet-addresses.html','wallet','Cüzdan Hesapları'],['team-accounts.html','team','Ekip Hesapları'],['earnings.html','coins','Kazanç & Bonuslar']]],
       ['KULLANICILAR',[['member-operations.html','users','Üye Operasyonları'],['data-management.html','database','Veri Yönetimi'],['support.html','news','Destek Talepleri']]],
       ['İÇERİK',[['content.html','news','İçerik Merkezi']]],
-      ['SİSTEM',[['panel-site-management.html','settings','Panel & Site Yönetimi'],['audit.html','shield','İşlem / Audit Logları'],['settings.html','settings','Ayarlar'],['profile.html','user','Profilim']]]
+      ['SİSTEM',[['panel-site-management.html','settings','Panel & Site Yönetimi'],['integrations.html','shield','API Entegrasyonları'],['audit.html','shield','İşlem / Audit Logları'],['settings.html','settings','Ayarlar'],['profile.html','user','Profilim']]]
     ];
     const currentParams=new URLSearchParams(location.search);
     el.innerHTML='';

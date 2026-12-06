@@ -6,14 +6,14 @@
   <title>SafePays Admin — Yönetim Merkezi</title>
   <script>(function(){try{if(localStorage.getItem('safepays-admin-theme')==='dark')document.documentElement.classList.add('dark-theme')}catch(_){}})();</script>
   <link rel="stylesheet" href="../assets/styles.css?v=20261130.6">
-  <link rel="stylesheet" href="admin.css?v=20261203.1">
+  <link rel="stylesheet" href="admin.css?v=20261206.2">
   <link rel="stylesheet" href="../assets/dark-theme.css?v=20261005.3">
-  <link rel="stylesheet" href="../assets/overview-finance.css?v=20261203.1">
+  <link rel="stylesheet" href="../assets/overview-finance.css?v=20261206.1">
   <script src="admin-api.js?v=20261130.1"></script>
   <script src="admin-store.js?v=20261005.5"></script>
-  <script src="admin.js?v=20261202.7"></script>
+  <script src="admin.js?v=20261206.10"></script>
   <script src="../assets/app.js?v=20261130.4"></script>
-  <script src="../assets/maintenance.js?v=20261005.3"></script>
+  <script src="../assets/maintenance.js?v=20261203.3"></script>
   <style>
     .team-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 12px}
     .team-stat{position:relative;overflow:hidden;min-height:100px;padding:16px;border:1px solid #dfe7f1;border-radius:16px;background:#fff;box-sizing:border-box}
@@ -111,7 +111,7 @@
           <section class="finance-card"><h3>Son çekimler</h3><div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>İşlem</th><th>Tutar</th><th>Ağ</th><th>Tarih</th><th>Durum</th><th>Destek</th></tr></thead><tbody id="financeWithdrawalRows"><tr><td colspan="6" class="finance-empty">Yükleniyor…</td></tr></tbody></table></div></section>
         </div>
         <div class="finance-updated"><span id="financeError" hidden>Finansal özet sunucudan alınamadı.</span> <span id="financeUpdated">Sunucu verileri yükleniyor</span> · <button class="refresh-button" id="financeRefresh" type="button">Yenile</button></div>
-        <section class="finance-card team-cash-movement-card" aria-labelledby="teamCashMovementsTitle"><h3 id="teamCashMovementsTitle">Son kasa hareketleri</h3><p class="finance-card-subtitle">Owner tarafından eklenen veya çıkarılan tutarlar ve açıklamaları.</p><div id="teamCashMovements" class="team-cash-movements"><div class="finance-empty">Kasa hareketleri yükleniyor…</div></div></section>
+        <section class="finance-card team-cash-movement-card" aria-labelledby="teamCashMovementsTitle"><h3 id="teamCashMovementsTitle">Son kasa hareketleri</h3><p class="finance-card-subtitle">Yönetici tarafından eklenen veya çıkarılan tutarlar, komisyon ve açıklama.</p><div id="teamCashMovements" class="team-cash-movements"><div class="finance-empty">Kasa hareketleri yükleniyor…</div></div></section>
       </section>
       <div class="overview-columns">
         <section class="overview-card">
@@ -138,7 +138,7 @@
       <div class="team-dialog-actions"><button type="button" id="teamDialogCancel">Vazgeç</button><button type="button" class="team-dialog-danger" id="teamDialogConfirm">Evet, pasife al</button></div>
     </section>
   </div>
-  <script src="team-dashboard-data.js?v=20261202.6"></script>
+  <script src="team-dashboard-data.js?v=20261203.7"></script>
   <script src="../assets/overview-finance.js?v=20261202.2"></script>
 </body>
 </html>

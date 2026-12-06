@@ -48,8 +48,8 @@ function renderWalletData(){
   $('ercActive').textContent=wallets.filter(w=>w.network==='ERC20'&&w.active).length;
   $('bankActive').textContent=wallets.filter(w=>w.network==='BANK'&&w.active).length;
   const total=(type,currency)=>transactions.filter(x=>x.type===type&&x.status==='approved'&&(x.currency||'USDT')===currency).reduce((sum,x)=>sum+Number(x.amount||0),0);
-  $('totalIn').textContent=teamTry?fmt(total('deposit','TRY'),'TRY'):`${fmt(total('deposit','USDT'),'USDT')} · ${fmt(total('deposit','TRY'),'TRY')}`;
-  $('totalOut').textContent=teamTry?fmt(total('withdrawal','TRY'),'TRY'):`${fmt(total('withdrawal','USDT'),'USDT')} · ${fmt(total('withdrawal','TRY'),'TRY')}`;
+  if(teamTry){$('totalIn').textContent=fmt(total('deposit','TRY'),'TRY');$('totalOut').textContent=fmt(total('withdrawal','TRY'),'TRY');}
+  else{window.SafePaysCurrencyPair?.set($('totalIn'),{TRY:total('deposit','TRY'),USDT:total('deposit','USDT')});window.SafePaysCurrencyPair?.set($('totalOut'),{TRY:total('withdrawal','TRY'),USDT:total('withdrawal','USDT')});}
   if(teamTry){document.querySelectorAll('.admin-grid>.card:nth-child(-n+2)').forEach(card=>card.hidden=true);const intro=document.querySelector('.admin-head>div>.admin-muted:last-child');if(intro)intro.textContent='TRY yatırım hesaplarını ve IBAN kullanımını yönetin.';const select=$('newNetwork');if(select){select.querySelectorAll('option[value="TRC20"],option[value="ERC20"]').forEach(option=>option.remove());select.value='BANK';}}
   $('walletRows').innerHTML=wallets.map(w=>{
     const tx=transactions.filter(x=>x.walletId===w.id),currency=walletCurrency(w),ins=tx.filter(x=>x.type==='deposit'&&x.status==='approved').reduce((s,x)=>s+Number(x.amount||0),0),outs=tx.filter(x=>x.type==='withdrawal'&&x.status==='approved').reduce((s,x)=>s+Number(x.amount||0),0),net=ins-outs;
@@ -103,7 +103,7 @@ function ensureWalletEditor(){
       <label class="wallet-editor-field"><span>Ağ / banka</span><span class="wallet-editor-network" id="walletEditorNetwork"></span></label>
       <label class="wallet-editor-field wide"><span id="walletEditorAddressLabel">Adres / IBAN</span><span class="wallet-editor-address"><input name="address" type="text" required autocomplete="off" spellcheck="false"><span class="wallet-editor-bank" id="walletEditorBank"></span></span></label>
       <label class="wallet-editor-field wide" id="walletEditorHolderField"><span>Hesap sahibi</span><input name="accountHolder" maxlength="120"></label>
-      <div class="wallet-editor-field wide"><span>Yatırım limitleri</span><div class="wallet-editor-limits"><label class="wallet-editor-field"><span>Alt limit (<b data-editor-currency></b>)</span><input name="minDepositAmount" type="number" min="0" step="0.00000001" placeholder="Limitsiz"></label><label class="wallet-editor-field"><span>Üst limit (<b data-editor-currency></b>)</span><input name="maxDepositAmount" type="number" min="0.00000001" step="0.00000001" placeholder="Limitsiz"></label></div><small class="wallet-editor-help" id="walletEditorLimitHelp">Boş bırakırsanız o sınır uygulanmaz.</small></div>
+      <div class="wallet-editor-field wide"><span>Yatırım limitleri</span><div class="wallet-editor-limits"><label class="wallet-editor-field"><span>Alt limit (<b data-editor-currency></b>)</span><input name="minDepositAmount" type="text" data-money-input data-money-digits="8" min="0" placeholder="Limitsiz"></label><label class="wallet-editor-field"><span>Üst limit (<b data-editor-currency></b>)</span><input name="maxDepositAmount" type="text" data-money-input data-money-digits="8" min="0.00000001" placeholder="Limitsiz"></label></div><small class="wallet-editor-help" id="walletEditorLimitHelp">Boş bırakırsanız o sınır uygulanmaz.</small></div>
       <label class="wallet-editor-field wide" id="walletEditorTeamField"><span>İlgili ekip</span><select name="teamId"></select></label>
       <label class="wallet-editor-switch wide"><input name="active" type="checkbox"><span>Bu hesabı yatırım alımında aktif kullan</span></label>
     </div>
@@ -121,6 +121,7 @@ function updateEditorBankPreview(){const backdrop=$('walletEditorBackdrop'),inpu
 async function editWallet(id){
   const w=wallets.find(x=>x.id===id);if(!w)return;
   const backdrop=ensureWalletEditor(),form=$('walletEditorForm'),currency=walletCurrency(w);
+  form.elements.minDepositAmount.dataset.moneyDigits=currency==='TRY'?'2':'8';form.elements.maxDepositAmount.dataset.moneyDigits=currency==='TRY'?'2':'8';
   backdrop.dataset.walletId=id;backdrop.dataset.network=w.network;form.elements.label.value=w.label||'';form.elements.address.value=w.network==='BANK'?(bankDirectory?.formatIban(w.address)||w.address):w.address||'';form.elements.accountHolder.value=w.accountHolder||'';form.elements.active.checked=w.active!==false;
   $('walletEditorNetwork').textContent=w.network==='BANK'?(bankDirectory?.getBank(w.address)?.name||'Banka IBAN'):w.network;
   $('walletEditorAddressLabel').textContent=w.network==='BANK'?'Banka IBAN’ı':'Cüzdan adresi';$('walletEditorHolderField').hidden=w.network!=='BANK';form.elements.accountHolder.required=w.network==='BANK';

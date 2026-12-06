@@ -47,5 +47,7 @@
 
 /* Team overview: remove decorative shapes that cut through KPI values and keep totals inside the donut. */
 .team-dashboard-page .finance-kpi::after{display:none!important}
+.team-dashboard-page .finance-kpi.deposit strong{-webkit-user-select:none;user-select:none}
+.team-dashboard-page .finance-kpi.commission{--accent:#f5c451;--glow:#d99f22}
 .team-dashboard-page .finance-donut-center strong{width:100%;max-width:84px;box-sizing:border-box;padding:0 4px;line-height:1.12;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 @media(max-width:650px){.team-dashboard-page .finance-donut-center strong{max-width:68px;font-size:clamp(9px,2.8vw,11px)}}

@@ -42,7 +42,7 @@ function updateAmountQuote(){
   const label=document.getElementById('amountLabel'),input=document.getElementById('amount'),quote=document.getElementById('depositQuote'),minimum=currencyMinimum();
   if(label)label.textContent=`Yatırım Tutarı (${selectedCurrency})`;
   if(input){input.min=String(minimum);input.step=selectedCurrency==='TRY'?'.01':'.00000001';input.placeholder=`Minimum ${Number(minimum||10).toLocaleString('tr-TR',{maximumFractionDigits:2})} ${selectedCurrency}`;}
-  const amount=Number(input?.value||0);
+  const amount=(window.SafePaysMoney?.parse(input?.value)||0);
   if(!quote)return;
   if(!amount||!exchangeRate){quote.textContent='';return;}
   quote.textContent=selectedCurrency==='TRY'?`Tahmini kripto karşılığı: ${money(amount/exchangeRate,'USDT')}`:`Yaklaşık banka transferi: ${money(amount*exchangeRate,'TRY')}`;
@@ -61,7 +61,7 @@ async function loadRate(){
   updateAmountQuote();
 }
 function showPaymentAddress(){
-  const amount=Number(document.getElementById('amount').value),minimum=currencyMinimum();
+  const amount=window.SafePaysMoney?.parse(document.getElementById('amount').value),minimum=currencyMinimum();
   if(!Number.isFinite(amount)||amount<minimum){openNoWalletModal(`Minimum yatırım ${Number(minimum||10).toLocaleString('tr-TR',{maximumFractionDigits:2})} ${selectedCurrency}.`);return;}
   document.getElementById('confirmAmount').textContent=money(amount,selectedCurrency);
   document.getElementById('confirmNetwork').textContent=selectedNetwork;
@@ -80,7 +80,7 @@ async function loadInvestmentCompanies(){
   }catch(_){const field=document.getElementById('investmentCompanyField');if(field)field.hidden=true;}
 }
 async function confirmDepositStart(){
-  closeDepositConfirm();const amount=Number(document.getElementById('amount').value),minimum=currencyMinimum();
+  closeDepositConfirm();const amount=window.SafePaysMoney?.parse(document.getElementById('amount').value),minimum=currencyMinimum();
   if(!Number.isFinite(amount)||amount<minimum){openNoWalletModal(`Minimum yatırım ${Number(minimum||10).toLocaleString('tr-TR',{maximumFractionDigits:2})} ${selectedCurrency}.`);return;}
   const companyName=document.getElementById('investmentCompany')?.value.trim()||'';
   if(investmentCompanies.length&&!companyName){openNoWalletModal('İlgili birim / firma seçin.');return;}

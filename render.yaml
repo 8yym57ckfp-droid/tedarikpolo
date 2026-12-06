@@ -14,7 +14,7 @@ services:
       - key: PGSSL
         value: "true"
       - key: STAFF_SESSION_TTL_SECONDS
-        value: "2592000"
+        value: "43200"
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
@@ -28,7 +28,7 @@ services:
       - key: TEAM_ADMIN_TOTP_SECRET
         sync: false
       - key: SYNTHETIC_FINANCE_SEED_ENABLED
-        value: "true"
+        value: "false"
       - key: TRONGRID_API_KEY
         sync: false
       - key: ETHEREUM_RPC_URL

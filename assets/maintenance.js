@@ -7,7 +7,7 @@
   function active(item){if(!item||!item.enabled)return false;if(item.until&&new Date(item.until).getTime()<=Date.now())return false;return true}
   async function guard(){
     if(bypass())return;
-    try{const m=await get();const s=scope();const item=m?.[s];if(active(item)){sessionStorage.setItem('safepays_maintenance_return',location.href);location.replace('/maintenance.html?scope='+encodeURIComponent(s));}}catch(_){/* Server settings are authoritative; do not use stale browser data. */}
+    try{const m=await get();const s=scope();const item=m?.[s];if(active(item)){const returnTo=location.pathname+location.search+location.hash;try{sessionStorage.setItem('safepays_maintenance_return',location.href)}catch(_){}const q=new URLSearchParams({scope:s,return:returnTo});location.replace('/maintenance.html?'+q.toString());}}catch(_){/* Server settings are authoritative; do not use stale browser data. */}
   }
   window.SafePaysMaintenance={get,active,scope,guard};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',guard);else guard();
