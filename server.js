@@ -1151,6 +1151,41 @@ async function route(req,res){
   if(req.url==='/api/owner/me' && req.method==='GET'){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});return json(res,200,{owner:{id:owner.ownerId,email:owner.email,role:owner.role},securitySettings:await getOwnerSecuritySettings()},{'Set-Cookie':sessionCookie(OWNER_COOKIE,parseCookies(req)[OWNER_COOKIE],STAFF_TTL)});
   }
+  if(new URL(req.url,'http://localhost').pathname==='/api/owner/integrations'&&['GET','POST'].includes(req.method)){
+    if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
+    const readIntegrations=async()=>{
+      if(pool){const result=await pool.query('SELECT content FROM site_content WHERE id=$1',['partner-integrations']);return Array.isArray(result.rows[0]?.content)?result.rows[0].content:[];}
+      return Array.isArray(readDb().partnerIntegrations)?readDb().partnerIntegrations:[];
+    };
+    const saveIntegrations=async items=>{
+      if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['partner-integrations',JSON.stringify(items)]);
+      else{const db=readDb();db.partnerIntegrations=items;writeDb(db);}
+    };
+    const publicIntegration=item=>({id:item.id,name:item.name,website:item.website,webhookUrl:item.webhookUrl,teamAccountId:item.teamAccountId,teamName:item.teamName,keyPrefix:item.keyPrefix,status:item.status||'pending',createdAt:item.createdAt,updatedAt:item.updatedAt,lastRotatedAt:item.lastRotatedAt});
+    if(req.method==='GET')return json(res,200,{integrations:(await readIntegrations()).map(publicIntegration)});
+    const b=await body(req),code=String(b.ownerTotpCode||'').trim();
+    if(!(await verifyOwnerActionTotp(code)))return json(res,401,{error:'invalid_2fa_code',message:'Bu güvenlik işlemi için geçerli Owner 2FA kodu gerekli.'});
+    const items=await readIntegrations(),action=String(b.action||'create');
+    if(action==='create'){
+      const name=String(b.name||'').trim().slice(0,100),website=String(b.website||'').trim(),webhookUrl=String(b.webhookUrl||'').trim(),teamAccountId=String(b.teamAccountId||'').trim();
+      if(name.length<2)return json(res,400,{error:'integration_name_required',message:'Entegrasyon adı en az 2 karakter olmalı.'});
+      let parsedWebsite,parsedWebhook;
+      try{parsedWebsite=new URL(website);if(parsedWebsite.protocol!=='https:')throw new Error();}catch(_){return json(res,400,{error:'invalid_integration_website',message:'Web sitesi https:// adresiyle başlamalı.'});}
+      if(webhookUrl){try{parsedWebhook=new URL(webhookUrl);if(parsedWebhook.protocol!=='https:')throw new Error();}catch(_){return json(res,400,{error:'invalid_integration_webhook',message:'Webhook adresi https:// adresiyle başlamalı.'});}}
+      const accounts=await getTeamAccounts(),team=teamAccountId?accounts.find(item=>item.id===teamAccountId&&item.active!==false):null;
+      if(!team)return json(res,400,{error:'integration_team_required',message:'Etkin bir ekip hesabı seçin.'});
+      if(items.length>=50)return json(res,400,{error:'integration_limit_reached',message:'En fazla 50 API entegrasyonu tanımlanabilir.'});
+      const secret=`sp_pending_${crypto.randomBytes(32).toString('base64url')}`,now=new Date().toISOString(),integration={id:`INT-${crypto.randomBytes(8).toString('hex').toUpperCase()}`,name,website:parsedWebsite.origin,webhookUrl:parsedWebhook?.toString()||'',teamAccountId:team.id,teamName:team.displayName||team.id,keyPrefix:secret.slice(0,18),secretHash:crypto.createHash('sha256').update(secret).digest('hex'),status:'pending',createdAt:now,updatedAt:now,lastRotatedAt:now};
+      items.unshift(integration);await saveIntegrations(items);addAudit('partner_integration_created',owner.email,{integrationId:integration.id,teamAccountId:team.id,website:integration.website});
+      return json(res,201,{ok:true,integration:publicIntegration(integration),apiKey:secret,warning:'API anahtarı yalnızca bu kez gösterilir. Güvenli bir parola kasasına kaydedin.'});
+    }
+    const id=String(b.id||''),integration=items.find(item=>item.id===id);if(!integration)return json(res,404,{error:'integration_not_found'});
+    if(action==='revoke'){integration.status='revoked';integration.updatedAt=new Date().toISOString();await saveIntegrations(items);addAudit('partner_integration_revoked',owner.email,{integrationId:id});return json(res,200,{ok:true,integration:publicIntegration(integration)});}
+    if(action==='rotate'){
+      const secret=`sp_pending_${crypto.randomBytes(32).toString('base64url')}`,now=new Date().toISOString();integration.secretHash=crypto.createHash('sha256').update(secret).digest('hex');integration.keyPrefix=secret.slice(0,18);integration.lastRotatedAt=now;integration.updatedAt=now;integration.status='pending';await saveIntegrations(items);addAudit('partner_integration_key_rotated',owner.email,{integrationId:id});return json(res,200,{ok:true,integration:publicIntegration(integration),apiKey:secret,warning:'Yeni hazırlık anahtarı yalnızca bu kez gösterilir.'});
+    }
+    return json(res,400,{error:'invalid_integration_action'});
+  }
   if(req.url==='/api/owner/security-settings'&&['GET','POST'].includes(req.method)){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
     if(req.method==='GET')return json(res,200,{settings:await getOwnerSecuritySettings()});
