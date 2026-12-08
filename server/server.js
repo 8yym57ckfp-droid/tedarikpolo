@@ -617,6 +617,7 @@ function verifyPassword(password, stored){
 function safeUser(u){const {passwordHash,totpSecret,isTestAccount,isSynthetic,testRunId,...safe}=u; return safe;}
 function safeTeamMember(u){return {id:u.id,firstName:u.firstName||'',lastName:u.lastName||'',username:u.username||'',kycStatus:u.kycStatus||'not_started',kycSubmittedAt:u.kycSubmittedAt||null,createdAt:u.createdAt||null};}
 function safeTransaction(tx){const {isSynthetic,testRunId,...safe}=tx;return safe;}
+function maskBankIban(value){const raw=String(value||'').replace(/\s+/g,'').toUpperCase();if(!/^TR[0-9A-Z]{8,32}$/.test(raw))return 'IBAN maskelenemedi';return `${raw.slice(0,4)} ** ** ** ** ${raw.slice(-2)}`;}
 function safeLedgerEntry(entry){const {isSynthetic,testRunId,...safe}=entry;return safe;}
 function chainVerificationMessage(reason,network){
   const networkName=String(network||'').toUpperCase();
@@ -2067,7 +2068,8 @@ async function route(req,res){
       const presented=syntheticWallet?{...item,walletId:syntheticWallet.id,address:syntheticWallet.address}:item;
       const safe=value=>owner&&requestedTestRunId?value:safeTransaction(value);
       const member=memberById?.get(String(item.userId));
-      return {...safe(presented),...(member?{member:safeTeamMember(member)}:{}),teamAccountId:teamId||null,claimedByTeamId:item.claimedByTeamId||null,claimedAt:item.claimedAt||null,teamName:team?.displayName||team?.email||(item.type==='withdrawal'&&item.status==='pending'?'Havuzda':null),teamDisplayName:team?.displayName||team?.email||null,teamEmail:team?.email||null,payoutWalletLabel:item.payoutWalletId?(walletById.get(String(item.payoutWalletId))?.label||walletById.get(String(item.payoutWalletId))?.bankName||walletById.get(String(item.payoutWalletId))?.network||'—'):null,chainVerificationRequired,payoutTxHashRequired,isTestData:!!item.isSynthetic};
+      const maskedUnclaimedIban=teamAdmin&&!owner&&item.type==='withdrawal'&&item.network==='BANK'&&item.status==='pending'&&String(item.claimedByTeamId||'')!==String(teamAdmin.adminId);
+      return {...safe(presented),...(maskedUnclaimedIban?{address:maskBankIban(item.address)}:{}),...(member?{member:safeTeamMember(member)}:{}),teamAccountId:teamId||null,claimedByTeamId:item.claimedByTeamId||null,claimedAt:item.claimedAt||null,teamName:team?.displayName||team?.email||(item.type==='withdrawal'&&item.status==='pending'?'Havuzda':null),teamDisplayName:team?.displayName||team?.email||null,teamEmail:team?.email||null,payoutWalletLabel:item.payoutWalletId?(walletById.get(String(item.payoutWalletId))?.label||walletById.get(String(item.payoutWalletId))?.bankName||walletById.get(String(item.payoutWalletId))?.network||'—'):null,chainVerificationRequired,payoutTxHashRequired,isTestData:!!item.isSynthetic};
     })});
   }
   const payoutReceiptMatch=adminQuery.pathname.match(/^\/api\/admin\/transactions\/([^/]+)\/payout-receipt$/);
@@ -2079,6 +2081,20 @@ async function route(req,res){
     if(!receipt?.data||!/^image\/(png|jpeg|webp)$/.test(String(receipt.mime||'')))return json(res,404,{error:'payout_receipt_not_found'});
     const transactions=await getTransactions(),tx=transactions.find(item=>String(item.id)===id);if(!tx||teamAdmin&&!owner&&!(await teamOwnsTransaction(teamAdmin.adminId,tx,transactions)))return json(res,404,{error:'transaction_not_found'});
     const encoded=String(receipt.data).split(',')[1]||'',buffer=Buffer.from(encoded,'base64');res.writeHead(200,{'Content-Type':receipt.mime,'Content-Length':buffer.length,'Content-Disposition':`inline; filename="${String(receipt.name||'dekont').replace(/["\\\r\n]/g,'_')}"`,'Cache-Control':'private, no-store'});res.end(buffer);return;
+  }
+  const receiptAnalysisMatch=adminQuery.pathname.match(/^\/api\/admin\/transactions\/([^/]+)\/receipt-analysis$/);
+  if(receiptAnalysisMatch&&req.method==='GET'){
+    if(!owner)return json(res,403,{error:'owner_only'});
+    const id=decodeURIComponent(receiptAnalysisMatch[1]);let receipt,duplicateCount=0;
+    if(pool){const result=await pool.query("SELECT payout_receipt_data AS data,payout_receipt_mime AS mime,payout_receipt_name AS name FROM transactions WHERE id=$1 AND type='withdrawal' AND status='approved'",[id]);receipt=result.rows[0]||null;if(receipt?.data){const duplicates=await pool.query("SELECT COUNT(*)::int AS count FROM transactions WHERE id<>$1 AND type='withdrawal' AND status='approved' AND payout_receipt_data=$2",[id,receipt.data]);duplicateCount=Number(duplicates.rows[0]?.count||0);}}
+    else{const txs=(readDb().transactions||[]).filter(tx=>tx.type==='withdrawal'&&tx.status==='approved');const tx=txs.find(item=>String(item.id)===id);receipt=tx?{data:tx.payoutReceiptData,mime:tx.payoutReceiptMime,name:tx.payoutReceiptName}:null;if(receipt?.data)duplicateCount=txs.filter(item=>String(item.id)!==id&&item.payoutReceiptData===receipt.data).length;}
+    if(!receipt?.data)return json(res,404,{error:'payout_receipt_not_found',message:'Bu çekim için yüklenmiş dekont yok.'});
+    const encoded=String(receipt.data).match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/),buffer=encoded?Buffer.from(encoded[2],'base64'):Buffer.alloc(0),mime=String(receipt.mime||encoded?.[1]||'');let signatureValid=false,width=null,height=null;
+    if(buffer.length>=24&&mime==='image/png'){signatureValid=buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));if(signatureValid){width=buffer.readUInt32BE(16);height=buffer.readUInt32BE(20);}}
+    else if(buffer.length>=12&&mime==='image/jpeg')signatureValid=buffer[0]===255&&buffer[1]===216&&buffer[2]===255;
+    else if(buffer.length>=16&&mime==='image/webp')signatureValid=buffer.toString('ascii',0,4)==='RIFF'&&buffer.toString('ascii',8,12)==='WEBP';
+    const flags=[];let score=0;if(!signatureValid){flags.push('Dosya içeriği, bildirilen görsel türüyle eşleşmiyor.');score+=70;}if(buffer.length<2500){flags.push('Dekont dosyası olağandışı küçük.');score+=20;}if(width&&height&&(width<240||height<120)){flags.push('Görüntü çözünürlüğü dekont incelemesi için düşük.');score+=15;}if(duplicateCount>0){flags.push(`Aynı dekont dosyası ${duplicateCount} başka çekimde daha kullanılmış.`);score+=65;}
+    const level=score>=60?'high':score>=20?'review':'low';return json(res,200,{review:{transactionId:id,level,score:Math.min(100,score),flags,sha256:crypto.createHash('sha256').update(buffer).digest('hex'),byteLength:buffer.length,width,height,fileName:receipt.name||null,signatureValid},method:'Dosya bütünlüğü ve tekrar kullanım sinyalleri; OCR/harici yapay zekâ kullanılmaz. Sonuç tek başına sahtecilik kanıtı değildir.'});
   }
   if(req.url==='/api/admin/transactions/verify-chain' && req.method==='POST'){
     if(!admin)return json(res,401,{error:'unauthorized'});
@@ -2201,6 +2217,17 @@ async function route(req,res){
   if(req.url==='/api/admin/kyc/decision' && req.method==='POST'){
     if(!admin)return json(res,401,{error:'unauthorized'}); const b=await body(req); const id=String(b.userId||''); const decision=['approved','rejected'].includes(b.decision)?b.decision:null; if(!decision)return json(res,400,{error:'invalid_decision'});
     if(pool)await pool.query('UPDATE users SET kyc_status=$1 WHERE id=$2',[decision,id]); else{const db=readDb();const u=db.users.find(x=>x.id===id);if(!u)return json(res,404,{error:'user_not_found'});u.kycStatus=decision;writeDb(db);} addAudit('kyc_decision',admin.email,{userId:id,decision}); return json(res,200,{ok:true,status:decision});
+  }
+  if(req.url==='/api/admin/transactions/assign-team' && req.method==='POST'){
+    if(!owner)return json(res,403,{error:'owner_only'});
+    const b=await body(req),id=String(b.transactionId||''),requestedTeamId=String(b.teamAccountId||'').trim()||null;
+    if(!id)return json(res,400,{error:'transaction_id_required'});
+    const teams=await getTeamAccounts(),target=requestedTeamId?teams.find(item=>String(item.id)===requestedTeamId&&item.active!==false&&!item.deletedAt):null;
+    if(requestedTeamId&&!target)return json(res,400,{error:'invalid_team',message:'Seçilen etkin ekip bulunamadı.'});
+    let previousTeamId=null;const now=new Date().toISOString();
+    if(pool){const client=await pool.connect();try{await client.query('BEGIN');const locked=await client.query('SELECT type,status,claimed_by_team_id AS "claimedByTeamId",team_account_id AS "teamAccountId",currency,is_synthetic AS "isSynthetic" FROM transactions WHERE id=$1 FOR UPDATE',[id]);const row=locked.rows[0];if(!row){await client.query('ROLLBACK');return json(res,404,{error:'transaction_not_found'});}if(row.type!=='withdrawal'||row.status!=='pending'||row.isSynthetic){await client.query('ROLLBACK');return json(res,409,{error:'withdrawal_not_assignable',message:'Yalnızca bekleyen gerçek çekimlerin ekip ataması değiştirilebilir.'});}if(target&&(target.currency==='TRY'?'TRY':'USDT')!==(row.currency||'USDT')){await client.query('ROLLBACK');return json(res,400,{error:'team_currency_mismatch',message:'Çekim ve ekip para birimleri eşleşmiyor.'});}previousTeamId=row.claimedByTeamId||row.teamAccountId||null;await client.query('UPDATE transactions SET claimed_by_team_id=$1,claimed_at=$2,team_account_id=$1,locked_by=NULL,locked_at=NULL WHERE id=$3',[requestedTeamId,requestedTeamId?now:null,id]);await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}
+    else{const db=readDb(),row=(db.transactions||[]).find(item=>String(item.id)===id);if(!row)return json(res,404,{error:'transaction_not_found'});if(row.type!=='withdrawal'||row.status!=='pending'||row.isSynthetic)return json(res,409,{error:'withdrawal_not_assignable',message:'Yalnızca bekleyen gerçek çekimlerin ekip ataması değiştirilebilir.'});if(target&&(target.currency==='TRY'?'TRY':'USDT')!==(row.currency||'USDT'))return json(res,400,{error:'team_currency_mismatch',message:'Çekim ve ekip para birimleri eşleşmiyor.'});previousTeamId=row.claimedByTeamId||row.teamAccountId||null;row.claimedByTeamId=requestedTeamId;row.claimedAt=requestedTeamId?now:null;row.teamAccountId=requestedTeamId;row.lockedBy=null;row.lockedAt=null;writeDb(db);}
+    addAudit(requestedTeamId?'withdrawal_owner_reassigned':'withdrawal_owner_unassigned',owner.email,{transactionId:id,previousTeamAccountId:previousTeamId,teamAccountId:requestedTeamId});return json(res,200,{ok:true,transactionId:id,teamAccountId:requestedTeamId,claimedAt:requestedTeamId?now:null});
   }
   if(req.url==='/api/admin/transactions/claim' && req.method==='POST'){
     if(!admin)return json(res,401,{error:'unauthorized'});

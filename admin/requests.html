@@ -176,7 +176,7 @@ function parseRequestTimestamp(raw){
   const parsed=Date.parse(value);return Number.isFinite(parsed)?parsed:null;
 }
 function transactionCreatedTimestamp(x){
-  const raw=x?.createdAt??x?.created_at??x?.created??null;
+  const raw=(x?.type==='withdrawal'&&x?.claimedAt)?x.claimedAt:(x?.createdAt??x?.created_at??x?.created??null);
   if(raw===null||raw===undefined||raw==='')return null;
   const numeric=typeof raw==='number'?raw:(/^[0-9]+(?:[.][0-9]+)?$/.test(String(raw).trim())?Number(raw):NaN);
   const parsed=Number.isFinite(numeric)?(numeric<1e12?numeric*1000:numeric):Date.parse(String(raw));
