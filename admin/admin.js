@@ -371,11 +371,13 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
         const file=url.pathname.split('/').pop()||'';
         if(file==='requests.html')return `requests:${url.searchParams.get('type')==='withdrawal'?'withdrawal':'deposit'}`;
         if(file==='history.html')return `history:${url.searchParams.get('status')||'approved'}`;
+        if(file==='profile.html')return url.hash==='#security'?'profile:security':'profile:main';
         return file;
       };
       nav.querySelectorAll('a').forEach(el=>{const target=new URL(el.href,location.href),active=routeKey(target)===routeKey(currentUrl);el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
     });};
     renderStaffNav(a);
+    if(!window.__safeProfileNavHashBound){window.__safeProfileNavHashBound=true;window.addEventListener('hashchange',()=>renderStaffNav(current()));}
     const side=document.querySelector('.admin-side');
     if(side && !document.getElementById('adminMenuToggle')){
       const b=document.createElement('button');b.id='adminMenuToggle';b.className='admin-menu-toggle';b.setAttribute('aria-label','Menüyü aç/kapat');b.innerHTML='☰';document.body.appendChild(b);
