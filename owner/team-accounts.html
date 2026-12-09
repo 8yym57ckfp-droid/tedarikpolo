@@ -84,6 +84,10 @@
             <label><input id="teamAllowWalletLimitChanges" type="checkbox" checked> Ekip cüzdan alt ve üst yatırım limitlerini değiştirebilsin</label>
             <label id="teamCollateralAutoPauseSetting"><input id="teamCollateralAutoPause" type="checkbox"> Teminat eşiğine ulaşınca ekibi otomatik pasife al</label>
           </div>
+          <div class="team-permissions" aria-label="Ekip işlem listesi görünürlüğü">
+            <label><input id="teamShowDepositCompanyName" type="checkbox" checked> Ekip panelinde yatırımların ilgili firma / birim bilgisini göster</label>
+            <label><input id="teamShowWithdrawalCompanyName" type="checkbox" checked> Ekip panelinde çekimlerin ilgili firma / birim bilgisini göster</label>
+          </div>
           <div><div class="admin-muted">İşlem yetkileri</div><div class="team-permissions">
             <label><input id="permTransactions" type="checkbox" checked> Yatırım ve çekim talepleri</label>
             <label><input id="permReports" type="checkbox" checked> Raporlar ve mutabakat</label>
@@ -137,6 +141,6 @@
       <div class="team-action-dialog-actions"><button type="button" id="teamAccountTotpCancel">Vazgeç</button><button type="submit" class="primary" id="teamAccountTotpSubmit">Onayla ve kaydet</button></div>
     </form>
   </div>
-  <script src="team-accounts-data.js?v=20261210.1"></script>
+  <script src="team-accounts-data.js?v=20261210.3"></script>
 </body>
 </html>
