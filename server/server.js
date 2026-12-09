@@ -1444,7 +1444,7 @@ async function route(req,res){
   if(new URL(req.url,'http://localhost').pathname==='/api/admin/team/issues'&&req.method==='GET'){
     if(!teamAdmin)return json(res,owner?403:401,{error:owner?'team_admin_only':'unauthorized'});
     const reports=pool?(await pool.query('SELECT id,subject,description,status,reply,replied_by AS "repliedBy",created_at AS "createdAt",updated_at AS "updatedAt" FROM team_issue_reports WHERE team_account_id=$1 ORDER BY created_at DESC LIMIT 30',[teamAdmin.adminId])).rows:(readDb().teamIssueReports||[]).filter(item=>item.teamAccountId===teamAdmin.adminId).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,30);
-    return json(res,200,{reports});
+    return json(res,200,{reports:reports.map(item=>({...item,repliedBy:item.reply?'Yönetici':null}))});
   }
   if(new URL(req.url,'http://localhost').pathname==='/api/admin/team/issues'&&req.method==='POST'){
     if(!teamAdmin)return json(res,owner?403:401,{error:owner?'team_admin_only':'unauthorized'});
