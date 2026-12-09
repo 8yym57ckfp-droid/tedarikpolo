@@ -260,6 +260,18 @@ async function saveOwnerSecuritySettings(value){
   else{const db=readDb();db.ownerSecuritySettings=settings;writeDb(db);}
   return settings;
 }
+async function getTeamCompanyVisibility(){
+  let stored={};
+  if(pool){const result=await pool.query('SELECT content FROM site_content WHERE id=$1',['team-company-visibility']);stored=result.rows[0]?.content||{};}
+  else stored=readDb().teamCompanyVisibility||{};
+  return {enabled:stored.enabled!==false};
+}
+async function saveTeamCompanyVisibility(value){
+  const settings={enabled:value?.enabled===true,updatedAt:new Date().toISOString()};
+  if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['team-company-visibility',JSON.stringify(settings)]);
+  else{const db=readDb();db.teamCompanyVisibility=settings;writeDb(db);}
+  return settings;
+}
 async function verifyOwnerActionTotp(code){
   if(!(await getOwnerSecuritySettings()).requireActionTotp)return true;
   return /^\d{6}$/.test(String(code||''))&&!!ADMIN_TOTP_SECRET&&verifyTotp(ADMIN_TOTP_SECRET,String(code));
@@ -502,6 +514,7 @@ async function pgInit(){
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS collateral_pause_percent NUMERIC(5,2) NOT NULL DEFAULT 80');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS collateral_paused BOOLEAN NOT NULL DEFAULT FALSE');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS deposits_paused BOOLEAN NOT NULL DEFAULT FALSE');
+  await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS currency_changed_at TIMESTAMPTZ');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS require_chain_verification BOOLEAN NOT NULL DEFAULT TRUE');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS show_deposit_company_name BOOLEAN NOT NULL DEFAULT TRUE');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS show_withdrawal_company_name BOOLEAN NOT NULL DEFAULT TRUE');
@@ -1351,6 +1364,13 @@ async function route(req,res){
     const settings=await saveOwnerSecuritySettings(b);addAudit('owner_action_2fa_policy_updated',owner.email,{requireActionTotp:settings.requireActionTotp});
     return json(res,200,{ok:true,settings});
   }
+  if(req.url==='/api/owner/team-company-visibility'&&['GET','POST'].includes(req.method)){
+    if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
+    if(req.method==='GET')return json(res,200,{settings:await getTeamCompanyVisibility()});
+    const b=await body(req);if(typeof b.enabled!=='boolean')return json(res,400,{error:'invalid_team_company_visibility'});
+    const settings=await saveTeamCompanyVisibility(b);addAudit('team_company_visibility_updated',owner.email,{enabled:settings.enabled});
+    return json(res,200,{ok:true,settings});
+  }
   if(new URL(req.url,'http://localhost').pathname==='/api/owner/member-pages-access'&&['GET','POST'].includes(req.method)){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
     if(req.method==='GET')return json(res,200,{access:await getMemberPagesAccess()});
@@ -2067,6 +2087,7 @@ async function route(req,res){
       });
     }
     const memberById=teamAdmin&&!owner?new Map((await getUsers()).map(user=>[String(user.id),user])):null;
+    const companyVisibility=teamAdmin&&!owner?await getTeamCompanyVisibility():{enabled:true};
     return json(res,200,{transactions:transactions.map(item=>{
       const teamId=item.type==='withdrawal'&&item.status==='pending'?(item.claimedByTeamId||null):transactionTeamId(item,all,walletById);
       const team=teamId?teamById.get(String(teamId)):null;
@@ -2075,7 +2096,7 @@ async function route(req,res){
       const presented=syntheticWallet?{...item,walletId:syntheticWallet.id,address:syntheticWallet.address}:item;
       const safe=value=>owner&&requestedTestRunId?value:safeTransaction(value);
       const member=memberById?.get(String(item.userId));
-      const maskedUnclaimedIban=teamAdmin&&!owner&&item.type==='withdrawal'&&item.network==='BANK'&&item.status==='pending'&&String(item.claimedByTeamId||'')!==String(teamAdmin.adminId),visibilityTeam=team||(teamAdmin&&!owner?teamById.get(String(teamAdmin.adminId)):null),hideCompanyName=teamAdmin&&!owner&&((item.type==='deposit'&&visibilityTeam?.showDepositCompanyName===false)||(item.type==='withdrawal'&&visibilityTeam?.showWithdrawalCompanyName===false));
+      const maskedUnclaimedIban=teamAdmin&&!owner&&item.type==='withdrawal'&&item.network==='BANK'&&item.status==='pending'&&String(item.claimedByTeamId||'')!==String(teamAdmin.adminId),visibilityTeam=team||(teamAdmin&&!owner?teamById.get(String(teamAdmin.adminId)):null),hideCompanyName=teamAdmin&&!owner&&(!companyVisibility.enabled||(item.type==='deposit'&&visibilityTeam?.showDepositCompanyName===false)||(item.type==='withdrawal'&&visibilityTeam?.showWithdrawalCompanyName===false));
       return {...safe(presented),...(hideCompanyName?{companyName:null}:{}),...(maskedUnclaimedIban?{address:maskBankIban(item.address)}:{}),...(member?{member:safeTeamMember(member)}:{}),teamAccountId:teamId||null,claimedByTeamId:item.claimedByTeamId||null,claimedAt:item.claimedAt||null,teamName:team?.displayName||team?.email||(item.type==='withdrawal'&&item.status==='pending'?'Havuzda':null),teamDisplayName:team?.displayName||team?.email||null,teamEmail:team?.email||null,payoutWalletLabel:item.payoutWalletId?(walletById.get(String(item.payoutWalletId))?.label||walletById.get(String(item.payoutWalletId))?.bankName||walletById.get(String(item.payoutWalletId))?.network||'—'):null,chainVerificationRequired,payoutTxHashRequired,isTestData:!!item.isSynthetic};
     })});
   }
