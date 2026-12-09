@@ -33,5 +33,9 @@ services:
         sync: false
       - key: ETHEREUM_RPC_URL
         sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_RECEIPT_MODEL
+        value: gpt-5.4-mini
       - key: ALLOWED_ORIGINS
         sync: false
