@@ -1070,6 +1070,7 @@ function parseManagementDate(value){
   const date=new Date(raw);return Number.isNaN(date.getTime())?null:date.toISOString();
 }
 function managementNumber(value){if(value===null||value===undefined||String(value).trim()==='')return null;let raw=String(value).trim().replace(/[\s\u00a0]/g,'');const suffix=raw.match(/([kKmM])$/);if(suffix)raw=raw.slice(0,-1);if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'');else if(raw.includes(',')){const parts=raw.split(',');raw=parts.length>1&&parts.at(-1).length===3?parts.join(''):raw.replace(',','.');}else if(/^[+-]?\d{1,3}(?:\.\d{3})+$/.test(raw))raw=raw.replace(/\./g,'');const n=Number(raw)*(suffix?(suffix[1].toLowerCase()==='k'?1000:1000000):1);return Number.isFinite(n)?n:null;}
+function walletLimitNumber(value){if(value===null||value===undefined||String(value).trim()==='')return null;const parsed=managementNumber(value);return parsed===null?NaN:parsed;}
 function generatedMemberPassword(){return crypto.randomBytes(18).toString('base64url');}
 function managementTransaction(row,userId,actor,now,currency=row.currency||'USDT'){
   const rawType=String(row.transactionType||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -2169,7 +2170,10 @@ async function route(req,res){
       if(teamAdmin&&!owner&&assignedTeam?.allowTeamWalletLimitChanges===false&&[b.minDepositAmount,b.maxDepositAmount].some(value=>value!==undefined&&value!==null&&String(value).trim()!==''))return json(res,403,{error:'team_wallet_limits_disabled',message:'Owner bu ekip için yatırım alt/üst limit değiştirme yetkisini kapattı.'});
       if(network==='BANK'&&assignedTeam&&assignedTeam.currency!=='TRY')return json(res,400,{error:'wallet_currency_mismatch',message:'Banka IBAN’ı TRY para birimli ekip hesabına bağlanmalıdır.'});
       if(teamId&&!(await walletTeamAllowed(teamId)))return json(res,409,{error:'team_wallet_limit_reached',message:'Bu ekibin kayıtlı cüzdan sınırına ulaşıldı.'});
-      const minDepositAmount=b.minDepositAmount===''||b.minDepositAmount==null?null:Number(b.minDepositAmount),maxDepositAmount=b.maxDepositAmount===''||b.maxDepositAmount==null?null:Number(b.maxDepositAmount);
+      // Wallet limit fields use the Turkish locale money input (for example
+      // "80.000,00"). Parse them with the same locale-aware helper used by
+      // management forms instead of Number(), which turns that value into NaN.
+      const minDepositAmount=walletLimitNumber(b.minDepositAmount),maxDepositAmount=walletLimitNumber(b.maxDepositAmount);
       if((minDepositAmount!==null&&(!Number.isFinite(minDepositAmount)||minDepositAmount<0))||(maxDepositAmount!==null&&(!Number.isFinite(maxDepositAmount)||maxDepositAmount<=0))||(minDepositAmount!==null&&maxDepositAmount!==null&&minDepositAmount>maxDepositAmount))return json(res,400,{error:'invalid_deposit_limits',message:'Alt ve üst yatırım sınırlarını kontrol edin; alt sınır üst sınırı geçemez.'});
       const now=new Date().toISOString(),wallet={id:`WLT-${crypto.randomBytes(6).toString('hex').toUpperCase()}`,network,address,label,bankName:bank?.name||null,accountHolder:network==='BANK'?accountHolder:null,active:b.active!==false,teamId,createdBy:admin.email,createdAt:now,updatedAt:now,useCount:0,lastUsedAt:null,minDepositAmount,maxDepositAmount,minDepositOwnerSet:!!owner&&minDepositAmount!==null,maxDepositOwnerSet:!!owner&&maxDepositAmount!==null};
       await saveWalletAddress(wallet);addAudit('wallet_address_created',admin.email,{walletId:wallet.id,network,teamId});return json(res,201,{ok:true,wallet});
@@ -2199,8 +2203,7 @@ async function route(req,res){
       const parseLimit=(key,value)=>{
         const raw=b[key]===undefined?value:b[key];
         if(raw===''||raw===null||raw===undefined)return null;
-        const parsed=Number(raw);
-        return Number.isFinite(parsed)?parsed:NaN;
+        return walletLimitNumber(raw);
       };
       const minDepositAmount=parseLimit('minDepositAmount',current.minDepositAmount??null),maxDepositAmount=parseLimit('maxDepositAmount',current.maxDepositAmount??null);
       if((minDepositAmount!==null&&(!Number.isFinite(minDepositAmount)||minDepositAmount<0))||(maxDepositAmount!==null&&(!Number.isFinite(maxDepositAmount)||maxDepositAmount<=0))||(minDepositAmount!==null&&maxDepositAmount!==null&&minDepositAmount>maxDepositAmount))return json(res,400,{error:'invalid_deposit_limits',message:'Alt ve üst yatırım sınırlarını kontrol edin; alt sınır üst sınırı geçemez.'});

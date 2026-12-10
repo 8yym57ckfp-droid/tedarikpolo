@@ -331,6 +331,12 @@ html.admin-portal body.admin-body:not(.owner-page) .admin-nav a{color:#a8bbd0!im
 html.admin-portal body.admin-body:not(.owner-page) .admin-nav a .nav-icon{color:#76b9f4!important}
 html.admin-portal body.admin-body:not(.owner-page) .admin-nav a:hover{background:#0b2034!important;border-color:#173b5b!important;transform:translateX(2px)}
 html.admin-portal body.admin-body:not(.owner-page) .admin-nav a.active{background:linear-gradient(100deg,rgba(18,105,185,.28),rgba(13,48,77,.68))!important;border-color:#23659a!important;color:#f5f9ff!important;box-shadow:inset 3px 0 #4ab2ff,0 8px 20px rgba(0,0,0,.16)}
+/* Keep the dashboard sidebar identical to the other team pages. */
+html.admin-portal body.admin-body.team-dashboard-page .admin-nav a{display:flex!important;align-items:center!important;gap:9px!important;min-height:40px!important;padding:6px 9px!important;font-size:12px!important;font-weight:800!important;color:#a8bbd0!important}
+html.admin-portal body.admin-body.team-dashboard-page .admin-nav a .nav-icon{display:grid!important;place-items:center!important;width:28px!important;height:28px!important;flex:0 0 28px!important;border:1px solid #1b4262!important;border-radius:9px!important;background:linear-gradient(145deg,#102e49,#0a2035)!important;color:#76b9f4!important}
+html.admin-portal body.admin-body.team-dashboard-page .admin-nav a .nav-icon svg{width:16px!important;height:16px!important}
+html.admin-portal body.admin-body.team-dashboard-page .admin-nav a:hover .nav-icon,html.admin-portal body.admin-body.team-dashboard-page .admin-nav a.active .nav-icon{border-color:#318bc2!important;background:linear-gradient(145deg,#15517a,#103759)!important;color:#9be5ff!important}
+html.admin-portal body.admin-body.team-dashboard-page .admin-nav a.active{background:linear-gradient(100deg,rgba(18,105,185,.28),rgba(13,48,77,.68))!important;border-color:#23659a!important;color:#f5f9ff!important;box-shadow:inset 3px 0 #4ab2ff,0 8px 20px rgba(0,0,0,.16)!important}
 html.admin-portal body.admin-body:not(.owner-page) .admin-main{min-width:0;background:transparent!important;color:#e8f0fa!important}
 html.admin-portal body.admin-body:not(.owner-page) .admin-head{color:#f4f8ff}
 html.admin-portal body.admin-body:not(.owner-page) .admin-head h1{font-size:clamp(23px,2vw,30px)!important;letter-spacing:-.045em!important;line-height:1.12}

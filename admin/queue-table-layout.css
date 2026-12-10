@@ -3,6 +3,8 @@ html body .queue-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;over
 html body .queue-wrap>.queue-table:not(.claimed-withdrawals-table):not(.paid-withdrawals-table){width:100%;min-width:1240px;table-layout:fixed;border-collapse:collapse}
 html body .queue-wrap>.queue-table:not(.claimed-withdrawals-table):not(.paid-withdrawals-table) th,
 html body .queue-wrap>.queue-table:not(.claimed-withdrawals-table):not(.paid-withdrawals-table) td{box-sizing:border-box;min-width:0!important}
+/* Center each heading and its matching cell on the same column axis. */
+html body .queue-wrap>.queue-table th,html body .queue-wrap>.queue-table td{text-align:center!important;vertical-align:middle!important}
 html body .queue-wrap>.queue-table:not(.claimed-withdrawals-table):not(.paid-withdrawals-table) th:nth-child(1),html body .queue-wrap>.queue-table:not(.claimed-withdrawals-table):not(.paid-withdrawals-table) td:nth-child(1){width:7%}
 html body .queue-wrap>.queue-table:not(.claimed-withdrawals-table):not(.paid-withdrawals-table) th:nth-child(2),html body .queue-wrap>.queue-table:not(.claimed-withdrawals-table):not(.paid-withdrawals-table) td:nth-child(2){width:11%}
 html body .queue-wrap>.queue-table:not(.claimed-withdrawals-table):not(.paid-withdrawals-table) th:nth-child(3),html body .queue-wrap>.queue-table:not(.claimed-withdrawals-table):not(.paid-withdrawals-table) td:nth-child(3){width:9%}
