@@ -1178,7 +1178,7 @@ async function route(req,res){
     const hashSandboxKey=value=>crypto.createHash('sha256').update(String(value||'')).digest('hex');
     if(requestPath==='/api/owner/sandbox/partners'&&req.method==='POST'){
       const owner=await ownerAuth(req);if(!owner)return json(res,401,{error:'unauthorized'});
-      const b=await body(req),name=String(b.name||'').trim().slice(0,80);if(name.length<2)return json(res,400,{error:'partner_name_required'});
+      const b=await body(req);if(!(await verifyOwnerActionTotp(String(b.ownerTotpCode||''))))return json(res,401,{error:'invalid_2fa_code',message:'Sandbox anahtarı oluşturmak için Owner doğrulaması gerekli.'});const name=String(b.name||'').trim().slice(0,80);if(name.length<2)return json(res,400,{error:'partner_name_required'});
       const state=await sandboxState(),id='SBX-'+crypto.randomBytes(8).toString('hex').toUpperCase(),apiKey='ecpay_test_'+crypto.randomBytes(32).toString('hex');
       state.keys.push({id,name,keyHash:hashSandboxKey(apiKey),createdAt:new Date().toISOString(),active:true});
       await saveSandboxState(state);addAudit('sandbox_partner_key_created',name,{integrationId:id});
@@ -1190,7 +1190,7 @@ async function route(req,res){
     }
     const revoke=requestPath.match(/^\/api\/owner\/sandbox\/partners\/([^/]+)\/revoke$/);
     if(revoke&&req.method==='POST'){
-      const owner=await ownerAuth(req);if(!owner)return json(res,401,{error:'unauthorized'});
+      const owner=await ownerAuth(req);if(!owner)return json(res,401,{error:'unauthorized'});const b=await body(req);if(!(await verifyOwnerActionTotp(String(b.ownerTotpCode||''))))return json(res,401,{error:'invalid_2fa_code',message:'Sandbox anahtarını iptal etmek için Owner doğrulaması gerekli.'});
       const state=await sandboxState(),key=state.keys.find(x=>x.id===revoke[1]);if(!key)return json(res,404,{error:'partner_not_found'});key.active=false;await saveSandboxState(state);return json(res,200,{ok:true});
     }
     if(requestPath.startsWith('/api/partner/sandbox/v1/')){
