@@ -539,5 +539,26 @@ body.admin-body.owner-page .ticket-list,
 body.admin-body.owner-page .ticket-thread,
 body.admin-body.owner-page .team-cash-movement,
 body.admin-body.owner-page .support-card{background:#000!important}
+body.admin-body.owner-page .admin-head,body.admin-body.owner-page .report-table tbody tr,
+body.admin-body.owner-page .report-table td{background:#000!important}
 
 .finance-copy-transaction{border:1px solid #2b5276;border-radius:8px;background:#102b48;color:#70b6ff;padding:6px 8px;font-size:10px;font-weight:850;cursor:pointer;white-space:nowrap}.finance-copy-transaction:hover{background:#153b60;border-color:#3b78ae}
+
+/* Owner cards use true black surfaces; finance values keep clear category colors. */
+body.admin-body.owner-page .admin-card,body.admin-body.owner-page .card,body.admin-body.owner-page .qstat,
+body.admin-body.owner-page .distribution-card,body.admin-body.owner-page .admin-grid .card,
+body.admin-body.owner-page .report-card,body.admin-body.owner-page .stat-card,
+body.admin-body.owner-page .team-limit-card{background:#000!important}
+body.admin-body.owner-page #dep{color:#4ea1ff!important}
+body.admin-body.owner-page #wd{color:#ff6874!important}
+body.admin-body.owner-page #commission{color:#f5c451!important}
+body.admin-body.owner-page #cash{color:#49d6a0!important}
+body.admin-body.owner-page #cnt{color:#b98cff!important}
+body.admin-body.owner-page #pend{color:#f5c451!important}
+body.admin-body.owner-page #reportRows td:nth-child(2){color:#4ea1ff!important;font-weight:800}
+body.admin-body.owner-page #reportRows td:nth-child(3){color:#ff6874!important;font-weight:800}
+body.admin-body.owner-page #reportRows td:nth-child(4){color:#f5c451!important;font-weight:800}
+body.admin-body.owner-page #reportRows td:nth-child(5){color:#49d6a0!important;font-weight:800}
+body.admin-body.owner-page #reportRows td:nth-child(6){color:#49d6a0!important}
+body.admin-body.owner-page #reportRows td:nth-child(7){color:#f5c451!important}
+body.admin-body.owner-page #reportRows td:nth-child(8){color:#ff6874!important}

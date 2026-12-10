@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>EC PAY — Ekip Tema Renkleri</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/ecpay-mark-admin.svg?v=20261210.3">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261130.6">
+  <link rel="stylesheet" href="admin.css?v=20261206.2">
+  <link rel="stylesheet" href="../assets/dark-theme.css?v=20261005.3">
+  <script src="admin-api.js?v=20261130.1"></script>
+  <script src="admin-store.js?v=20261005.5"></script>
+  <script src="admin.js?v=20261210.5"></script>
+  <style>
+    .theme-editor{max-width:1100px}.theme-intro{margin:8px 0 20px;color:#9fb2c8}.theme-layout{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(380px,1.1fr);gap:18px}.theme-panel,.theme-preview{padding:20px;border:1px solid #244261;border-radius:16px;background:#0d1c2d}.theme-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.theme-color{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:center;padding:10px;border:1px solid #244261;border-radius:11px;background:#10243c}.theme-color label{display:block;font-size:12px;font-weight:800;margin-bottom:6px}.theme-color input[type=color]{width:40px;height:40px;border:0;padding:0;border-radius:9px;background:transparent;cursor:pointer}.theme-color input[type=text]{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #244261;border-radius:7px;background:#071321;color:#e9f2ff;font:700 12px ui-monospace,monospace}.theme-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.theme-actions button{padding:10px 14px;border:1px solid #244261;border-radius:9px;background:#10243c;color:#e9f2ff;font-weight:800;cursor:pointer}.theme-actions .save{background:linear-gradient(110deg,#3b9cff,#7257ff);border:0}.theme-note{min-height:20px;margin:12px 0 0;color:#49d6a0;font-size:12px}.preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--team-border,#244261);border-radius:12px;background:var(--team-surface-alt,#10243c);color:var(--team-text,#e9f2ff);font-weight:900}.preview-body{display:grid;grid-template-columns:110px 1fr;gap:12px;margin-top:12px}.preview-menu{padding:13px 10px;border:1px solid var(--team-border,#244261);border-radius:12px;background:var(--team-bg,#071321);color:var(--team-muted,#a9bdd1);font-size:11px;line-height:2.6}.preview-menu .selected{padding:3px 7px;border-radius:7px;background:var(--team-surface-alt,#10243c);color:var(--team-accent,#3b9cff)}.preview-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.preview-card{padding:14px;border:1px solid var(--team-border,#244261);border-radius:12px;background:var(--team-surface,#0d1c2d);color:var(--team-muted,#a9bdd1);font-size:12px}.preview-card strong{display:block;margin-top:8px;color:var(--team-accent,#3b9cff);font-size:20px}.preview-card.green strong{color:var(--team-positive,#49d6a0)}.preview-card.yellow strong{color:var(--team-warning,#f5c451)}.preview-card.red strong{color:var(--team-negative,#ff6874)}.preview-chart{grid-column:1/-1;height:90px;display:flex;align-items:end;gap:9px}.preview-chart i{display:block;flex:1;border-radius:5px 5px 0 0;background:var(--team-accent,#3b9cff);height:55%}.preview-chart i:nth-child(2){height:80%;background:var(--team-positive,#49d6a0)}.preview-chart i:nth-child(3){height:42%;background:var(--team-accent-2,#7257ff)}.preview-chart i:nth-child(4){height:68%;background:var(--team-warning,#f5c451)}
+    @media(max-width:850px){.theme-layout{grid-template-columns:1fr}.theme-colors{grid-template-columns:1fr}.preview-body{grid-template-columns:1fr}.preview-menu{display:none}}
+  </style>
+</head>
+<body class="admin-body dark-theme">
+  <div class="admin-layout"><aside class="admin-side"><a class="logo" href="team-dashboard.html"><img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.3" alt=""><span class="admin-brand-wordmark">EC <span>PAY</span></span></a><nav class="admin-nav"></nav></aside>
+    <main class="admin-main theme-editor">
+      <div class="admin-head"><div><div class="admin-muted">GÖRÜNÜM</div><h1>Ekip Tema Renkleri</h1></div></div>
+      <p class="theme-intro">Renk seçiciyi kullan veya HEX kodunu yaz. Önizleme anında değişir; kaydettiğinde tercih bu tarayıcıda ekip panelinin tüm sayfalarında uygulanır.</p>
+      <div class="theme-layout">
+        <section class="theme-panel"><h2>Renk paleti</h2><div class="theme-colors" id="themeColors"></div>
+          <div class="theme-actions"><button class="save" id="saveTheme">Değişiklikleri kaydet</button><button id="resetTheme">Varsayılan renklere dön</button></div><p class="theme-note" id="themeMessage" aria-live="polite"></p>
+        </section>
+        <section class="theme-preview"><h2>Canlı önizleme</h2><div class="preview-head"><span>EC PAY · Yönetim Merkezi</span><span>● Aktif</span></div><div class="preview-body"><div class="preview-menu">GENEL<br><span class="selected">◉ Genel Bakış</span><br>Bekleyen İşlemler<br>Mutabakat</div><div class="preview-content"><div class="preview-card">Bekleyen işlem<strong>08</strong></div><div class="preview-card green">Onaylanan<strong>24</strong></div><div class="preview-card yellow">Komisyon<strong>4.705,06</strong></div><div class="preview-card red">Çekim<strong>25.000,00</strong></div><div class="preview-card preview-chart"><i></i><i></i><i></i><i></i></div></div></div></section>
+      </div>
+    </main>
+  </div>
+  <script src="team-theme.js?v=20261210.1"></script>
+</body>
+</html>
