@@ -1171,7 +1171,7 @@ async function route(req,res){
   await refreshTransactionExpiry();
   const requestPath=new URL(req.url,'http://localhost').pathname;
   const isStaffApi=requestPath==='/api/owner'||requestPath.startsWith('/api/owner/')||requestPath==='/api/admin'||requestPath.startsWith('/api/admin/');
-  if(requestPath.startsWith('/api/')&&!isStaffApi&&!['/api/system/maintenance','/api/telegram/webhook'].includes(requestPath)&&!requestPath.startsWith('/api/partner/v1/')&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
+  if(requestPath.startsWith('/api/')&&!isStaffApi&&!['/api/system/maintenance','/api/telegram/webhook'].includes(requestPath)&&!requestPath.startsWith('/api/partner/v1/')&&!requestPath.startsWith('/api/partner/sandbox/v1/')&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
   if(requestPath.startsWith('/api/partner/sandbox/v1/') || requestPath.startsWith('/api/owner/sandbox/partners')){
     const sandboxState=async()=>{if(pool){const r=await pool.query('SELECT content FROM site_content WHERE id=$1',['partner-sandbox-state']);return r.rows[0]?.content||{keys:[],transactions:[]};}return readDb().partnerSandboxState||{keys:[],transactions:[]};};
     const saveSandboxState=async state=>{if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['partner-sandbox-state',JSON.stringify(state)]);else{const db=readDb();db.partnerSandboxState=state;writeDb(db);}};
