@@ -1602,7 +1602,7 @@ async function route(req,res){
       return json(res,200,{ok:true,account:publicTeamAccount(account)});
     }
     if(action==='begin_2fa'){
-      account.totpSecret=base32Encode(crypto.randomBytes(20));account.twoFactorEnabled=false;account.updatedAt=now;await saveTeamAccount(account);await clearTeamSessions(id);
+      const wasEnabled=!!account.twoFactorEnabled;account.totpSecret=base32Encode(crypto.randomBytes(20));account.twoFactorEnabled=false;account.updatedAt=now;await saveTeamAccount(account);await clearTeamSessions(id);addAudit('team_account_2fa_reset_started',admin.email,{teamAccountId:id,teamEmail:account.email,previouslyEnabled:wasEnabled,sessionsCleared:true});
       const label=encodeURIComponent(`SafePays:${account.email}`),issuer=encodeURIComponent('SafePays');
       return json(res,200,{ok:true,account:publicTeamAccount(account),secret:account.totpSecret,otpauthUrl:`otpauth://totp/${label}?secret=${account.totpSecret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`});
     }
