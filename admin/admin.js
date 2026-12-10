@@ -182,6 +182,7 @@ function setupSharedProfile(){
   const a=window.SafeAdmin?.current?.();
   if(!a) return;
   const isOwner=a.role==='Super Admin';
+  const isSupport=a.role==='Support Staff';
   let head=document.querySelector('.admin-head') || document.querySelector('.team-head');
   if(!head){head=document.createElement('div');head.className='admin-head admin-shared-head';document.querySelector('.admin-main')?.prepend(head);}
   if(!head) return;
@@ -215,7 +216,7 @@ function setupSharedProfile(){
     if(dateCard) host.insertBefore(box,dateCard); else host.appendChild(box);
   }
 
-  if(!isOwner&&!document.getElementById('teamCashShared')){
+  if(!isOwner&&!isSupport&&!document.getElementById('teamCashShared')){
     const cash=document.createElement('section');cash.id='teamCashShared';cash.className='team-cash-shared';cash.setAttribute('aria-label','Ekip kasası canlı durumu');
     cash.innerHTML='<span class="team-cash-shared-status" id="teamCashSharedStatus"><i></i> Yatırım durumu alınıyor</span><span><small id="teamCashSharedAvailableLabel">Alınabilecek yatırım miktarı</small><b id="teamCashSharedAvailable">—</b><em id="teamCashSharedAvailableNote">Kullanılabilir kapasite</em></span>';
     const tools=document.getElementById('adminToolsShared');if(tools)head.insertBefore(cash,tools);else head.appendChild(cash);
@@ -295,9 +296,9 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       const r=await fetch(ownerPortal?'../api/owner/me':'../api/admin/me',{credentials:'include',cache:'no-store'});
       if(!r.ok) return false;
       const d=await r.json();
-      const identity=ownerPortal?d.owner:d.admin;
-      if(ownerPortal?identity?.role!=='owner':identity?.role!=='team_admin')return false;
-      if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':'Team Admin',name:ownerPortal?'Super Admin':identity.displayName||'Admin Ekibi',permissions:identity.permissions});
+      const identity=ownerPortal?d.owner:d.admin,support=!ownerPortal&&identity?.role==='support_staff';
+      if(ownerPortal?identity?.role!=='owner':(!support&&identity?.role!=='team_admin'))return false;
+      if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':support?'Support Staff':'Team Admin',name:ownerPortal?'Super Admin':support?'Destek Ekibi':identity.displayName||'Admin Ekibi',permissions:identity.permissions});
       return true;
     }catch(e){ return false; }
   }
@@ -340,6 +341,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
     const staffItems=[
       ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Profilim'],['profile.html#security','settings','Ayarlar']
     ];
+    const supportItems=[['support.html','news','Destek Talepleri'],['support-history.html','check','İşlem Geçmişi']];
     const ownerItems=[
       ['member-operations.html','user','Kullanıcılar'],
       ['dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['withdrawal-pool.html','clock','Çekim Talepleri'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['support.html','news','Destek Talepleri'],['content.html','news','Site İçeriği'],['audit.html','shield','Audit Logları'],['settings.html','settings','Ayarlar'],['profile.html','user','Profilim']
@@ -348,7 +350,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       ['GENEL',staffItems.slice(0,1)],['İŞLEMLER',staffItems.slice(1,5)],['FİNANS',staffItems.slice(5,8)],['HESAP',staffItems.slice(8)]
     ];
     let isOwner=ownerPortal&&a?.role==='Super Admin';
-    const getItems=profile=>isOwner?ownerItems:staffItems.filter(([href])=>{
+    const getItems=profile=>isOwner?ownerItems:profile?.role==='Support Staff'?supportItems:staffItems.filter(([href])=>{
       const file=href.split('?')[0],permissions=profile?.permissions||{};
       if(['requests.html','withdrawal-pool.html','history.html'].includes(file))return permissions.transactions!==false;
       if(['reconciliation.html','reports.html'].includes(file))return permissions.reports!==false;
@@ -359,7 +361,8 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       const items=getItems(profile);
       const children=[];
       const testRunId=new URLSearchParams(location.search).get('testRunId');
-      staffGroups.forEach(([title,groupItems])=>{
+      const groups=profile?.role==='Support Staff'?[['DESTEK',supportItems]]:staffGroups;
+      groups.forEach(([title,groupItems])=>{
         const visible=groupItems.filter(item=>items.includes(item));if(!visible.length)return;
         const heading=document.createElement('div');heading.className='admin-nav-group-title';heading.textContent=title;children.push(heading);
         visible.forEach(([href,ico,label])=>{const el=document.createElement('a'),target=new URL(href,location.href),file=target.pathname.split('/').pop();if(testRunId&&['team-dashboard.html','requests.html','history.html','reconciliation.html','reports.html','wallet-addresses.html'].includes(file))target.searchParams.set('testRunId',testRunId);el.href=target.href;el.innerHTML=icon(ico)+'<span>'+label+'</span>';children.push(el);});

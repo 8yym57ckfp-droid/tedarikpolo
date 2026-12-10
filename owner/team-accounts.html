@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Safepays Owner — Ekip Hesapları</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261130.6">
-  <link rel="stylesheet" href="../admin/admin.css?v=20261206.2">
+  <link rel="stylesheet" href="../admin/admin.css?v=20261210.9">
   <link rel="stylesheet" href="../assets/dark-theme.css">
   <link rel="stylesheet" href="../assets/owner.css?v=20261210.6">
   <script src="../assets/app.js?v=20261130.4"></script>
@@ -39,6 +39,7 @@
     .team-permissions{display:flex;flex-wrap:wrap;gap:9px}
     .team-permissions label{display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #49385e;border-radius:10px;background:rgba(255,255,255,.025)}
     .team-account-form-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    #teamCreatePanel[hidden]{display:none!important}.team-create-toggle{margin:2px 0 14px;padding:10px 15px;border:1px solid #8d39dd;border-radius:10px;background:linear-gradient(120deg,#7028d8,#a03ff4);color:#fff;font-weight:850;cursor:pointer}
     .team-account-form-actions button,.team-row-action{padding:9px 12px;border:1px solid #58436f;border-radius:9px;background:#241630;color:#f4eaff;font-weight:800;cursor:pointer}
     .team-account-form-actions .primary{background:linear-gradient(135deg,#726085,#44364f);border-color:#89779a}
     .team-account-form-actions .primary.is-ready{background:linear-gradient(135deg,#20a768,#087847);border-color:#38d98a;color:#fff;box-shadow:0 0 0 1px rgba(56,217,138,.18),0 6px 20px rgba(8,120,71,.22)}
@@ -79,34 +80,37 @@
       <section class="team-account-card">
         <h2>Admin ekip girişi</h2>
         <p class="team-account-intro">Teminatlı ekiplerde sabit teminat sınırını belirle. “Teminatsız kullanıcı” seçilirse yatırım kapasitesi yalnızca ekibin gerçekten ödediği onaylı çekimlerden oluşur; açık ve bekleyen yatırımlar bu tutardan düşülür. Örneğin 10.000 USDT ödenmiş çekim, toplam yatırımı en fazla 10.000 USDT ile sınırlar. Yatırım alımı durdurulsa bile ekip çekim ödemelerini sürdürebilir.</p>
+        <button class="team-create-toggle primary" id="openTeamCreateForm" type="button" aria-expanded="false" aria-controls="teamCreatePanel">Ekip hesabı ekle</button>
+        <div id="teamCreatePanel" hidden>
         <form class="team-account-form" id="teamAccountForm">
           <input id="teamAccountId" type="hidden">
           <div class="team-account-fields">
+            <label for="teamAccessRole">Hesap türü<select id="teamAccessRole"><option value="team_admin">Normal ekip</option><option value="support_staff">Destek Ekibi · talepler ve salt okunur geçmiş</option></select><small id="teamAccessRoleHelp">Destek ekibi bekleyen işlemleri yönetemez; yalnızca destek taleplerini ve sonuçlanmış işlem geçmişini görür.</small></label>
             <label for="teamDisplayName">Ekip adı<input id="teamDisplayName" type="text" maxlength="80" required placeholder="Örn. Haziran Ekibi"></label>
             <label for="teamEmail">Giriş e-postası<input id="teamEmail" type="email" required autocomplete="off"></label>
               <label for="teamPassword">Yeni parola<input id="teamPassword" type="password" autocomplete="new-password" placeholder="Yeni hesapta en az 12 karakter; düzenlemede isteğe bağlı"></label>
             <div class="team-2fa-field" id="teamTwoFactorSetting"><label class="team-2fa-toggle"><input id="teamRequireTwoFactor" type="checkbox"> Bu ekip hesabında 2FA zorunlu olsun</label><div class="team-2fa-key-entry" id="teamTotpSecretControls" hidden><label for="teamTotpSecret">2FA anahtarı (isteğe bağlı)</label><input id="teamTotpSecret" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Boş bırakırsan anahtar otomatik oluşturulur"><button class="team-row-action team-generate-secret" id="generateTeamTotpSecret" type="button">2FA anahtarı oluştur</button></div><small id="teamTwoFactorHelp">Kapalı bırakılırsa ekip e-posta ve parolayla giriş yapar. Açarsan ekip için 2FA anahtarı oluşturulur ve girişten önce doğrulama tamamlanır. Mevcut ekiplerde 2FA'yı listedeki düğmeden yönet.</small></div>
-            <label for="teamCurrency">Hesap para birimi<select id="teamCurrency"><option value="USDT">USDT</option><option value="TRY">Türk lirası (TRY)</option></select><small>Bu ekipten açılan üye hesabı, yatırımlar, çekimler ve işlem geçmişi bu birimde tutulur.</small></label>
-            <label for="teamWalletLimit">Cüzdan sınırı<input id="teamWalletLimit" type="number" min="0" max="5000" step="1" value="0"><small>0 = sınırsız</small></label>
-            <label class="team-paid-check-capacity"><input id="teamPaidChecksCapacity" type="checkbox" checked> Teminatsız kullanıcı · yatırım limiti yalnızca ödediği çekler kadar olsun</label><div class="team-collateral-settings" id="teamCollateralSettings" hidden><label for="teamCollateralTotal">Toplam teminat (USDT)<input id="teamCollateralTotal" type="text" data-money-input data-money-digits="2" min="0" step="0.01" value="0"></label>
+            <label data-team-access-only for="teamCurrency">Hesap para birimi<select id="teamCurrency"><option value="USDT">USDT</option><option value="TRY">Türk lirası (TRY)</option></select><small>Bu ekipten açılan üye hesabı, yatırımlar, çekimler ve işlem geçmişi bu birimde tutulur.</small></label>
+            <label data-team-access-only for="teamWalletLimit">Cüzdan sınırı<input id="teamWalletLimit" type="number" min="0" max="5000" step="1" value="0"><small>0 = sınırsız</small></label>
+            <label data-team-access-only class="team-paid-check-capacity"><input id="teamPaidChecksCapacity" type="checkbox" checked> Teminatsız kullanıcı · yatırım limiti yalnızca ödediği çekler kadar olsun</label><div data-team-access-only class="team-collateral-settings" id="teamCollateralSettings" hidden><label for="teamCollateralTotal">Toplam teminat (USDT)<input id="teamCollateralTotal" type="text" data-money-input data-money-digits="2" min="0" step="0.01" value="0"></label>
             <label for="teamCollateralBalance">Kullanılmış teminat (USDT)<input id="teamCollateralBalance" type="text" data-money-input data-money-digits="2" min="0" step="0.01" value="0" readonly><small>Sunucu işlemlerden otomatik hesaplar.</small></label>
             <label for="teamCollateralPausePercent">Otomatik pasife düşme eşiği (%)<input id="teamCollateralPausePercent" type="number" min="0" max="100" step="1" value="80"></label></div>
-            <label for="teamCommissionPercent">Yatırım komisyonu (%)<input id="teamCommissionPercent" type="number" min="0" max="100" step="0.01" value="3"><small>Onaylanan yatırımlardan hesaplanır.</small></label>
+            <label data-team-access-only for="teamCommissionPercent">Yatırım komisyonu (%)<input id="teamCommissionPercent" type="number" min="0" max="100" step="0.01" value="3"><small>Onaylanan yatırımlardan hesaplanır.</small></label>
           </div>
-          <div class="team-permissions">
+          <div class="team-permissions" data-team-access-only>
             <label><input id="teamAllowSelfDisable" type="checkbox"> Ekibin kendi hesabını pasife alma düğmesine izin ver</label>
             <label><input id="teamAllowWalletLimitChanges" type="checkbox" checked> Ekip cüzdan alt ve üst yatırım limitlerini değiştirebilsin</label>
             <label id="teamCollateralAutoPauseSetting"><input id="teamCollateralAutoPause" type="checkbox"> Teminat eşiğine ulaşınca ekibi otomatik pasife al</label>
           </div>
           <div class="team-permissions" aria-label="Ekip işlem listesi görünürlüğü">
           </div>
-          <div><div class="admin-muted">İşlem yetkileri</div><div class="team-permissions">
+          <div data-team-access-only><div class="admin-muted">İşlem yetkileri</div><div class="team-permissions">
             <label><input id="permTransactions" type="checkbox" checked> Yatırım ve çekim talepleri</label>
             <label><input id="permReports" type="checkbox" checked> Raporlar ve mutabakat</label>
             <label><input id="permWallets" type="checkbox" checked> Cüzdan hesapları</label>
             <label><input id="permSupport" type="checkbox" checked> Destek talepleri</label>
           </div></div>
-          <div class="team-account-form-actions"><button class="primary" id="saveTeamAccount" type="submit">Ekip hesabı ekle</button><button id="cancelTeamEdit" type="button" hidden>İptal</button><span id="teamAccountMessage" class="team-account-form-message" role="status" aria-live="polite"></span></div>
+          <div class="team-account-form-actions"><button class="primary" id="saveTeamAccount" type="submit">Ekip hesabı ekle</button><button id="cancelTeamEdit" type="button" hidden>İptal</button><button id="closeTeamCreateForm" type="button">Kapat</button><span id="teamAccountMessage" class="team-account-form-message" role="status" aria-live="polite"></span></div>
         </form>
         <section class="team-2fa-key-panel" id="teamTwoFactorSetupPanel" hidden aria-live="polite">
           <strong>Ekip için 2FA anahtarı hazır</strong>
@@ -115,6 +119,7 @@
           <div class="team-2fa-key-actions"><button type="button" id="copyTeamTwoFactorSecret">Anahtarı kopyala</button><button type="button" id="copyTeamTwoFactorUri">Kurulum bağlantısını kopyala</button><a id="openTeamTwoFactorSetup" href="#" rel="noopener">Authenticator'a ekle</a></div>
           <span id="teamTwoFactorCopyMessage" class="team-account-form-message" role="status" aria-live="polite"></span>
         </section>
+        </div>
         <div id="teamAccountContent" class="team-account-state" role="status" aria-live="polite">Ekip hesabı bilgisi yükleniyor…</div>
         <div class="team-account-actions"><a class="admin-btn dark" href="../admin/login.html">Ekip giriş sayfası</a></div>
         <p class="team-account-footnote">Cüzdan sınırında 0 sınırsız demektir. Eşik, toplam teminatın kullanılmasına izin verilen yüzdesidir. Çekim ödendiğinde kapasite aynı tutarda geri açılır. Zincir doğrulamasını kapatmak, o ekibin işlemlerinin ağda doğrulanmadan onaylanmasına izin verir; değişiklik owner audit kaydına yazılır ve owner doğrulama kodu ister.</p>
@@ -153,6 +158,6 @@
       <div class="team-action-dialog-actions"><button type="button" id="teamAccountTotpCancel">Vazgeç</button><button type="submit" class="primary" id="teamAccountTotpSubmit">Onayla ve kaydet</button></div>
     </form>
   </div>
-  <script src="team-accounts-data.js?v=20261210.4"></script>
+  <script src="team-accounts-data.js?v=20261210.5"></script>
 </body>
 </html>

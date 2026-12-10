@@ -17,6 +17,8 @@
   async function promptOwnerCode(title='Yönetici doğrulaması'){if(typeof window.promptOwnerActionTotp==='function')return window.promptOwnerActionTotp(title);return SafeDialog.prompt('Yönetici doğrulayıcı uygulamasındaki 6 haneli kodu girin:','',{title,inputMode:'numeric',maxLength:6,autocomplete:'one-time-code'});}
   function permissions(){return {dashboard:true,transactions:$('permTransactions').checked,reports:$('permReports').checked,wallets:$('permWallets').checked,support:$('permSupport').checked};}
   function setPermissions(value={}){$('permTransactions').checked=value.transactions!==false;$('permReports').checked=value.reports!==false;$('permWallets').checked=value.wallets!==false;$('permSupport').checked=value.support!==false;}
+  function syncAccessRole(){const support=$('teamAccessRole').value==='support_staff';document.querySelectorAll('[data-team-access-only]').forEach(node=>node.hidden=support);$('teamAccessRoleHelp').textContent=support?'Destek hesabı yalnızca üye/ekip destek taleplerine ve tüm ekiplerin onaylı/ret edilmiş işlem geçmişine erişir. Bekleyen işlemleri göremez veya para/ekip yönetemez.':'Normal ekip hesabı için para birimi, cüzdan, teminat ve işlem izinlerini belirleyin.';}
+  $('teamAccessRole').addEventListener('change',syncAccessRole);
   function syncCollateralMode(){const paid=$('teamPaidChecksCapacity').checked,panel=$('teamCollateralSettings'),autoPauseSetting=$('teamCollateralAutoPauseSetting');if(panel)panel.hidden=paid;if(autoPauseSetting)autoPauseSetting.hidden=paid;if(paid)$('teamCollateralAutoPause').checked=false;}
   function controls(){const paid=$('teamPaidChecksCapacity').checked;return {currency:$('teamCurrency').value==='TRY'?'TRY':'USDT',walletLimit:Number($('teamWalletLimit').value||0),collateralTotal:paid?0:(window.SafePaysMoney?.parse($('teamCollateralTotal').value)||0),commissionPercent:Number($('teamCommissionPercent').value||0),collateralPausePercent:paid?0:Number($('teamCollateralPausePercent').value||0),allowSelfDisable:$('teamAllowSelfDisable').checked,allowTeamWalletLimitChanges:$('teamAllowWalletLimitChanges').checked,collateralAutoPause:paid?false:$('teamCollateralAutoPause').checked};}
   function setControls(account={}){$('teamCurrency').value=account.currency==='TRY'?'TRY':'USDT';$('teamWalletLimit').value=Number(account.walletLimit||0);$('teamPaidChecksCapacity').checked=Number(account.collateralTotal||0)<=0;$('teamCollateralTotal').value=Number(account.collateralTotal||0);$('teamCollateralBalance').value=Number(account.collateralExposure||0);$('teamCommissionPercent').value=Number(account.commissionPercent??3);$('teamCollateralPausePercent').value=Number(account.collateralPausePercent??80);$('teamAllowSelfDisable').checked=!!account.allowSelfDisable;$('teamAllowWalletLimitChanges').checked=account.allowTeamWalletLimitChanges!==false;$('teamCollateralAutoPause').checked=!!account.collateralAutoPause;syncCollateralMode();}
@@ -119,15 +121,19 @@
     finally{actionSubmit.disabled=false;}
   });
   function resetForm({keepSetup=false}={}){
-    $('teamAccountId').value='';$('teamDisplayName').value='';$('teamEmail').value='';$('teamPassword').value='';$('teamEmail').readOnly=false;
+    $('teamAccountId').value='';$('teamDisplayName').value='';$('teamEmail').value='';$('teamPassword').value='';$('teamEmail').readOnly=false;$('teamAccessRole').disabled=false;$('teamAccessRole').value='team_admin';syncAccessRole();
     $('teamTwoFactorSetting').hidden=false;$('teamRequireTwoFactor').checked=false;$('teamTotpSecret').value='';$('teamTotpSecret').disabled=false;syncTeamTwoFactorFields();$('teamCurrency').value='USDT';$('teamCurrency').disabled=false;if(!keepSetup)$('teamTwoFactorSetupPanel').hidden=true;$('teamTwoFactorCopyMessage').textContent='';
     $('saveTeamAccount').textContent='Ekip hesabı ekle';$('cancelTeamEdit').hidden=true;setPermissions({});setControls({});$('teamAccountMessage').textContent='';$('teamAccountMessage').classList.remove('is-error');syncSaveButton();
   }
+  const createPanel=$('teamCreatePanel'),createPanelButton=$('openTeamCreateForm');
+  function setCreatePanel(open){if(!createPanel||!createPanelButton)return;createPanel.hidden=!open;createPanelButton.hidden=open;createPanelButton.setAttribute('aria-expanded',String(open));if(open){form.querySelector('input:not([type=\"hidden\"]):not([disabled])')?.focus();form.scrollIntoView({behavior:'smooth',block:'center'});}}
+  createPanelButton?.addEventListener('click',()=>setCreatePanel(true));
+  $('closeTeamCreateForm')?.addEventListener('click',()=>{resetForm();setCreatePanel(false);});
   window.editTeamAccount=id=>{
     const account=accounts.find(item=>item.id===id);if(!account)return;
-    $('teamAccountId').value=account.id;$('teamDisplayName').value=account.displayName||account.id;$('teamEmail').value=account.email;$('teamPassword').value='';$('teamEmail').readOnly=false;$('teamTwoFactorSetting').hidden=true;$('teamRequireTwoFactor').checked=false;$('teamTotpSecret').value='';$('teamTotpSecret').disabled=false;$('teamCurrency').value=account.currency==='TRY'?'TRY':'USDT';$('teamCurrency').disabled=true;$('teamTwoFactorSetupPanel').hidden=true;
+    $('teamAccountId').value=account.id;$('teamDisplayName').value=account.displayName||account.id;$('teamEmail').value=account.email;$('teamPassword').value='';$('teamEmail').readOnly=false;$('teamAccessRole').value=account.accessRole||'team_admin';$('teamAccessRole').disabled=true;syncAccessRole();$('teamTwoFactorSetting').hidden=true;$('teamRequireTwoFactor').checked=false;$('teamTotpSecret').value='';$('teamTotpSecret').disabled=false;$('teamCurrency').value=account.currency==='TRY'?'TRY':'USDT';$('teamCurrency').disabled=true;$('teamTwoFactorSetupPanel').hidden=true;
     setPermissions(account.permissions);setControls(account);$('saveTeamAccount').textContent='Değişiklikleri kaydet';$('cancelTeamEdit').hidden=false;syncSaveButton();
-    $('teamAccountMessage').textContent='Parolayı değiştirmeyeceksen boş bırak.';form.scrollIntoView({behavior:'smooth',block:'center'});
+    setCreatePanel(true);$('teamAccountMessage').textContent='Parolayı değiştirmeyeceksen boş bırak.';form.scrollIntoView({behavior:'smooth',block:'center'});
   };
   function parseTeamCashAmount(value){let raw=String(value||'').trim().replace(/[\s\u00a0]/g,'');const suffix=raw.match(/([kKmM])$/);if(suffix)raw=raw.slice(0,-1);if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'');else if(raw.includes(',')){const parts=raw.split(',');raw=parts.length>1&&parts.at(-1).length===3?parts.join(''):raw.replace(',','.');}else if(/^[+-]?\d{1,3}(?:\.\d{3})+$/.test(raw))raw=raw.replace(/\./g,'');const result=Number(raw)*(suffix?(suffix[1].toLowerCase()==='k'?1000:1000000):1);return Number.isFinite(result)?result:null;}
   function cashMoney(value,currency){return Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:4})+' '+currency;}
@@ -183,7 +189,7 @@
       $('teamAccountMessage').classList.remove('is-error');
     }catch(error){alert(error.message||'Ekip 2FA anahtarı değiştirilemedi.');}
   };
-  $('cancelTeamEdit').addEventListener('click',resetForm);
+  $('cancelTeamEdit').addEventListener('click',()=>{resetForm();setCreatePanel(false);});
   function showTwoFactorSetup(setup){
     if(!setup?.secret)return;
     $('teamTwoFactorSecretValue').textContent=setup.secret;
@@ -204,7 +210,7 @@
     if(!id&&password.length<12){$('teamAccountMessage').textContent='Yeni hesap parolası en az 12 karakter olmalı.';return;}
     if(!form.reportValidity())return;
     pendingAccountSave=async ownerTotpCode=>{
-      let newTotpSecret=$('teamRequireTwoFactor').checked?$('teamTotpSecret').value.trim():'';if(!id&&$('teamRequireTwoFactor').checked&&!newTotpSecret){newTotpSecret=makeTeamTotpSecret();$('teamTotpSecret').value=newTotpSecret;}const payload={email,displayName,permissions:permissions(),ownerTotpCode,...controls()};if(password)payload.password=password;if(newTotpSecret)payload.totpSecret=newTotpSecret;
+      let newTotpSecret=$('teamRequireTwoFactor').checked?$('teamTotpSecret').value.trim():'';if(!id&&$('teamRequireTwoFactor').checked&&!newTotpSecret){newTotpSecret=makeTeamTotpSecret();$('teamTotpSecret').value=newTotpSecret;}const payload={email,displayName,accessRole:$('teamAccessRole').value,permissions:permissions(),ownerTotpCode,...controls()};if(password)payload.password=password;if(newTotpSecret)payload.totpSecret=newTotpSecret;
       const saveLabel=$('saveTeamAccount').textContent;accountSaveInProgress=true;$('saveTeamAccount').disabled=true;$('saveTeamAccount').textContent='Kaydediliyor…';$('teamAccountTotpSubmit').disabled=true;$('teamAccountTotpCancel').disabled=true;$('teamAccountMessage').classList.remove('is-error');$('teamAccountMessage').textContent='Kaydediliyor…';
       try{
         let resultMessage='Ekip hesabı kaydedildi.';

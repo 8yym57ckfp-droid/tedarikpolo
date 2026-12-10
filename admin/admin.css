@@ -4,6 +4,11 @@
 .admin-nav{margin-top:28px;display:grid;gap:4px}.admin-nav a{padding:10px 12px;border-radius:9px;color:#9dafc4;font-size:12px}.admin-nav a:hover,.admin-nav a.active{background:#112945;color:#fff}
 .admin-nav-group-title{margin-top:9px;padding:10px 12px 4px;color:#7891ac;font-size:9px;font-weight:900;letter-spacing:.14em;line-height:1.2;text-transform:uppercase}.admin-nav-group-title:first-child{margin-top:0}
 .admin-side .logo{display:flex!important;align-items:center;gap:9px;min-height:54px;padding:4px 9px 15px!important;border-bottom:1px solid #15283f;text-decoration:none}.admin-side .logo::before{content:none!important;display:none!important}.admin-brand-mark{display:block;width:34px;height:34px;object-fit:contain;flex:0 0 34px}.admin-side .logo .admin-brand-wordmark{font-size:20px;font-weight:950;letter-spacing:-1.1px;line-height:1;color:#f4f7fb}.admin-side .logo .admin-brand-wordmark>span{color:#4f8cff}
+.admin-side .logo .admin-brand-wordmark{background:linear-gradient(105deg,#f4f7fb 0%,#f4f7fb 36%,#8fcaff 49%,#fff 53%,#4f8cff 68%,#4f8cff 100%);background-size:220% 100%;background-position:100% 50%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:ecPayWordmarkShine 4.8s ease-in-out infinite;text-shadow:0 0 12px rgba(79,140,255,.14)}
+.admin-side .logo .admin-brand-wordmark>span{-webkit-text-fill-color:transparent}
+@keyframes ecPayWordmarkShine{0%,18%{background-position:100% 50%}65%,100%{background-position:0 50%}}
+@media(prefers-reduced-motion:reduce){.admin-side .logo .admin-brand-wordmark{animation:none;background-position:100% 50%}}
+
 .paid-withdrawals-card{margin-top:14px}.paid-withdrawals-table{min-width:1120px;table-layout:auto}
 /* V245: prevent global nav styles from collapsing the Owner/Admin sidebar into a horizontal row */
 .admin-side nav.admin-nav{height:auto!important;display:grid!important;grid-auto-flow:row!important;grid-template-columns:1fr!important;align-items:stretch!important;justify-content:normal!important;justify-items:stretch!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow:visible!important}.admin-side nav.admin-nav a{display:flex!important;width:100%!important;box-sizing:border-box!important;flex:0 0 auto!important;white-space:normal!important}
