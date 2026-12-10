@@ -11,12 +11,12 @@ An authenticated Owner sends:
 JSON body:
 
 ```json
-{"name":"Partner site name"}
+{"name":"Partner site name","ownerTotpCode":"123456"}
 ```
 
-The response contains `apiKey` once. Store it only on the partner site's server. Never expose it in browser JavaScript. Each partner receives a distinct key. Revoke it with:
+The response contains `apiKey` once. When Owner action verification is enabled, include the current six-digit `ownerTotpCode`. Store the API key only on the partner site's server. Never expose it in browser JavaScript. Each partner receives a distinct key. Revoke it with:
 
-`POST /api/owner/sandbox/partners/{id}/revoke`
+`POST /api/owner/sandbox/partners/{id}/revoke` with JSON body `{"ownerTotpCode":"123456"}` when Owner action verification is enabled.
 
 List test partners:
 
