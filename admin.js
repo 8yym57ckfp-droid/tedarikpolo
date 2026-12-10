@@ -220,7 +220,7 @@ function setupSharedProfile(){
     cash.innerHTML='<span class="team-cash-shared-status" id="teamCashSharedStatus"><i></i> Yatırım durumu alınıyor</span><span><small id="teamCashSharedAvailableLabel">Alınabilecek yatırım miktarı</small><b id="teamCashSharedAvailable">—</b><em id="teamCashSharedAvailableNote">Kullanılabilir kapasite</em></span>';
     const tools=document.getElementById('adminToolsShared');if(tools)head.insertBefore(cash,tools);else head.appendChild(cash);
     const refresh=async()=>{try{const r=await fetch('/api/admin/me',{credentials:'include',cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error('unavailable');const x=d.admin||{},currency=x.currency==='TRY'?'TRY':'USDT',money=n=>Number(n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+currency,total=Number(x.collateralTotal||0),unsecured=total<=0,active=x.acceptingDeposits===undefined?x.active!==false&&!x.depositsPaused&&!x.collateralPaused:!!x.acceptingDeposits,status=document.getElementById('teamCashSharedStatus');document.getElementById('teamCashSharedAvailable').textContent=money(unsecured?x.investmentCapacityAvailable:x.collateralAvailable);document.getElementById('teamCashSharedAvailableNote').textContent=unsecured?'Ödenmiş çeklerden kalan tutar':'Kalan teminat';status.dataset.state=active?'active':'paused';status.innerHTML='<i></i> Yatırım alımı '+(active?'aktif':'pasif');const profile=document.getElementById('adminCurrentUser'),label=profile?.querySelector('.team-profile-label b');if(label&&x.displayName){label.textContent=x.displayName;const cached=window.SafeAdmin?.current?.();if(cached)window.SafeAdmin.setSessionProfile({...cached,displayName:x.displayName,name:x.displayName});}}catch(_){const status=document.getElementById('teamCashSharedStatus');if(status){status.dataset.state='stale';status.innerHTML='<i></i> Durum güncellenemedi';}}};
-    refresh();if(!window.__teamCashSharedTimer)window.__teamCashSharedTimer=setInterval(refresh,15000);
+    refresh();window.addEventListener('team-investment-capacity-refresh',refresh);if(!window.__teamCashSharedTimer)window.__teamCashSharedTimer=setInterval(()=>{if(document.visibilityState==='visible')refresh();},3000);
   }
 
   if(!isOwner){
@@ -338,14 +338,14 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       back:'<path d="M10 6 4 12l6 6"/><path d="M4 12h16"/>'
     };return `<span class="nav-icon nav-icon-${name}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg></span>`};
     const staffItems=[
-      ['requests.html','clock','Bekleyen İşlemler'],['team-dashboard.html','home','Genel Bakış'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Profilim'],['profile.html#security','settings','Ayarlar']
+      ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Profilim'],['profile.html#security','settings','Ayarlar']
     ];
     const ownerItems=[
       ['member-operations.html','user','Kullanıcılar'],
       ['dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['withdrawal-pool.html','clock','Çekim Talepleri'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['support.html','news','Destek Talepleri'],['content.html','news','Site İçeriği'],['audit.html','shield','Audit Logları'],['settings.html','settings','Ayarlar'],['profile.html','user','Profilim']
     ];
     const staffGroups=[
-      ['GENEL',staffItems.slice(0,2)],['İŞLEMLER',staffItems.slice(2,5)],['FİNANS',staffItems.slice(5,8)],['HESAP',staffItems.slice(8)]
+      ['GENEL',staffItems.slice(0,1)],['İŞLEMLER',staffItems.slice(1,5)],['FİNANS',staffItems.slice(5,8)],['HESAP',staffItems.slice(8)]
     ];
     let isOwner=ownerPortal&&a?.role==='Super Admin';
     const getItems=profile=>isOwner?ownerItems:staffItems.filter(([href])=>{
@@ -371,11 +371,13 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
         const file=url.pathname.split('/').pop()||'';
         if(file==='requests.html')return `requests:${url.searchParams.get('type')==='withdrawal'?'withdrawal':'deposit'}`;
         if(file==='history.html')return `history:${url.searchParams.get('status')||'approved'}`;
+        if(file==='profile.html')return url.hash==='#security'?'profile:security':'profile:main';
         return file;
       };
       nav.querySelectorAll('a').forEach(el=>{const target=new URL(el.href,location.href),active=routeKey(target)===routeKey(currentUrl);el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
     });};
     renderStaffNav(a);
+    if(!window.__safeProfileNavHashBound){window.__safeProfileNavHashBound=true;window.addEventListener('hashchange',()=>renderStaffNav(current()));}
     const side=document.querySelector('.admin-side');
     if(side && !document.getElementById('adminMenuToggle')){
       const b=document.createElement('button');b.id='adminMenuToggle';b.className='admin-menu-toggle';b.setAttribute('aria-label','Menüyü aç/kapat');b.innerHTML='☰';document.body.appendChild(b);
