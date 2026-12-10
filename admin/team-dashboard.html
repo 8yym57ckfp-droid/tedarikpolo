@@ -6,7 +6,7 @@
   <title>EC PAY — Yönetim Merkezi</title>
   <script>(function(){try{if(localStorage.getItem('safepays-admin-theme')==='dark')document.documentElement.classList.add('dark-theme')}catch(_){}})();</script>
   <link rel="stylesheet" href="../assets/styles.css?v=20261130.6">
-  <link rel="stylesheet" href="admin.css?v=20261210.6">
+  <link rel="stylesheet" href="admin.css?v=20261210.7">
   <link rel="stylesheet" href="../assets/dark-theme.css?v=20261005.3">
   <link rel="stylesheet" href="../assets/overview-finance.css?v=20261210.2">
   <script src="admin-api.js?v=20261130.1"></script>
@@ -46,6 +46,8 @@
     .overview-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px;color:#8391a3;font-size:10px}
     .refresh-button{border:0;background:transparent;color:#1976d2;font:inherit;font-weight:800;cursor:pointer}
     html.dark-theme .team-stat,html.dark-theme .overview-card,html.dark-theme .quick-link{background:#0b1b30;border-color:#1d3550;color:#e8eef7;box-shadow:none}
+    html.admin-portal.dark-theme body.admin-body.team-dashboard-page .team-stat,html.admin-portal.dark-theme body.admin-body.team-dashboard-page .finance-kpi{background:#000!important}
+    html.admin-portal.dark-theme body.admin-body.team-dashboard-page .team-stat::after,html.admin-portal.dark-theme body.admin-body.team-dashboard-page .finance-kpi::after{display:none!important}
     html.dark-theme .team-stat-value,html.dark-theme .overview-card h2,html.dark-theme .quick-link{color:#e8eef7}
     html.dark-theme .team-stat-label,html.dark-theme .team-stat-note,html.dark-theme .overview-card p,html.dark-theme .overview-table td,html.dark-theme .quick-link small,html.dark-theme .overview-footer{color:#92a8c0}
     html.dark-theme .overview-table th{color:#7890aa}html.dark-theme .overview-table th,html.dark-theme .overview-table td{border-color:#1b324c}
