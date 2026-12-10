@@ -561,3 +561,9 @@ html.admin-portal body.admin-body.owner-page *{font-family:"Segoe UI Variable","
 html.admin-portal body.admin-body :where(code,pre,.mono,.hash,.address,[data-monospace]),
 html.admin-portal body.admin-body.owner-page :where(code,pre,.mono,.hash,.address,[data-monospace]){font-family:ui-monospace,SFMono-Regular,Consolas,monospace!important;letter-spacing:.015em!important}
 .currency-pair-lines{display:inline-grid;gap:.12em;max-width:100%;vertical-align:middle;line-height:1.22;font-variant-numeric:tabular-nums;text-align:left}.currency-pair-line{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:.5em;white-space:nowrap}.currency-pair-line>b{font-size:.64em;font-weight:900;letter-spacing:.035em;opacity:.82}
+
+/* Dashboard summary tiles use solid black interiors while retaining their colored values. */
+html.admin-portal body.team-dashboard-page .team-stat,
+html.admin-portal body.team-dashboard-page .finance-kpi{background:#000!important}
+html.admin-portal body.team-dashboard-page .team-stat::after,
+html.admin-portal body.team-dashboard-page .finance-kpi::after{display:none!important}
