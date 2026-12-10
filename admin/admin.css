@@ -567,3 +567,27 @@ html.admin-portal body.team-dashboard-page .team-stat,
 html.admin-portal body.team-dashboard-page .finance-kpi{background:#000!important}
 html.admin-portal body.team-dashboard-page .team-stat::after,
 html.admin-portal body.team-dashboard-page .finance-kpi::after{display:none!important}
+
+/* Keep every team page as dark as the overview and give its panels black interiors. */
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page),
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page){background:#050c16!important;background-image:none!important}
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page) .admin-side,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .admin-side{background:linear-gradient(180deg,#071321 0%,#050c16 100%)!important;border-color:#152b41!important;box-shadow:12px 0 36px rgba(0,0,0,.18)!important}
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page) .admin-main,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .admin-main{background:transparent!important}
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page):not(.team-dashboard-page) .admin-card,
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page):not(.team-dashboard-page) .admin-grid .card,
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page):not(.team-dashboard-page) .finance-kpi,
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page):not(.team-dashboard-page) .finance-card,
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page):not(.team-dashboard-page) .user-panel,
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page):not(.team-dashboard-page) .team-panel,
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page):not(.team-dashboard-page) .team-overview-card,
+html.admin-portal.dark-theme body.admin-body.admin-body:not(.owner-page):not(.team-dashboard-page) .recon-summary .card,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .admin-card,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .admin-grid .card,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .finance-kpi,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .finance-card,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .user-panel,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .team-panel,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .team-overview-card,
+html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .recon-summary .card{background:#000!important;background-image:none!important;border-color:#1b3853!important;color:#e8f0fa!important;box-shadow:none!important}
