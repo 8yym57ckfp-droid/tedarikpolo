@@ -1201,6 +1201,7 @@ async function route(req,res){
         const b=await body(req),reference=String(b.reference||'').trim().slice(0,120),amount=Number(b.amount),currency=String(b.currency||'TRY').toUpperCase();
         if(!reference||!Number.isFinite(amount)||amount<=0||amount>100000000||!['TRY','USDT'].includes(currency))return json(res,400,{error:'invalid_test_transaction'});
         if(state.transactions.some(x=>x.partnerId===partner.id&&x.reference===reference))return json(res,409,{error:'duplicate_reference'});
+        if(state.transactions.filter(x=>x.partnerId===partner.id).length>=1000)return json(res,429,{error:'sandbox_partner_limit_reached',message:'Bu test partneri için sandbox kayıt sınırına ulaşıldı.'});
         const item={id:'TEST-'+crypto.randomBytes(8).toString('hex').toUpperCase(),partnerId:partner.id,reference,type:createMatch[1]==='deposits'?'deposit':'withdrawal',amount,currency,status:'pending',isSynthetic:true,createdAt:new Date().toISOString()};
         state.transactions.push(item);await saveSandboxState(state);
         return json(res,201,{ok:true,test:true,reference,status:item.status,type:item.type,amount,currency});
