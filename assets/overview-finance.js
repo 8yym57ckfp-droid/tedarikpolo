@@ -47,7 +47,7 @@
     const total=values.reduce((sum,value)=>sum+value,0);
     const depositDegrees=total?values[0]/total*360:0;
     const withdrawalDegrees=total?(values[0]+values[1])/total*360:0;
-    if(donut)donut.style.background=total?`conic-gradient(#178bff 0deg ${depositDegrees}deg,#34d399 ${depositDegrees}deg ${withdrawalDegrees}deg${commissionEnabled?`,#42b8ff ${withdrawalDegrees}deg 360deg`:''})`:'conic-gradient(#1d3550 0deg 360deg)';
+    if(donut)donut.style.background=total?`conic-gradient(#34d399 0deg ${depositDegrees}deg,#ff6874 ${depositDegrees}deg ${withdrawalDegrees}deg${commissionEnabled?`,#fbbf24 ${withdrawalDegrees}deg 360deg`:''})`:'conic-gradient(#24364b 0deg 360deg)';
     byId('financeDonutTotal').textContent=amount(total);
     byId('financeDepositPct').textContent=`%${total?(values[0]/total*100).toFixed(1):'0,0'}`;
     byId('financeWithdrawalPct').textContent=`%${total?(values[1]/total*100).toFixed(1):'0,0'}`;

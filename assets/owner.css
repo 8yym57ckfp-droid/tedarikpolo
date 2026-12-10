@@ -496,14 +496,21 @@ body.admin-body.owner-page .finance-kpi.commission strong{color:#fbbf24!importan
 body.admin-body.owner-page .finance-kpi.receivable strong{color:#fbbf24!important}
 body.admin-body.owner-page .finance-kpi.receivable.is-team-owed strong{color:#ff6874!important}
 body.admin-body.owner-page .finance-kpi.receivable.is-safepays-owed strong{color:#34d399!important}
-body.admin-body.owner-page .finance-line-chart .deposit-point,body.admin-body.owner-page .finance-line-chart .withdraw-point,
-body.admin-body.owner-page .finance-line-chart .commission-point{fill:#c47df2!important;stroke:#160a20!important}
-body.admin-body.owner-page .finance-donut{background:conic-gradient(#9d4bd0 0deg 260deg,#6c3795 260deg 360deg)!important}
-body.admin-body.owner-page .finance-donut:after{border-color:#4b2868!important;background:#160b21!important}
-body.admin-body.owner-page .finance-donut-center strong{color:#ead5ff!important}
+body.admin-body.owner-page .finance-line-chart .deposit-line,body.admin-body.owner-page .finance-line-chart .deposit-point{stroke:#34d399!important;fill:#34d399!important}
+body.admin-body.owner-page .finance-line-chart .withdraw-line,body.admin-body.owner-page .finance-line-chart .withdraw-point{stroke:#ff6874!important;fill:#ff6874!important}
+body.admin-body.owner-page .finance-line-chart .commission-line,body.admin-body.owner-page .finance-line-chart .commission-point{stroke:#fbbf24!important;fill:#fbbf24!important}
+body.admin-body.owner-page .finance-donut:after{border-color:#244261!important;background:#0b1b30!important}
+body.admin-body.owner-page .finance-donut-center strong{color:#e9f2ff!important}
+body.admin-body.owner-page .finance-dot{background:#34d399!important}
+body.admin-body.owner-page .finance-dot.withdraw{background:#ff6874!important}
+body.admin-body.owner-page .finance-dot.commission{background:#fbbf24!important}
+body.admin-body.owner-page .finance-donut-row b{color:#34d399!important}
+body.admin-body.owner-page .finance-donut-row #financeWithdrawalPct{color:#ff6874!important}
+body.admin-body.owner-page .finance-donut-row #financeCommissionPct{color:#fbbf24!important}
 body.admin-body.owner-page .finance-table th{color:#c19adb!important;border-bottom-color:#47245f!important}
 body.admin-body.owner-page .finance-table td{color:#f0e4f8!important;border-bottom-color:#342044!important}
-body.admin-body.owner-page .finance-table-amount.deposit,body.admin-body.owner-page .finance-table-amount.withdraw{color:#d6a2ff!important}
+body.admin-body.owner-page .finance-table-amount.deposit{color:#34d399!important}
+body.admin-body.owner-page .finance-table-amount.withdraw{color:#ff6874!important}
 body.admin-body.owner-page .finance-updated button,body.admin-body.owner-page .finance-overview-range{color:#d09cff!important}
 body.admin-body.owner-page .owner-shortcut:hover{border-color:#a758dd!important}
 body.admin-body.owner-page .wallet-limit-note{color:#c3a5db!important}
