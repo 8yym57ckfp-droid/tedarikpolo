@@ -472,6 +472,30 @@ body.admin-body.owner-page .finance-kpi{--accent:#cd93ff!important;--glow:#9138d
 body.admin-body.owner-page .finance-dot,body.admin-body.owner-page .finance-dot.withdraw,body.admin-body.owner-page .finance-dot.commission{background:#bb78f0!important}
 body.admin-body.owner-page .finance-line-chart .deposit-line,body.admin-body.owner-page .finance-line-chart .withdraw-line,
 body.admin-body.owner-page .finance-line-chart .commission-line{stroke:#b66bea!important}
+/* EC PAY brand and dashboard finance colors */
+body.admin-body.owner-page .admin-side .logo .owner-brand-wordmark{color:#faf5ff!important;letter-spacing:-.6px!important}
+body.admin-body.owner-page .admin-side .logo .owner-brand-wordmark>span{color:#bd88f4!important}
+body.admin-body.owner-page .owner-summary-card,
+body.admin-body.owner-page .owner-shortcut,
+body.admin-body.owner-page .finance-kpi,
+body.admin-body.owner-page .finance-card,
+body.admin-body.owner-page .admin-card,
+body.admin-body.owner-page .admin-grid .card,
+body.admin-body.owner-page .team-cash-movement,
+body.admin-body.owner-page .support-card,
+body.admin-body.owner-page .ticket-list,
+body.admin-body.owner-page .ticket-thread{background:#000!important}
+body.admin-body.owner-page .owner-summary-card.users strong{color:#70b6ff!important}
+body.admin-body.owner-page .owner-summary-card.pending strong{color:#fbbf24!important}
+body.admin-body.owner-page .owner-summary-card.approved strong{color:#34d399!important}
+body.admin-body.owner-page .owner-summary-card.deposits strong{color:#34d399!important}
+body.admin-body.owner-page .owner-summary-card.withdrawals strong{color:#ff6874!important}
+body.admin-body.owner-page .finance-kpi.deposit strong{color:#34d399!important}
+body.admin-body.owner-page .finance-kpi.withdraw strong{color:#ff6874!important}
+body.admin-body.owner-page .finance-kpi.commission strong{color:#fbbf24!important}
+body.admin-body.owner-page .finance-kpi.receivable strong{color:#fbbf24!important}
+body.admin-body.owner-page .finance-kpi.receivable.is-team-owed strong{color:#ff6874!important}
+body.admin-body.owner-page .finance-kpi.receivable.is-safepays-owed strong{color:#34d399!important}
 body.admin-body.owner-page .finance-line-chart .deposit-point,body.admin-body.owner-page .finance-line-chart .withdraw-point,
 body.admin-body.owner-page .finance-line-chart .commission-point{fill:#c47df2!important;stroke:#160a20!important}
 body.admin-body.owner-page .finance-donut{background:conic-gradient(#9d4bd0 0deg 260deg,#6c3795 260deg 360deg)!important}
@@ -483,5 +507,32 @@ body.admin-body.owner-page .finance-table-amount.deposit,body.admin-body.owner-p
 body.admin-body.owner-page .finance-updated button,body.admin-body.owner-page .finance-overview-range{color:#d09cff!important}
 body.admin-body.owner-page .owner-shortcut:hover{border-color:#a758dd!important}
 body.admin-body.owner-page .wallet-limit-note{color:#c3a5db!important}
+
+/* Dashboard amounts use one clear color per financial category. */
+body.admin-body.owner-page .owner-summary-card.approved strong{color:#34d399!important}
+body.admin-body.owner-page .finance-kpi.deposit strong{color:#34d399!important}
+body.admin-body.owner-page .finance-kpi.withdraw strong{color:#ff6874!important}
+body.admin-body.owner-page .finance-kpi.commission strong{color:#fbbf24!important}
+body.admin-body.owner-page .finance-kpi.receivable strong{color:#fbbf24!important}
+body.admin-body.owner-page .finance-kpi.receivable.is-team-owed strong{color:#ff6874!important}
+body.admin-body.owner-page .finance-kpi.receivable.is-safepays-owed strong{color:#34d399!important}
+body.admin-body.owner-page .owner-summary-card.deposits .currency-pair-line>span{color:#34d399!important}
+body.admin-body.owner-page .owner-summary-card.withdrawals .currency-pair-line>span{color:#ff6874!important}
+body.admin-body.owner-page .currency-pair-lines{display:inline-grid;gap:4px;max-width:100%;margin-top:8px;vertical-align:middle;line-height:1.22;font-variant-numeric:tabular-nums}
+body.admin-body.owner-page .currency-pair-line{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:9px;white-space:nowrap}
+body.admin-body.owner-page .currency-pair-line>b{min-width:38px;color:#aeb8c7!important;font-size:.68em;font-weight:900;letter-spacing:.035em}
+body.admin-body.owner-page .currency-pair-line>span{font-size:1em;font-weight:900}
+
+/* Keep all Owner panel cards consistently black. */
+body.admin-body.owner-page .card,
+body.admin-body.owner-page .admin-card,
+body.admin-body.owner-page .owner-summary-card,
+body.admin-body.owner-page .owner-shortcut,
+body.admin-body.owner-page .finance-kpi,
+body.admin-body.owner-page .finance-card,
+body.admin-body.owner-page .ticket-list,
+body.admin-body.owner-page .ticket-thread,
+body.admin-body.owner-page .team-cash-movement,
+body.admin-body.owner-page .support-card{background:#000!important}
 
 .finance-copy-transaction{border:1px solid #2b5276;border-radius:8px;background:#102b48;color:#70b6ff;padding:6px 8px;font-size:10px;font-weight:850;cursor:pointer;white-space:nowrap}.finance-copy-transaction:hover{background:#153b60;border-color:#3b78ae}
