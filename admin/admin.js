@@ -317,7 +317,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
     let a=current();
     if(!ownerPortal){
       const brand=document.querySelector('.admin-side .logo');
-      if(brand){brand.href='team-dashboard.html';brand.innerHTML='<img class="admin-brand-mark" src="../assets/safepays-mark.png?v=2" alt=""><span class="admin-brand-wordmark">Safe<span>Pays</span></span>';}
+      if(brand){brand.href='team-dashboard.html';brand.innerHTML='<img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.4" alt=""><span class="admin-brand-wordmark">EC <span>PAY</span></span>';}
     }
     const icon=(name)=>{const paths={
       home:'<path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 10v10h13V10"/><path d="M9.5 20v-6h5v6"/>',

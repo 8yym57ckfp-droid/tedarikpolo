@@ -306,9 +306,7 @@ body.admin-body.owner-dashboard .owner-dashboard-side .logo{
   letter-spacing:-1.6px!important;line-height:1.05;
 }
 body.admin-body.owner-dashboard .owner-dashboard-side .logo:before{
-  content:"";width:39px;height:39px;margin-bottom:7px;display:block;
-  background:url('../assets/safepays-mark.png') center/contain no-repeat;
-  filter:drop-shadow(0 0 8px rgba(140,40,255,.24));
+  content:none!important;display:none!important;
 }
 body.admin-body.owner-dashboard .owner-dashboard-side .logo span{color:#a83cff!important}
 body.admin-body.owner-dashboard .owner-dashboard-side .logo small{
