@@ -1172,6 +1172,49 @@ async function route(req,res){
   const requestPath=new URL(req.url,'http://localhost').pathname;
   const isStaffApi=requestPath==='/api/owner'||requestPath.startsWith('/api/owner/')||requestPath==='/api/admin'||requestPath.startsWith('/api/admin/');
   if(requestPath.startsWith('/api/')&&!isStaffApi&&!['/api/system/maintenance','/api/telegram/webhook'].includes(requestPath)&&!requestPath.startsWith('/api/partner/v1/')&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
+  if(requestPath.startsWith('/api/partner/sandbox/v1/') || requestPath.startsWith('/api/owner/sandbox/partners')){
+    const sandboxState=async()=>{if(pool){const r=await pool.query('SELECT content FROM site_content WHERE id=$1',['partner-sandbox-state']);return r.rows[0]?.content||{keys:[],transactions:[]};}return readDb().partnerSandboxState||{keys:[],transactions:[]};};
+    const saveSandboxState=async state=>{if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['partner-sandbox-state',JSON.stringify(state)]);else{const db=readDb();db.partnerSandboxState=state;writeDb(db);}};
+    const hashSandboxKey=value=>crypto.createHash('sha256').update(String(value||'')).digest('hex');
+    if(requestPath==='/api/owner/sandbox/partners'&&req.method==='POST'){
+      const owner=await ownerAuth(req);if(!owner)return json(res,401,{error:'unauthorized'});
+      const b=await body(req),name=String(b.name||'').trim().slice(0,80);if(name.length<2)return json(res,400,{error:'partner_name_required'});
+      const state=await sandboxState(),id='SBX-'+crypto.randomBytes(8).toString('hex').toUpperCase(),apiKey='ecpay_test_'+crypto.randomBytes(32).toString('hex');
+      state.keys.push({id,name,keyHash:hashSandboxKey(apiKey),createdAt:new Date().toISOString(),active:true});
+      await saveSandboxState(state);addAudit('sandbox_partner_key_created',name,{integrationId:id});
+      return json(res,201,{ok:true,partner:{id,name,createdAt:state.keys[state.keys.length-1].createdAt},apiKey,message:'Anahtarı şimdi kopyalayın; tekrar gösterilmez.'});
+    }
+    if(requestPath==='/api/owner/sandbox/partners'&&req.method==='GET'){
+      const owner=await ownerAuth(req);if(!owner)return json(res,401,{error:'unauthorized'});
+      const state=await sandboxState();return json(res,200,{partners:state.keys.map(({keyHash,...x})=>x),transactions:state.transactions.length});
+    }
+    const revoke=requestPath.match(/^\/api\/owner\/sandbox\/partners\/([^/]+)\/revoke$/);
+    if(revoke&&req.method==='POST'){
+      const owner=await ownerAuth(req);if(!owner)return json(res,401,{error:'unauthorized'});
+      const state=await sandboxState(),key=state.keys.find(x=>x.id===revoke[1]);if(!key)return json(res,404,{error:'partner_not_found'});key.active=false;await saveSandboxState(state);return json(res,200,{ok:true});
+    }
+    if(requestPath.startsWith('/api/partner/sandbox/v1/')){
+      const bearer=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'').trim(),state=await sandboxState(),partner=state.keys.find(x=>x.active&&constantTimeStringEqual(x.keyHash,hashSandboxKey(bearer)));
+      if(!partner)return json(res,401,{error:'invalid_sandbox_credentials'});
+      const createMatch=requestPath.match(/^\/api\/partner\/sandbox\/v1\/(deposits|withdrawals)$/);
+      if(createMatch&&req.method==='POST'){
+        const b=await body(req),reference=String(b.reference||'').trim().slice(0,120),amount=Number(b.amount),currency=String(b.currency||'TRY').toUpperCase();
+        if(!reference||!Number.isFinite(amount)||amount<=0||amount>100000000||!['TRY','USDT'].includes(currency))return json(res,400,{error:'invalid_test_transaction'});
+        if(state.transactions.some(x=>x.partnerId===partner.id&&x.reference===reference))return json(res,409,{error:'duplicate_reference'});
+        const item={id:'TEST-'+crypto.randomBytes(8).toString('hex').toUpperCase(),partnerId:partner.id,reference,type:createMatch[1]==='deposits'?'deposit':'withdrawal',amount,currency,status:'pending',isSynthetic:true,createdAt:new Date().toISOString()};
+        state.transactions.push(item);await saveSandboxState(state);
+        return json(res,201,{ok:true,test:true,reference,status:item.status,type:item.type,amount,currency});
+      }
+      const statusMatch=requestPath.match(/^\/api\/partner\/sandbox\/v1\/transactions\/([^/]+)$/);
+      if(statusMatch&&req.method==='GET'){
+        const item=state.transactions.find(x=>x.partnerId===partner.id&&x.reference===decodeURIComponent(statusMatch[1]));
+        if(!item)return json(res,404,{error:'test_transaction_not_found'});
+        return json(res,200,{test:true,reference:item.reference,type:item.type,amount:item.amount,currency:item.currency,status:item.status,createdAt:item.createdAt});
+      }
+      return json(res,404,{error:'sandbox_route_not_found'});
+    }
+    return json(res,404,{error:'sandbox_route_not_found'});
+  }
   if(requestPath.startsWith('/api/partner/v1/')){
     const integrations=async()=>{if(pool){const result=await pool.query('SELECT content FROM site_content WHERE id=$1',['partner-integrations']);return Array.isArray(result.rows[0]?.content)?result.rows[0].content:[];}return Array.isArray(readDb().partnerIntegrations)?readDb().partnerIntegrations:[];};
     const saveIntegrations=async items=>{if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['partner-integrations',JSON.stringify(items)]);else{const db=readDb();db.partnerIntegrations=items;writeDb(db);}};
