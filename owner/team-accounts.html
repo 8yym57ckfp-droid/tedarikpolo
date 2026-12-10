@@ -54,7 +54,13 @@
 
     .team-cash-adjustment-dialog{width:min(100%,460px)}.team-cash-adjustment-dialog label{letter-spacing:0}.team-cash-adjustment-dialog label>input{letter-spacing:0;font-variant-numeric:tabular-nums}.team-cash-commission-option{display:flex!important;grid-template-columns:auto 1fr!important;align-items:center;gap:10px!important;padding:11px 12px;border:1px solid #4a385f;border-radius:11px;background:rgba(255,255,255,.03)}.team-cash-commission-option>input{width:18px;height:18px;accent-color:#eab642}.team-cash-commission-option span{display:grid;gap:4px}.team-cash-commission-option small{color:#a88dbc;font-weight:600}.team-cash-adjustment-preview{padding:11px 12px;border:1px solid #49385e;border-radius:10px;background:#100c17;color:#cfb8e6;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
     /* Replace boxed checkboxes on this page with compact iOS-style switches. */
-    body.admin-body.owner-page .team-account-card label:has(>input[type="checkbox"]),body.admin-body.owner-page .team-action-dialog label:has(>input[type="checkbox"]){position:relative;display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-height:30px;box-sizing:border-box;padding:3px 0 3px 50px!important;border:0!important;border-radius:0!important;background:transparent!important;text-align:left!important;cursor:pointer}
+    body.admin-body.owner-page .admin-main{box-sizing:border-box;min-width:0}
+    body.admin-body.owner-page .team-account-card,body.admin-body.owner-page .team-account-form,body.admin-body.owner-page .team-account-fields{box-sizing:border-box;width:100%;min-width:0}
+    body.admin-body.owner-page .team-account-fields>label{width:100%!important;min-width:0}
+    body.admin-body.owner-page .team-account-form input:not([type="checkbox"]),body.admin-body.owner-page .team-account-form select{min-width:0}
+    body.admin-body.owner-page .team-permissions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px 18px}
+    body.admin-body.owner-page .team-permissions>label{width:100%!important;min-width:0;min-height:40px}
+    body.admin-body.owner-page .team-account-card label:has(>input[type="checkbox"]),body.admin-body.owner-page .team-action-dialog label:has(>input[type="checkbox"]){position:relative;display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0;min-height:30px;box-sizing:border-box;padding:3px 0 3px 50px!important;border:0!important;border-radius:0!important;background:transparent!important;text-align:left!important;cursor:pointer}
     body.admin-body.owner-page .team-account-card label:has(>input[type="checkbox"])>input[type="checkbox"],body.admin-body.owner-page .team-action-dialog label:has(>input[type="checkbox"])>input[type="checkbox"]{position:absolute!important;left:0;top:50%;z-index:2;width:44px!important;height:26px!important;margin:0!important;opacity:0!important;cursor:pointer;transform:translateY(-50%)!important}
     body.admin-body.owner-page .team-account-card label:has(>input[type="checkbox"])::before,body.admin-body.owner-page .team-action-dialog label:has(>input[type="checkbox"])::before{content:"";position:absolute;left:0;top:50%;width:44px;height:26px;box-sizing:border-box;border:1px solid #665879;border-radius:999px;background:#352b40;transform:translateY(-50%);transition:background .18s ease,border-color .18s ease}
     body.admin-body.owner-page .team-account-card label:has(>input[type="checkbox"])::after,body.admin-body.owner-page .team-action-dialog label:has(>input[type="checkbox"])::after{content:"";position:absolute;left:3px;top:50%;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0007;transform:translateY(-50%);transition:transform .18s ease}
@@ -62,7 +68,7 @@
     body.admin-body.owner-page .team-account-card label:has(>input[type="checkbox"]:checked)::after,body.admin-body.owner-page .team-action-dialog label:has(>input[type="checkbox"]:checked)::after{transform:translate(18px,-50%)}
     body.admin-body.owner-page .team-account-card label:has(>input[type="checkbox"]:focus-visible)::before,body.admin-body.owner-page .team-action-dialog label:has(>input[type="checkbox"]:focus-visible)::before{outline:3px solid #70b6ff80;outline-offset:2px}
     @media(max-width:600px){.team-account-card{padding:16px}}
-    @media(max-width:640px){.team-account-fields{grid-template-columns:1fr}}
+    @media(max-width:640px){.team-account-fields,.team-permissions{grid-template-columns:1fr}}
   </style>
 <script src="../assets/money-inputs.js?v=20261203.2"></script></head>
 <body class="admin-body owner-page dark-theme">
