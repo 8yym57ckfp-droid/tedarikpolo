@@ -54,7 +54,7 @@
   function nav(){
     const el=document.querySelector('.admin-nav'); if(!el)return;
     const brand=document.querySelector('.admin-side .logo');
-    if(brand){brand.href='dashboard.html';brand.innerHTML=brand.closest('.owner-dashboard-side')?'<span class="owner-brand-wordmark">Safe<span>Pays</span></span><small>OWNER PANEL</small>':'<img class="owner-brand-mark" src="../assets/safepays-mark.png?v=2" alt=""><span class="owner-brand-wordmark">Safe<span>Pays</span></span><small>OWNER PANEL</small>';}
+    if(brand){brand.href='dashboard.html';brand.innerHTML='<img class="owner-brand-mark" src="../assets/ecpay-mark-owner.svg?v=20261210.4" alt=""><span class="owner-brand-wordmark">EC <span>PAY</span></span><small>OWNER PANEL</small>';}
     const items=[
       ['GENEL',[['dashboard.html','home','Genel Bakış']]],
       ['İŞLEMLER',[['requests.html','clock','Beklenen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar']]],
