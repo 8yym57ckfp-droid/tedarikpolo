@@ -97,8 +97,8 @@ function rateSnapshotError(snapshot,settings){
   if(!Number.isFinite(market)||market<=0||!Number.isFinite(safeRate)||safeRate<=0)return {error:'rate_unavailable',message:'Güncel TRY/USDT kuru alınamıyor.'};
   if(!Number.isFinite(spread)||spread<0||spread>=market)return {error:'invalid_rate_spread',message:'Tanımlı kur farkı piyasa kurundan yüksek; TRY işlemleri güvenlik için durduruldu.'};
   if(!Number.isFinite(ageSeconds)||ageSeconds>maxAge)return {error:'rate_stale',message:'Döviz kuru güncellik süresini aştı; güvenliğiniz için işlem durduruldu.'};
-  if(minRate>0&&safeRate<minRate)return {error:'rate_below_configured_min',message:'Güncel Safepays kuru tanımlı güvenlik alt kurunun altında.'};
-  if(maxRate>0&&safeRate>maxRate)return {error:'rate_above_configured_max',message:'Güncel Safepays kuru tanımlı güvenlik üst kurunun üzerinde.'};
+  if(minRate>0&&safeRate<minRate)return {error:'rate_below_configured_min',message:'Güncel EC PAY kuru tanımlı güvenlik alt kurunun altında.'};
+  if(maxRate>0&&safeRate>maxRate)return {error:'rate_above_configured_max',message:'Güncel EC PAY kuru tanımlı güvenlik üst kurunun üzerinde.'};
   return null;
 }
 async function getCheckedRateSnapshot(settings){
@@ -109,7 +109,7 @@ async function getCheckedRateSnapshot(settings){
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, {recursive:true});
 function readDb(){ return JSON.parse(fs.readFileSync(DATA,'utf8')); }
 function writeDb(db){ fs.writeFileSync(DATA, JSON.stringify(db,null,2)); }
-function safeContentLink(value){const raw=String(value||'events.html').trim().slice(0,500);if(!raw||raw.startsWith('//')||raw.includes('\\'))return 'events.html';if(/^[a-z][a-z0-9+.-]*:/i.test(raw)&&!/^https:\/\//i.test(raw))return 'events.html';try{const url=new URL(raw,'https://safepays.invalid/');return url.origin==='https://safepays.invalid'||url.protocol==='https:'?raw:'events.html';}catch(_){return 'events.html';}}
+function safeContentLink(value){const raw=String(value||'events.html').trim().slice(0,500);if(!raw||raw.startsWith('//')||raw.includes('\\'))return 'events.html';if(/^[a-z][a-z0-9+.-]*:/i.test(raw)&&!/^https:\/\//i.test(raw))return 'events.html';try{const url=new URL(raw,'https://ecpay.invalid/');return url.origin==='https://ecpay.invalid'||url.protocol==='https:'?raw:'events.html';}catch(_){return 'events.html';}}
 function cleanPublishedContent(items){return (Array.isArray(items)?items:[]).filter(x=>x&&['news','event'].includes(x.kind)).slice(0,100).map(x=>({id:String(x.id||`content-${crypto.randomUUID()}`).slice(0,80),kind:x.kind,title:String(x.title||'').trim().slice(0,140),excerpt:String(x.excerpt||'').trim().slice(0,700),image:/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(x.image||''))&&String(x.image).length<=1500000?String(x.image):'',cta:String(x.cta||'').trim().slice(0,80),link:safeContentLink(x.link),published:x.published!==false,reward:String(x.reward||'').trim().slice(0,100),deadline:String(x.deadline||'').trim().slice(0,100),createdAt:x.createdAt||new Date().toISOString()})).filter(x=>x.title.length>=3&&x.excerpt.length>=3);}
 async function getPublishedContent(){if(pool){const r=await pool.query('SELECT content FROM site_content WHERE id=$1',['published-content']);return cleanPublishedContent(r.rows[0]?.content||[]);}const db=readDb();return cleanPublishedContent(db.publishedContent||[]);}
 async function savePublishedContent(items){const clean=cleanPublishedContent(items);if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['published-content',JSON.stringify(clean)]);else{const db=readDb();db.publishedContent=clean;writeDb(db);}return clean;}
@@ -163,7 +163,7 @@ async function telegramCall(tokenValue,method,payload){
 async function forwardSupportMessageToTelegram(ticket,message){
   try{
     const config=await getSupportTelegramConfig();if(!config.botToken||!config.chatIds?.length)return;
-    const summary=`SafePays destek · ${ticket.id}\nKonu: ${ticket.subject}\nÜye: ${ticket.userName||ticket.userId}\n\n${message.message||'(Ek dosya gönderildi)'}\n\nYanıt: /reply ${ticket.id} mesajınız`;
+    const summary=`EC PAY destek · ${ticket.id}\nKonu: ${ticket.subject}\nÜye: ${ticket.userName||ticket.userId}\n\n${message.message||'(Ek dosya gönderildi)'}\n\nYanıt: /reply ${ticket.id} mesajınız`;
     for(const chatId of config.chatIds){
       await telegramCall(config.botToken,'sendMessage',{chat_id:chatId,text:summary});
       for(const file of message.attachments||[]){
@@ -178,6 +178,8 @@ async function forwardSupportMessageToTelegram(ticket,message){
 function cleanTeamPermissions(value={}){
   return Object.fromEntries(Object.keys(DEFAULT_TEAM_PERMISSIONS).map(key=>[key,value?.[key]===true]));
 }
+function cleanTeamRole(value){return value==='support_staff'?'support_staff':'team_admin';}
+function permissionsForTeamRole(role,value={}){return cleanTeamRole(role)==='support_staff'?{dashboard:false,transactions:false,reports:false,wallets:false,support:true}:cleanTeamPermissions(value);}
 async function getRequestLimits(){
   let stored={};
   if(pool){const result=await pool.query('SELECT content FROM site_content WHERE id=$1',['request-limits']);stored=result.rows[0]?.content||{};}
@@ -261,6 +263,18 @@ async function saveOwnerSecuritySettings(value){
   else{const db=readDb();db.ownerSecuritySettings=settings;writeDb(db);}
   return settings;
 }
+async function getTeamCompanyVisibility(){
+  let stored={};
+  if(pool){const result=await pool.query('SELECT content FROM site_content WHERE id=$1',['team-company-visibility']);stored=result.rows[0]?.content||{};}
+  else stored=readDb().teamCompanyVisibility||{};
+  return {enabled:stored.enabled!==false};
+}
+async function saveTeamCompanyVisibility(value){
+  const settings={enabled:value?.enabled===true,updatedAt:new Date().toISOString()};
+  if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['team-company-visibility',JSON.stringify(settings)]);
+  else{const db=readDb();db.teamCompanyVisibility=settings;writeDb(db);}
+  return settings;
+}
 async function verifyOwnerActionTotp(code){
   if(!(await getOwnerSecuritySettings()).requireActionTotp)return true;
   return /^\d{6}$/.test(String(code||''))&&!!ADMIN_TOTP_SECRET&&verifyTotp(ADMIN_TOTP_SECRET,String(code));
@@ -268,7 +282,7 @@ async function verifyOwnerActionTotp(code){
 function makeLegacyTeamAccount(){
   if(!TEAM_ADMIN_EMAIL||!TEAM_ADMIN_PASSWORD||!TEAM_ADMIN_TOTP_SECRET)return null;
   if(TEAM_ADMIN_EMAIL.toLowerCase()===ADMIN_EMAIL.toLowerCase()||TEAM_ADMIN_PASSWORD===ADMIN_PASSWORD||TEAM_ADMIN_TOTP_SECRET===ADMIN_TOTP_SECRET)return null;
-  return {id:'TEAM-ADMIN-001',email:TEAM_ADMIN_EMAIL.toLowerCase(),passwordHash:hashPassword(TEAM_ADMIN_PASSWORD),totpSecret:TEAM_ADMIN_TOTP_SECRET,twoFactorEnabled:true,active:true,permissions:{...DEFAULT_TEAM_PERMISSIONS},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  return {id:'TEAM-ADMIN-001',email:TEAM_ADMIN_EMAIL.toLowerCase(),passwordHash:hashPassword(TEAM_ADMIN_PASSWORD),totpSecret:TEAM_ADMIN_TOTP_SECRET,twoFactorEnabled:true,active:true,accessRole:'team_admin',permissions:{...DEFAULT_TEAM_PERMISSIONS},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 async function bootstrapTeamAccounts(){
   const existing=await getTeamAccounts();
@@ -277,14 +291,14 @@ async function bootstrapTeamAccounts(){
   await saveTeamAccount(account);
 }
 async function getTeamAccounts(){
-  if(pool){const result=await pool.query('SELECT id,email,display_name AS "displayName",password_hash AS "passwordHash",totp_secret AS "totpSecret",two_factor_enabled AS "twoFactorEnabled",active,permissions,wallet_limit AS "walletLimit",collateral_total AS "collateralTotal",collateral_balance AS "collateralBalance",currency,commission_percent AS "commissionPercent",allow_self_disable AS "allowSelfDisable",allow_team_wallet_limit_changes AS "allowTeamWalletLimitChanges",collateral_auto_pause AS "collateralAutoPause",collateral_pause_percent AS "collateralPausePercent",collateral_paused AS "collateralPaused",deposits_paused AS "depositsPaused",require_chain_verification AS "requireChainVerification",show_deposit_company_name AS "showDepositCompanyName",show_withdrawal_company_name AS "showWithdrawalCompanyName",deleted_at AS "deletedAt",created_at AS "createdAt",updated_at AS "updatedAt" FROM team_accounts ORDER BY created_at');return result.rows.map(account=>({...account,displayName:String(account.displayName||'').trim()||account.id,currency:account.currency==='TRY'?'TRY':'USDT',walletLimit:Number(account.walletLimit||0),collateralTotal:Number(account.collateralTotal||0),collateralBalance:Number(account.collateralBalance||0),commissionPercent:Number(account.commissionPercent??3),collateralPausePercent:Number(account.collateralPausePercent??80),allowSelfDisable:!!account.allowSelfDisable,allowTeamWalletLimitChanges:account.allowTeamWalletLimitChanges!==false,collateralAutoPause:!!account.collateralAutoPause,collateralPaused:!!account.collateralPaused,depositsPaused:!!account.depositsPaused,requireChainVerification:account.requireChainVerification!==false,showDepositCompanyName:account.showDepositCompanyName!==false,showWithdrawalCompanyName:account.showWithdrawalCompanyName!==false,permissions:cleanTeamPermissions(account.permissions)}));}
-  return (readDb().teamAccounts||[]).map(account=>({...account,displayName:String(account.displayName||'').trim()||account.id,currency:account.currency==='TRY'?'TRY':'USDT',walletLimit:Number(account.walletLimit||0),collateralTotal:Number(account.collateralTotal||0),collateralBalance:Number(account.collateralBalance||0),commissionPercent:Number(account.commissionPercent??3),collateralPausePercent:Number(account.collateralPausePercent??80),allowSelfDisable:!!account.allowSelfDisable,allowTeamWalletLimitChanges:account.allowTeamWalletLimitChanges!==false,collateralAutoPause:!!account.collateralAutoPause,collateralPaused:!!account.collateralPaused,depositsPaused:!!account.depositsPaused,requireChainVerification:account.requireChainVerification!==false,showDepositCompanyName:account.showDepositCompanyName!==false,showWithdrawalCompanyName:account.showWithdrawalCompanyName!==false,permissions:cleanTeamPermissions(account.permissions)}));
+  if(pool){const result=await pool.query('SELECT id,email,display_name AS "displayName",password_hash AS "passwordHash",totp_secret AS "totpSecret",two_factor_enabled AS "twoFactorEnabled",active,access_role AS "accessRole",permissions,wallet_limit AS "walletLimit",collateral_total AS "collateralTotal",collateral_balance AS "collateralBalance",currency,commission_percent AS "commissionPercent",allow_self_disable AS "allowSelfDisable",allow_team_wallet_limit_changes AS "allowTeamWalletLimitChanges",collateral_auto_pause AS "collateralAutoPause",collateral_pause_percent AS "collateralPausePercent",collateral_paused AS "collateralPaused",deposits_paused AS "depositsPaused",require_chain_verification AS "requireChainVerification",show_deposit_company_name AS "showDepositCompanyName",show_withdrawal_company_name AS "showWithdrawalCompanyName",deleted_at AS "deletedAt",created_at AS "createdAt",updated_at AS "updatedAt" FROM team_accounts ORDER BY created_at');return result.rows.map(account=>({...account,accessRole:cleanTeamRole(account.accessRole),displayName:String(account.displayName||'').trim()||account.id,currency:account.currency==='TRY'?'TRY':'USDT',walletLimit:Number(account.walletLimit||0),collateralTotal:Number(account.collateralTotal||0),collateralBalance:Number(account.collateralBalance||0),commissionPercent:Number(account.commissionPercent??3),collateralPausePercent:Number(account.collateralPausePercent??80),allowSelfDisable:!!account.allowSelfDisable,allowTeamWalletLimitChanges:account.allowTeamWalletLimitChanges!==false,collateralAutoPause:!!account.collateralAutoPause,collateralPaused:!!account.collateralPaused,depositsPaused:!!account.depositsPaused,requireChainVerification:account.requireChainVerification!==false,showDepositCompanyName:account.showDepositCompanyName!==false,showWithdrawalCompanyName:account.showWithdrawalCompanyName!==false,permissions:permissionsForTeamRole(account.accessRole,account.permissions)}));}
+  return (readDb().teamAccounts||[]).map(account=>({...account,accessRole:cleanTeamRole(account.accessRole),displayName:String(account.displayName||'').trim()||account.id,currency:account.currency==='TRY'?'TRY':'USDT',walletLimit:Number(account.walletLimit||0),collateralTotal:Number(account.collateralTotal||0),collateralBalance:Number(account.collateralBalance||0),commissionPercent:Number(account.commissionPercent??3),collateralPausePercent:Number(account.collateralPausePercent??80),allowSelfDisable:!!account.allowSelfDisable,allowTeamWalletLimitChanges:account.allowTeamWalletLimitChanges!==false,collateralAutoPause:!!account.collateralAutoPause,collateralPaused:!!account.collateralPaused,depositsPaused:!!account.depositsPaused,requireChainVerification:account.requireChainVerification!==false,showDepositCompanyName:account.showDepositCompanyName!==false,showWithdrawalCompanyName:account.showWithdrawalCompanyName!==false,permissions:permissionsForTeamRole(account.accessRole,account.permissions)}));
 }
 async function saveTeamAccount(account){
-  if(pool){await pool.query('INSERT INTO team_accounts (id,email,display_name,password_hash,totp_secret,two_factor_enabled,active,permissions,wallet_limit,collateral_total,collateral_balance,currency,commission_percent,allow_self_disable,allow_team_wallet_limit_changes,collateral_auto_pause,collateral_pause_percent,collateral_paused,deposits_paused,require_chain_verification,show_deposit_company_name,show_withdrawal_company_name,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) ON CONFLICT (id) DO UPDATE SET email=EXCLUDED.email,display_name=EXCLUDED.display_name,password_hash=EXCLUDED.password_hash,totp_secret=EXCLUDED.totp_secret,two_factor_enabled=EXCLUDED.two_factor_enabled,active=EXCLUDED.active,permissions=EXCLUDED.permissions,wallet_limit=EXCLUDED.wallet_limit,collateral_total=EXCLUDED.collateral_total,collateral_balance=EXCLUDED.collateral_balance,currency=EXCLUDED.currency,commission_percent=EXCLUDED.commission_percent,allow_self_disable=EXCLUDED.allow_self_disable,allow_team_wallet_limit_changes=EXCLUDED.allow_team_wallet_limit_changes,collateral_auto_pause=EXCLUDED.collateral_auto_pause,collateral_pause_percent=EXCLUDED.collateral_pause_percent,collateral_paused=EXCLUDED.collateral_paused,deposits_paused=EXCLUDED.deposits_paused,require_chain_verification=EXCLUDED.require_chain_verification,show_deposit_company_name=EXCLUDED.show_deposit_company_name,show_withdrawal_company_name=EXCLUDED.show_withdrawal_company_name,updated_at=EXCLUDED.updated_at',[account.id,account.email,String(account.displayName||account.id),account.passwordHash,account.totpSecret||null,!!account.twoFactorEnabled,account.active!==false,JSON.stringify(cleanTeamPermissions(account.permissions)),Number(account.walletLimit||0),Number(account.collateralTotal||0),Number(account.collateralBalance||0),account.currency==='TRY'?'TRY':'USDT',Number(account.commissionPercent||0),!!account.allowSelfDisable,account.allowTeamWalletLimitChanges!==false,!!account.collateralAutoPause,Number(account.collateralPausePercent??80),!!account.collateralPaused,!!account.depositsPaused,account.requireChainVerification!==false,account.showDepositCompanyName!==false,account.showWithdrawalCompanyName!==false,account.createdAt||new Date().toISOString(),account.updatedAt||new Date().toISOString()]);return;}
-  const db=readDb();db.teamAccounts=Array.isArray(db.teamAccounts)?db.teamAccounts:[];const index=db.teamAccounts.findIndex(item=>item.id===account.id);const clean={...account,permissions:cleanTeamPermissions(account.permissions),updatedAt:account.updatedAt||new Date().toISOString()};if(index<0)db.teamAccounts.push(clean);else db.teamAccounts[index]=clean;writeDb(db);
+  if(pool){await pool.query('INSERT INTO team_accounts (id,email,display_name,password_hash,totp_secret,two_factor_enabled,active,access_role,permissions,wallet_limit,collateral_total,collateral_balance,currency,commission_percent,allow_self_disable,allow_team_wallet_limit_changes,collateral_auto_pause,collateral_pause_percent,collateral_paused,deposits_paused,require_chain_verification,show_deposit_company_name,show_withdrawal_company_name,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25) ON CONFLICT (id) DO UPDATE SET email=EXCLUDED.email,display_name=EXCLUDED.display_name,password_hash=EXCLUDED.password_hash,totp_secret=EXCLUDED.totp_secret,two_factor_enabled=EXCLUDED.two_factor_enabled,active=EXCLUDED.active,access_role=EXCLUDED.access_role,permissions=EXCLUDED.permissions,wallet_limit=EXCLUDED.wallet_limit,collateral_total=EXCLUDED.collateral_total,collateral_balance=EXCLUDED.collateral_balance,currency=EXCLUDED.currency,commission_percent=EXCLUDED.commission_percent,allow_self_disable=EXCLUDED.allow_self_disable,allow_team_wallet_limit_changes=EXCLUDED.allow_team_wallet_limit_changes,collateral_auto_pause=EXCLUDED.collateral_auto_pause,collateral_pause_percent=EXCLUDED.collateral_pause_percent,collateral_paused=EXCLUDED.collateral_paused,deposits_paused=EXCLUDED.deposits_paused,require_chain_verification=EXCLUDED.require_chain_verification,show_deposit_company_name=EXCLUDED.show_deposit_company_name,show_withdrawal_company_name=EXCLUDED.show_withdrawal_company_name,updated_at=EXCLUDED.updated_at',[account.id,account.email,String(account.displayName||account.id),account.passwordHash,account.totpSecret||null,!!account.twoFactorEnabled,account.active!==false,cleanTeamRole(account.accessRole),JSON.stringify(permissionsForTeamRole(account.accessRole,account.permissions)),Number(account.walletLimit||0),Number(account.collateralTotal||0),Number(account.collateralBalance||0),account.currency==='TRY'?'TRY':'USDT',Number(account.commissionPercent||0),!!account.allowSelfDisable,account.allowTeamWalletLimitChanges!==false,!!account.collateralAutoPause,Number(account.collateralPausePercent??80),!!account.collateralPaused,!!account.depositsPaused,account.requireChainVerification!==false,account.showDepositCompanyName!==false,account.showWithdrawalCompanyName!==false,account.createdAt||new Date().toISOString(),account.updatedAt||new Date().toISOString()]);return;}
+  const db=readDb();db.teamAccounts=Array.isArray(db.teamAccounts)?db.teamAccounts:[];const index=db.teamAccounts.findIndex(item=>item.id===account.id);const clean={...account,accessRole:cleanTeamRole(account.accessRole),permissions:permissionsForTeamRole(account.accessRole,account.permissions),updatedAt:account.updatedAt||new Date().toISOString()};if(index<0)db.teamAccounts.push(clean);else db.teamAccounts[index]=clean;writeDb(db);
 }
-function publicTeamAccount(account,metrics={}){const commissionPercent=Number(account.commissionPercent??3),collateralTotal=Math.max(0,Number(metrics.collateralTotal??account.collateralTotal??0)),collateralExposure=Number(metrics.collateralExposure||0),collateralAutoPause=!!account.collateralAutoPause,collateralPausePercent=Number(account.collateralPausePercent??80),atPauseThreshold=collateralTotal>0&&collateralExposure>=collateralTotal*(collateralAutoPause?collateralPausePercent:100)/100,collateralPaused=!!account.collateralPaused||atPauseThreshold,investmentCapacityPaused=Number(metrics.investmentCapacityAvailable||0)<=0;return {id:account.id,displayName:String(account.displayName||'').trim()||account.id,email:account.email,currency:account.currency==='TRY'?'TRY':'USDT',active:account.active!==false,deletedAt:account.deletedAt||null,depositsPaused:!!account.depositsPaused,investmentCapacityPaused,acceptingDeposits:account.active!==false&&!account.depositsPaused&&!collateralPaused&&!investmentCapacityPaused,twoFactorEnabled:!!account.twoFactorEnabled,twoFactorSetupPending:!!account.totpSecret&&!account.twoFactorEnabled,permissions:cleanTeamPermissions(account.permissions),walletLimit:Number(account.walletLimit||0),collateralTotal,collateralBalance:Number(account.collateralBalance||0),collateralExposure,collateralAvailable:Math.max(0,collateralTotal-collateralExposure),paidChecks:Number(metrics.paidChecks||0),investmentsReceived:Number(metrics.investmentsReceived||0),pendingInvestments:Number(metrics.pendingInvestments||0),repayments:Number(metrics.repayments||0),investmentCapacityAvailable:Number(metrics.investmentCapacityAvailable||0),cashBalance:Number(metrics.cashBalance||0),manualCashAdjustment:Number(metrics.manualCashAdjustment||0),commissionPercent,commissionEarned:Number(metrics.commissionEarnedToday||0)*commissionPercent/100,commissionEarnedLifetime:Number(metrics.commissionEarned||0)*commissionPercent/100,allowSelfDisable:!!account.allowSelfDisable,allowTeamWalletLimitChanges:account.allowTeamWalletLimitChanges!==false,showDepositCompanyName:account.showDepositCompanyName!==false,showWithdrawalCompanyName:account.showWithdrawalCompanyName!==false,collateralAutoPause,collateralPausePercent,collateralPaused,requireChainVerification:account.requireChainVerification!==false,createdAt:account.createdAt||null,updatedAt:account.updatedAt||null};}
+function publicTeamAccount(account,metrics={}){const commissionPercent=Number(account.commissionPercent??3),collateralTotal=Math.max(0,Number(metrics.collateralTotal??account.collateralTotal??0)),collateralExposure=Number(metrics.collateralExposure||0),collateralAutoPause=!!account.collateralAutoPause,collateralPausePercent=Number(account.collateralPausePercent??80),atPauseThreshold=collateralTotal>0&&collateralExposure>=collateralTotal*(collateralAutoPause?collateralPausePercent:100)/100,collateralPaused=!!account.collateralPaused||atPauseThreshold,investmentCapacityPaused=Number(metrics.investmentCapacityAvailable||0)<=0;return {id:account.id,displayName:String(account.displayName||'').trim()||account.id,email:account.email,accessRole:cleanTeamRole(account.accessRole),currency:account.currency==='TRY'?'TRY':'USDT',active:account.active!==false,deletedAt:account.deletedAt||null,depositsPaused:!!account.depositsPaused,investmentCapacityPaused,acceptingDeposits:account.active!==false&&!account.depositsPaused&&!collateralPaused&&!investmentCapacityPaused,twoFactorEnabled:!!account.twoFactorEnabled,twoFactorSetupPending:!!account.totpSecret&&!account.twoFactorEnabled,permissions:permissionsForTeamRole(account.accessRole,account.permissions),walletLimit:Number(account.walletLimit||0),collateralTotal,collateralBalance:Number(account.collateralBalance||0),collateralExposure,collateralAvailable:Math.max(0,collateralTotal-collateralExposure),paidChecks:Number(metrics.paidChecks||0),investmentsReceived:Number(metrics.investmentsReceived||0),pendingInvestments:Number(metrics.pendingInvestments||0),repayments:Number(metrics.repayments||0),investmentCapacityAvailable:Number(metrics.investmentCapacityAvailable||0),cashBalance:Number(metrics.cashBalance||0),manualCashAdjustment:Number(metrics.manualCashAdjustment||0),commissionPercent,commissionEarned:Number(metrics.commissionEarnedToday||0)*commissionPercent/100,commissionEarnedLifetime:Number(metrics.commissionEarned||0)*commissionPercent/100,allowSelfDisable:!!account.allowSelfDisable,allowTeamWalletLimitChanges:account.allowTeamWalletLimitChanges!==false,showDepositCompanyName:true,showWithdrawalCompanyName:true,collateralAutoPause,collateralPausePercent,collateralPaused,requireChainVerification:account.requireChainVerification!==false,createdAt:account.createdAt||null,updatedAt:account.updatedAt||null};}
 function readTeamControls(value={},current={},creating=false){
   const number=(key,fallback)=>value[key]===undefined?Number(current[key]??fallback):Number(value[key]);
   const walletLimit=number('walletLimit',0),collateralTotal=number('collateralTotal',0),collateralBalance=number('collateralBalance',creating?collateralTotal:0),collateralPausePercent=number('collateralPausePercent',80),commissionPercent=number('commissionPercent',3),currency=value.currency===undefined?(current.currency==='TRY'?'TRY':'USDT'):String(value.currency).toUpperCase();
@@ -292,11 +306,11 @@ function readTeamControls(value={},current={},creating=false){
   if(!Number.isInteger(walletLimit)||walletLimit<0||walletLimit>5000||![collateralTotal,collateralBalance,collateralPausePercent,commissionPercent].every(Number.isFinite)||collateralTotal<0||collateralBalance<0||collateralPausePercent<0||collateralPausePercent>100||commissionPercent<0||commissionPercent>100)return null;
   const allowSelfDisable=value.allowSelfDisable===undefined?!!current.allowSelfDisable:!!value.allowSelfDisable;
   const allowTeamWalletLimitChanges=value.allowTeamWalletLimitChanges===undefined?current.allowTeamWalletLimitChanges!==false:!!value.allowTeamWalletLimitChanges;
-  const showDepositCompanyName=value.showDepositCompanyName===undefined?current.showDepositCompanyName!==false:!!value.showDepositCompanyName;
-  const showWithdrawalCompanyName=value.showWithdrawalCompanyName===undefined?current.showWithdrawalCompanyName!==false:!!value.showWithdrawalCompanyName;
+
+
   const collateralAutoPause=value.collateralAutoPause===undefined?!!current.collateralAutoPause:!!value.collateralAutoPause;
   if(collateralAutoPause&&collateralTotal<=0)return null;
-  return {walletLimit,collateralTotal,collateralBalance,commissionPercent,allowSelfDisable,allowTeamWalletLimitChanges,showDepositCompanyName,showWithdrawalCompanyName,collateralAutoPause,collateralPausePercent,currency};
+  return {walletLimit,collateralTotal,collateralBalance,commissionPercent,allowSelfDisable,allowTeamWalletLimitChanges,collateralAutoPause,collateralPausePercent,currency};
 }
 async function clearTeamSessions(accountId){
   if(pool){await pool.query("DELETE FROM staff_sessions WHERE portal='admin' AND subject_id=$1",[accountId]);return;}
@@ -478,7 +492,7 @@ async function pgInit(){
   await pool.query('CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC)');
   await pool.query(`CREATE TABLE IF NOT EXISTS team_accounts (
   id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, display_name TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL, totp_secret TEXT,
-    two_factor_enabled BOOLEAN NOT NULL DEFAULT FALSE, active BOOLEAN NOT NULL DEFAULT TRUE,
+    two_factor_enabled BOOLEAN NOT NULL DEFAULT FALSE, active BOOLEAN NOT NULL DEFAULT TRUE, access_role TEXT NOT NULL DEFAULT 'team_admin',
     permissions JSONB NOT NULL DEFAULT '{"dashboard":true,"transactions":true,"reports":true,"wallets":true,"support":true}'::jsonb,
     wallet_limit INTEGER NOT NULL DEFAULT 0, collateral_total NUMERIC(20,8) NOT NULL DEFAULT 0,
     collateral_balance NUMERIC(20,8) NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'USDT', allow_self_disable BOOLEAN NOT NULL DEFAULT FALSE,
@@ -492,6 +506,7 @@ async function pgInit(){
     show_withdrawal_company_name BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await pool.query("ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS access_role TEXT NOT NULL DEFAULT 'team_admin'");
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS wallet_limit INTEGER NOT NULL DEFAULT 0');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS collateral_total NUMERIC(20,8) NOT NULL DEFAULT 0');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS collateral_balance NUMERIC(20,8) NOT NULL DEFAULT 0');
@@ -503,6 +518,7 @@ async function pgInit(){
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS collateral_pause_percent NUMERIC(5,2) NOT NULL DEFAULT 80');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS collateral_paused BOOLEAN NOT NULL DEFAULT FALSE');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS deposits_paused BOOLEAN NOT NULL DEFAULT FALSE');
+  await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS currency_changed_at TIMESTAMPTZ');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS require_chain_verification BOOLEAN NOT NULL DEFAULT TRUE');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS show_deposit_company_name BOOLEAN NOT NULL DEFAULT TRUE');
   await pool.query('ALTER TABLE team_accounts ADD COLUMN IF NOT EXISTS show_withdrawal_company_name BOOLEAN NOT NULL DEFAULT TRUE');
@@ -728,7 +744,7 @@ function normalizePhone(p){let v=String(p||'').replace(/[\s().-]/g,''); if(v.sta
 function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
 function validPhone(v){return /^\+90\d{10}$/.test(normalizePhone(v));}
 function sendFile(req,res){
-  let url=decodeURIComponent(req.url.split('?')[0]); if(url==='/') url='/index.html';
+  let url=decodeURIComponent(req.url.split('?')[0]); if(url==='/') url='/index.html'; if(url==='/api-test'||url==='/api-test/') url='/api-test/index.html';
   if(url.includes('..')) return json(res,400,{error:'bad_path'});
   const file=path.join(ROOT,url);
   fs.stat(file,(err,st)=>{if(err||!st.isFile())return json(res,404,{error:'not_found'});const ext=path.extname(file).toLowerCase();const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(file).pipe(res);});
@@ -917,7 +933,7 @@ function transactionTeamId(transaction,allTransactions,walletById){
 }
 async function teamOwnsTransaction(teamId,transaction,allTransactions){
   if(!teamId||!transaction)return false;
-  if(transaction.type==='withdrawal'&&transaction.status==='pending')return String(transaction.claimedByTeamId||'')===String(teamId);
+  if(transaction.type==='withdrawal'&&transaction.status==='pending')return String(transaction.claimedByTeamId||transaction.teamAccountId||'')===String(teamId);
   const wallets=await getWalletAddresses();
   return transactionTeamId(transaction,allTransactions,new Map(wallets.map(wallet=>[wallet.id,wallet])))===teamId;
 }
@@ -1030,7 +1046,11 @@ function investmentLimitError(settings,usage,teamId,amount,currency,{preparing=f
   if(preparing&&limits.pendingCountLimit>0&&team.pendingCount+1>limits.pendingCountLimit)return fail('team','pending_count');
   return null;
 }
-function pendingOverflowPriority(settings,usage){const threshold=Number(settings?.pendingOverflowThreshold||0),teamId=String(settings?.pendingOverflowTeamId||'');if(threshold<=0||!teamId)return '';return [...usage.teams.values()].some(team=>Number(team.pendingCount||0)>threshold)?teamId:'';}
+function pendingOverflowPriority(settings,usage){
+  const threshold=Number(settings?.pendingOverflowThreshold||0),teamId=String(settings?.pendingOverflowTeamId||'');
+  if(threshold<=0||!teamId)return '';
+  return [...usage.teams.values()].some(team=>Number(team.pendingCount||0)>threshold)?teamId:'';
+}
 function applyPendingOverflowPriority(settings,usage){if(!settings._routingBase)settings._routingBase={routingMode:settings.routingMode,preferredTeamId:settings.preferredTeamId};settings.routingMode=settings._routingBase.routingMode;settings.preferredTeamId=settings._routingBase.preferredTeamId;const teamId=pendingOverflowPriority(settings,usage);if(teamId){settings.routingMode='preferred';settings.preferredTeamId=teamId;}return teamId;}
 function investmentLimitMessage(result,currency='USDT'){
   const label=result?.scope==='global'?'Genel yatırım dağıtım': 'Bu ekibin yatırım dağıtım';
@@ -1059,6 +1079,8 @@ async function getTeamCollateralExposure(client,teamId){
 }
 function isValidNetwork(n){return n==='TRC20'||n==='ERC20';}
 function isValidWalletNetwork(n){return isValidNetwork(n)||n==='BANK';}
+function depositCurrencyForNetwork(network){return network==='BANK'?'TRY':isValidNetwork(network)?'USDT':null;}
+function hasDepositAmountPrecision(amount,currency){return Number.isFinite(amount)&&Number(amount.toFixed(currency==='TRY'?2:8))===amount;}
 function isValidAddress(n,a){
   const v=String(a||'').trim();
   if(n==='TRC20') return /^T[1-9A-HJ-NP-Za-km-z]{20,40}$/.test(v);
@@ -1125,7 +1147,7 @@ function clearExpiredLock(tx){return tx.lockedBy && tx.lockedAt && (Date.now()-n
 
 async function route(req,res){
   if(req.method==='OPTIONS') return json(res,204,{});
-  if(req.url==='/api/health' && req.method==='GET') return json(res,200,{ok:true,service:'safepays-api',version:PACKAGE_VERSION});
+  if(req.url==='/api/health' && req.method==='GET') return json(res,200,{ok:true,service:'ecpay-api',version:PACKAGE_VERSION});
   if(req.url==='/api/public/stats' && req.method==='GET')return json(res,200,await getPublicStats(),{'Cache-Control':'public, max-age=30'});
   if(new URL(req.url,'http://localhost').pathname==='/api/telegram/webhook'&&req.method==='POST'){
     const config=await getSupportTelegramConfig();
@@ -1151,7 +1173,51 @@ async function route(req,res){
   await refreshTransactionExpiry();
   const requestPath=new URL(req.url,'http://localhost').pathname;
   const isStaffApi=requestPath==='/api/owner'||requestPath.startsWith('/api/owner/')||requestPath==='/api/admin'||requestPath.startsWith('/api/admin/');
-  if(requestPath.startsWith('/api/')&&!isStaffApi&&!['/api/system/maintenance','/api/telegram/webhook'].includes(requestPath)&&!requestPath.startsWith('/api/partner/v1/')&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
+  if(requestPath.startsWith('/api/')&&!isStaffApi&&!['/api/system/maintenance','/api/telegram/webhook'].includes(requestPath)&&!requestPath.startsWith('/api/partner/v1/')&&!requestPath.startsWith('/api/partner/sandbox/v1/')&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
+  if(requestPath.startsWith('/api/partner/sandbox/v1/') || requestPath.startsWith('/api/owner/sandbox/partners')){
+    const sandboxState=async()=>{if(pool){const r=await pool.query('SELECT content FROM site_content WHERE id=$1',['partner-sandbox-state']);return r.rows[0]?.content||{keys:[],transactions:[]};}return readDb().partnerSandboxState||{keys:[],transactions:[]};};
+    const saveSandboxState=async state=>{if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['partner-sandbox-state',JSON.stringify(state)]);else{const db=readDb();db.partnerSandboxState=state;writeDb(db);}};
+    const hashSandboxKey=value=>crypto.createHash('sha256').update(String(value||'')).digest('hex');
+    if(requestPath==='/api/owner/sandbox/partners'&&req.method==='POST'){
+      const owner=await ownerAuth(req);if(!owner)return json(res,401,{error:'unauthorized'});
+      const b=await body(req);if(!(await verifyOwnerActionTotp(String(b.ownerTotpCode||''))))return json(res,401,{error:'invalid_2fa_code',message:'Sandbox anahtarı oluşturmak için Owner doğrulaması gerekli.'});const name=String(b.name||'').trim().slice(0,80);if(name.length<2)return json(res,400,{error:'partner_name_required'});
+      const state=await sandboxState(),id='SBX-'+crypto.randomBytes(8).toString('hex').toUpperCase(),apiKey='ecpay_test_'+crypto.randomBytes(32).toString('hex');
+      state.keys.push({id,name,keyHash:hashSandboxKey(apiKey),createdAt:new Date().toISOString(),active:true});
+      await saveSandboxState(state);addAudit('sandbox_partner_key_created',name,{integrationId:id});
+      return json(res,201,{ok:true,partner:{id,name,createdAt:state.keys[state.keys.length-1].createdAt},apiKey,message:'Anahtarı şimdi kopyalayın; tekrar gösterilmez.'});
+    }
+    if(requestPath==='/api/owner/sandbox/partners'&&req.method==='GET'){
+      const owner=await ownerAuth(req);if(!owner)return json(res,401,{error:'unauthorized'});
+      const state=await sandboxState();return json(res,200,{partners:state.keys.map(({keyHash,...x})=>x),transactions:state.transactions.length});
+    }
+    const revoke=requestPath.match(/^\/api\/owner\/sandbox\/partners\/([^/]+)\/revoke$/);
+    if(revoke&&req.method==='POST'){
+      const owner=await ownerAuth(req);if(!owner)return json(res,401,{error:'unauthorized'});const b=await body(req);if(!(await verifyOwnerActionTotp(String(b.ownerTotpCode||''))))return json(res,401,{error:'invalid_2fa_code',message:'Sandbox anahtarını iptal etmek için Owner doğrulaması gerekli.'});
+      const state=await sandboxState(),key=state.keys.find(x=>x.id===revoke[1]);if(!key)return json(res,404,{error:'partner_not_found'});key.active=false;await saveSandboxState(state);return json(res,200,{ok:true});
+    }
+    if(requestPath.startsWith('/api/partner/sandbox/v1/')){
+      const bearer=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'').trim(),state=await sandboxState(),partner=state.keys.find(x=>x.active&&constantTimeStringEqual(x.keyHash,hashSandboxKey(bearer)));
+      if(!partner)return json(res,401,{error:'invalid_sandbox_credentials'});
+      const createMatch=requestPath.match(/^\/api\/partner\/sandbox\/v1\/(deposits|withdrawals)$/);
+      if(createMatch&&req.method==='POST'){
+        const b=await body(req),reference=String(b.reference||'').trim().slice(0,120),amount=Number(b.amount),currency=String(b.currency||'TRY').toUpperCase();
+        if(!reference||!Number.isFinite(amount)||amount<=0||amount>100000000||!['TRY','USDT'].includes(currency))return json(res,400,{error:'invalid_test_transaction'});
+        if(state.transactions.some(x=>x.partnerId===partner.id&&x.reference===reference))return json(res,409,{error:'duplicate_reference'});
+        if(state.transactions.filter(x=>x.partnerId===partner.id).length>=1000)return json(res,429,{error:'sandbox_partner_limit_reached',message:'Bu test partneri için sandbox kayıt sınırına ulaşıldı.'});
+        const item={id:'TEST-'+crypto.randomBytes(8).toString('hex').toUpperCase(),partnerId:partner.id,reference,type:createMatch[1]==='deposits'?'deposit':'withdrawal',amount,currency,status:'pending',isSynthetic:true,createdAt:new Date().toISOString()};
+        state.transactions.push(item);await saveSandboxState(state);
+        return json(res,201,{ok:true,test:true,reference,status:item.status,type:item.type,amount,currency});
+      }
+      const statusMatch=requestPath.match(/^\/api\/partner\/sandbox\/v1\/transactions\/([^/]+)$/);
+      if(statusMatch&&req.method==='GET'){
+        const item=state.transactions.find(x=>x.partnerId===partner.id&&x.reference===decodeURIComponent(statusMatch[1]));
+        if(!item)return json(res,404,{error:'test_transaction_not_found'});
+        return json(res,200,{test:true,reference:item.reference,type:item.type,amount:item.amount,currency:item.currency,status:item.status,createdAt:item.createdAt});
+      }
+      return json(res,404,{error:'sandbox_route_not_found'});
+    }
+    return json(res,404,{error:'sandbox_route_not_found'});
+  }
   if(requestPath.startsWith('/api/partner/v1/')){
     const integrations=async()=>{if(pool){const result=await pool.query('SELECT content FROM site_content WHERE id=$1',['partner-integrations']);return Array.isArray(result.rows[0]?.content)?result.rows[0].content:[];}return Array.isArray(readDb().partnerIntegrations)?readDb().partnerIntegrations:[];};
     const saveIntegrations=async items=>{if(pool)await pool.query('INSERT INTO site_content (id,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()',['partner-integrations',JSON.stringify(items)]);else{const db=readDb();db.partnerIntegrations=items;writeDb(db);}};
@@ -1232,9 +1298,10 @@ async function route(req,res){
     if(account.twoFactorEnabled&&(!account.totpSecret||!await consumeLoginTotp(account.totpSecret,`team:${account.id}`,code))){await recordLoginFailure(throttleKeys);addAudit('team_login_failed',email,{...requestAuditMeta(req),reason:'invalid_2fa'});return json(res,401,{error:'invalid_2fa_code'});}
     await clearAccountLoginFailures(throttleKeys);
     await clearTeamSessions(account.id);
-    const t=token(),session={adminId:account.id,email:account.email,role:'team_admin',active:account.active!==false,permissions:cleanTeamPermissions(account.permissions),expires:Date.now()+STAFF_TTL};await saveStaffSession(t,'admin',session);
+    const accessRole=cleanTeamRole(account.accessRole),role=accessRole==='support_staff'?'support_staff':'team_admin';
+    const t=token(),session={adminId:account.id,email:account.email,role,active:account.active!==false,permissions:permissionsForTeamRole(accessRole,account.permissions),expires:Date.now()+STAFF_TTL};await saveStaffSession(t,'admin',session);
     addAudit('team_admin_login',account.email,requestAuditMeta(req));
-    return json(res,200,{ok:true,admin:{id:account.id,email:account.email,role:'team_admin',permissions:cleanTeamPermissions(account.permissions)},expiresIn:STAFF_SESSION_TTL_SECONDS},{'Set-Cookie':sessionCookie(ADMIN_COOKIE,t,STAFF_TTL)});
+    return json(res,200,{ok:true,admin:{id:account.id,email:account.email,role,accessRole,permissions:permissionsForTeamRole(accessRole,account.permissions)},expiresIn:STAFF_SESSION_TTL_SECONDS},{'Set-Cookie':sessionCookie(ADMIN_COOKIE,t,STAFF_TTL)});
   }
   if(req.url==='/api/admin/logout' && req.method==='POST'){
     const c=parseCookies(req)[ADMIN_COOKIE]||'';if(c)await deleteStaffSession(c,'admin');return json(res,200,{ok:true},{'Set-Cookie':clearCookie(ADMIN_COOKIE)});
@@ -1357,6 +1424,13 @@ async function route(req,res){
     const settings=await saveOwnerSecuritySettings(b);addAudit('owner_action_2fa_policy_updated',owner.email,{requireActionTotp:settings.requireActionTotp});
     return json(res,200,{ok:true,settings});
   }
+  if(req.url==='/api/owner/team-company-visibility'&&['GET','POST'].includes(req.method)){
+    if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
+    if(req.method==='GET')return json(res,200,{settings:await getTeamCompanyVisibility()});
+    const b=await body(req);if(typeof b.enabled!=='boolean')return json(res,400,{error:'invalid_team_company_visibility'});
+    const settings=await saveTeamCompanyVisibility(b);addAudit('team_company_visibility_updated',owner.email,{enabled:settings.enabled});
+    return json(res,200,{ok:true,settings});
+  }
   if(new URL(req.url,'http://localhost').pathname==='/api/owner/member-pages-access'&&['GET','POST'].includes(req.method)){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
     if(req.method==='GET')return json(res,200,{access:await getMemberPagesAccess()});
@@ -1413,7 +1487,9 @@ async function route(req,res){
     return json(res,200,{adjustments});
   }
   if(req.url==='/api/admin/me' && req.method==='GET'){
-    if(!teamAdmin)return json(res,owner?403:401,{error:owner?'team_admin_only':'unauthorized'});const settings=(await getTeamAccounts()).find(account=>account.id===teamAdmin.adminId);const metrics=settings?await getTeamMetrics([settings]):new Map();const teamMetrics=metrics.get(teamAdmin.adminId)||{},companyVisibility=await getTeamCompanyVisibility(),exposure=Number(teamMetrics.collateralExposure||0),collateralTotal=Number(teamMetrics.collateralTotal??settings?.collateralTotal??0),commissionPercent=Number(settings?.commissionPercent??3),currency=settings?.currency==='TRY'?'TRY':'USDT',collateralAutoPause=!!settings?.collateralAutoPause,collateralPausePercent=Number(settings?.collateralPausePercent??80),atPauseThreshold=collateralTotal>0&&exposure>=collateralTotal*(collateralAutoPause?collateralPausePercent:100)/100,collateralPaused=!!settings?.collateralPaused||atPauseThreshold,depositsPaused=!!settings?.depositsPaused,active=settings?.active!==false,investmentCapacityPaused=Number(teamMetrics.investmentCapacityAvailable||0)<=0;return json(res,200,{admin:{id:teamAdmin.adminId,displayName:String(settings?.displayName||'').trim()||teamAdmin.adminId,email:teamAdmin.email,role:teamAdmin.role,currency,active,depositsPaused,acceptingDeposits:active&&!depositsPaused&&!collateralPaused&&!investmentCapacityPaused,investmentCapacityPaused,permissions:cleanTeamPermissions(teamAdmin.permissions),companyNameVisible:companyVisibility.enabled,showDepositCompanyName:settings?.showDepositCompanyName!==false,showWithdrawalCompanyName:settings?.showWithdrawalCompanyName!==false,allowSelfDisable:!!settings?.allowSelfDisable,allowTeamWalletLimitChanges:settings?.allowTeamWalletLimitChanges!==false,collateralBalance:Number(settings?.collateralBalance||0),collateralTotal,collateralExposure:exposure,collateralAvailable:Math.max(0,collateralTotal-exposure),paidChecks:Number(teamMetrics.paidChecks||0),investmentsReceived:Number(teamMetrics.investmentsReceived||0),pendingInvestments:Number(teamMetrics.pendingInvestments||0),repayments:Number(teamMetrics.repayments||0),investmentCapacityAvailable:Number(teamMetrics.investmentCapacityAvailable||0),cashBalance:Number(teamMetrics.cashBalance||0),manualCashAdjustment:Number(teamMetrics.manualCashAdjustment||0),commissionPercent,commissionEarned:Number(teamMetrics.commissionEarnedToday||0)*commissionPercent/100,commissionEarnedLifetime:Number(teamMetrics.commissionEarned||0)*commissionPercent/100,financeDate:financeDateKey(),collateralAutoPause,collateralPausePercent,collateralPaused}},{'Set-Cookie':sessionCookie(ADMIN_COOKIE,parseCookies(req)[ADMIN_COOKIE],STAFF_TTL)});
+    if(!teamAdmin)return json(res,owner?403:401,{error:owner?'team_admin_only':'unauthorized'});const settings=(await getTeamAccounts()).find(account=>account.id===teamAdmin.adminId);if(!settings)return json(res,401,{error:'team_account_unavailable'});
+    if(cleanTeamRole(settings.accessRole)==='support_staff')return json(res,200,{admin:{id:settings.id,displayName:String(settings.displayName||'').trim()||'Destek Ekibi',email:settings.email,role:'support_staff',accessRole:'support_staff',permissions:permissionsForTeamRole('support_staff')}},{'Set-Cookie':sessionCookie(ADMIN_COOKIE,parseCookies(req)[ADMIN_COOKIE],STAFF_TTL)});
+    const metrics=await getTeamMetrics([settings]),teamMetrics=metrics.get(teamAdmin.adminId)||{},companyVisibility=await getTeamCompanyVisibility(),exposure=Number(teamMetrics.collateralExposure||0),collateralTotal=Number(teamMetrics.collateralTotal??settings.collateralTotal??0),commissionPercent=Number(settings.commissionPercent??3),currency=settings.currency==='TRY'?'TRY':'USDT',collateralAutoPause=!!settings.collateralAutoPause,collateralPausePercent=Number(settings.collateralPausePercent??80),atPauseThreshold=collateralTotal>0&&exposure>=collateralTotal*(collateralAutoPause?collateralPausePercent:100)/100,collateralPaused=!!settings.collateralPaused||atPauseThreshold,depositsPaused=!!settings.depositsPaused,active=settings.active!==false,investmentCapacityPaused=Number(teamMetrics.investmentCapacityAvailable||0)<=0;return json(res,200,{admin:{id:teamAdmin.adminId,displayName:String(settings.displayName||'').trim()||teamAdmin.adminId,email:teamAdmin.email,role:'team_admin',accessRole:cleanTeamRole(settings.accessRole),currency,active,depositsPaused,acceptingDeposits:active&&!depositsPaused&&!collateralPaused&&!investmentCapacityPaused,investmentCapacityPaused,permissions:permissionsForTeamRole(settings.accessRole,teamAdmin.permissions),companyNameVisible:companyVisibility.enabled,showDepositCompanyName:true,showWithdrawalCompanyName:true,allowSelfDisable:!!settings.allowSelfDisable,allowTeamWalletLimitChanges:settings.allowTeamWalletLimitChanges!==false,collateralBalance:Number(settings.collateralBalance||0),collateralTotal,collateralExposure:exposure,collateralAvailable:Math.max(0,collateralTotal-exposure),paidChecks:Number(teamMetrics.paidChecks||0),investmentsReceived:Number(teamMetrics.investmentsReceived||0),pendingInvestments:Number(teamMetrics.pendingInvestments||0),repayments:Number(teamMetrics.repayments||0),investmentCapacityAvailable:Number(teamMetrics.investmentCapacityAvailable||0),cashBalance:Number(teamMetrics.cashBalance||0),manualCashAdjustment:Number(teamMetrics.manualCashAdjustment||0),commissionPercent,commissionEarned:Number(teamMetrics.commissionEarnedToday||0)*commissionPercent/100,commissionEarnedLifetime:Number(teamMetrics.commissionEarned||0)*commissionPercent/100,financeDate:financeDateKey(),collateralAutoPause,collateralPausePercent,collateralPaused}},{'Set-Cookie':sessionCookie(ADMIN_COOKIE,parseCookies(req)[ADMIN_COOKIE],STAFF_TTL)});
   }
   if(new URL(req.url,'http://localhost').pathname==='/api/admin/team/change-password'&&req.method==='POST'){
     if(!teamAdmin)return json(res,owner?403:401,{error:owner?'team_admin_only':'unauthorized'});
@@ -1429,11 +1505,13 @@ async function route(req,res){
   }
   if(new URL(req.url,'http://localhost').pathname==='/api/admin/team/issues'&&req.method==='GET'){
     if(!teamAdmin)return json(res,owner?403:401,{error:owner?'team_admin_only':'unauthorized'});
+    if(teamAdmin.role==='support_staff')return json(res,403,{error:'support_role_read_only'});
     const reports=pool?(await pool.query('SELECT id,subject,description,status,reply,replied_by AS "repliedBy",created_at AS "createdAt",updated_at AS "updatedAt" FROM team_issue_reports WHERE team_account_id=$1 ORDER BY created_at DESC LIMIT 30',[teamAdmin.adminId])).rows:(readDb().teamIssueReports||[]).filter(item=>item.teamAccountId===teamAdmin.adminId).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,30);
-    return json(res,200,{reports});
+    return json(res,200,{reports:reports.map(item=>({...item,repliedBy:item.reply?'Yönetici':null}))});
   }
   if(new URL(req.url,'http://localhost').pathname==='/api/admin/team/issues'&&req.method==='POST'){
     if(!teamAdmin)return json(res,owner?403:401,{error:owner?'team_admin_only':'unauthorized'});
+    if(teamAdmin.role==='support_staff')return json(res,403,{error:'support_role_read_only'});
     const account=(await getTeamAccounts()).find(item=>item.id===teamAdmin.adminId);if(!account)return json(res,404,{error:'team_account_not_found'});
     const b=await body(req,1900000),category=String(b.category||'Sorun bildirimi').trim().slice(0,100),description=String(b.description||'').trim().slice(0,12000),image=String(b.imageData||'');
     if(description.length<8)return json(res,400,{error:'issue_description_required',message:'Sorunu en az 8 karakterle açıklayın.'});
@@ -1460,6 +1538,11 @@ async function route(req,res){
     catch(error){return json(res,400,{error:'invalid_public_stats_display',message:error.message});}
   }
   const adminPath=new URL(req.url,'http://localhost').pathname;
+  if(teamAdmin?.role==='support_staff'){
+    const safeRead=req.method==='GET'&&(adminPath==='/api/admin/support/tickets'||adminPath==='/api/admin/support-history');
+    const safeWrite=req.method==='POST'&&(adminPath==='/api/admin/logout'||adminPath==='/api/admin/team/change-password'||adminPath==='/api/admin/verify-2fa'||/^\/api\/admin\/support\/(?:team-issues|tickets)\/[^/]+\/messages$/.test(adminPath));
+    if(!safeRead&&!safeWrite)return json(res,403,{error:'support_role_forbidden',message:'Destek ekibi yalnızca destek taleplerine ve sonuçlanmış işlem geçmişine erişebilir.'});
+  }
   const adminQuery=new URL(req.url,'http://localhost');
   const requestedTestRunId=String(adminQuery.searchParams.get('testRunId')||'').trim()||null;
   const requestedTestRun=requestedTestRunId?await getSyntheticFinanceRun(requestedTestRunId):null;
@@ -1500,6 +1583,15 @@ async function route(req,res){
     addAudit('deposit_settings_updated',owner.email,{requireTxId:settings.requireTxId,requireWithdrawalTxHash:settings.requireWithdrawalTxHash});
     return json(res,200,{ok:true,settings});
   }
+  if(adminPath==='/api/admin/support-history'&&req.method==='GET'){
+    if(!teamAdmin||teamAdmin.role!=='support_staff')return json(res,403,{error:'support_role_required'});
+    const query=new URL(req.url,'http://localhost'),statusFilter=query.searchParams.get('status'),typeFilter=query.searchParams.get('type'),limit=Math.min(200,Math.max(1,Number(query.searchParams.get('limit')||100))),offset=Math.max(0,Number(query.searchParams.get('offset')||0)),allowedStatuses=new Set(['approved','rejected','auto-rejected']);
+    if(statusFilter&&!allowedStatuses.has(statusFilter))return json(res,400,{error:'invalid_history_status'});
+    const [all,users,accounts]=await Promise.all([getTransactions(),getUsers(),getTeamAccounts()]),userMap=new Map(users.map(user=>[String(user.id),user])),teamMap=new Map(accounts.map(account=>[String(account.id),account]));
+    const rows=all.filter(tx=>!tx.isSynthetic&&allowedStatuses.has(tx.status)&&(!statusFilter||tx.status===statusFilter)&&(!typeFilter||(['deposit','withdrawal'].includes(typeFilter)&&tx.type===typeFilter))&&(tx.teamAccountId||tx.claimedByTeamId)).sort((a,b)=>new Date(b.decisionAt||b.createdAt||0)-new Date(a.decisionAt||a.createdAt||0));
+    const items=rows.slice(offset,offset+limit).map(tx=>{const user=userMap.get(String(tx.userId))||{},team=teamMap.get(String(tx.claimedByTeamId||tx.teamAccountId));return {id:tx.id,type:tx.type,amount:Number(tx.receivedAmount??tx.amount??0),currency:tx.currency||'USDT',network:tx.network||'',status:tx.status,createdAt:tx.createdAt,decisionAt:tx.decisionAt||null,rejectionReason:tx.rejectionReason||null,userId:tx.userId,memberName:[user.firstName,user.lastName].filter(Boolean).join(' ').trim()||user.username||tx.userId,username:user.username||'',teamName:team?.displayName||team?.email||'—'};});
+    return json(res,200,{items,total:rows.length,limit,offset,readOnly:true});
+  }
   const adminUrl=new URL(req.url,'http://localhost');
   if(adminUrl.pathname==='/api/admin/team-accounts'&&req.method==='POST'){
     if(!owner)return json(res,403,{error:'owner_only'});
@@ -1510,13 +1602,13 @@ async function route(req,res){
     if(email===ADMIN_EMAIL.toLowerCase())return json(res,400,{error:'team_email_matches_owner',message:'Ekip hesabı e-postası yönetici hesabından farklı olmalı.'});
     if(password.length<12)return json(res,400,{error:'invalid_team_password',message:'Ekip hesabı parolası en az 12 karakter olmalı.'});
     if(password===ADMIN_PASSWORD)return json(res,400,{error:'team_password_matches_owner',message:'Güvenlik için ekip hesabına yönetici parolasından farklı bir parola belirleyin.'});
-    const controls=readTeamControls(b,{},true);if(!controls)return json(res,400,{error:'invalid_team_settings',message:'Cüzdan sınırı, teminat ve otomatik duraklatma değerlerini kontrol edin.'});
+    const accessRole=cleanTeamRole(b.accessRole),controls=accessRole==='support_staff'?{currency:'USDT',walletLimit:0,collateralTotal:0,collateralBalance:0,commissionPercent:0,allowSelfDisable:false,allowTeamWalletLimitChanges:false,collateralAutoPause:false,collateralPausePercent:0}:readTeamControls(b,{},true);if(!controls)return json(res,400,{error:'invalid_team_settings',message:'Cüzdan sınırı, teminat ve otomatik duraklatma değerlerini kontrol edin.'});
     const accounts=await getTeamAccounts();if(accounts.some(account=>account.email.toLowerCase()===email))return json(res,409,{error:'team_email_in_use'});
     const suppliedSecret=String(b.totpSecret||'').replace(/[\s-]/g,'').replace(/=+$/,'').toUpperCase();
     if(suppliedSecret&&!/^[A-Z2-7]{16,64}$/.test(suppliedSecret))return json(res,400,{error:'invalid_team_totp_secret',message:'2FA anahtarı 16–64 karakter uzunluğunda Base32 olmalı (A–Z ve 2–7).'});
-    const now=new Date().toISOString(),secret=suppliedSecret||null,account={id:`TEAM-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,displayName,email,passwordHash:hashPassword(password),totpSecret:secret,twoFactorEnabled:false,active:true,depositsPaused:false,permissions:cleanTeamPermissions(b.permissions||DEFAULT_TEAM_PERMISSIONS),...controls,collateralPaused:false,createdAt:now,updatedAt:now};
+    const now=new Date().toISOString(),secret=suppliedSecret||null,account={id:`TEAM-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,displayName,email,passwordHash:hashPassword(password),totpSecret:secret,twoFactorEnabled:false,active:true,depositsPaused:false,accessRole,permissions:permissionsForTeamRole(accessRole,b.permissions||DEFAULT_TEAM_PERMISSIONS),...controls,collateralPaused:false,createdAt:now,updatedAt:now};
     await saveTeamAccount(account);addAudit('team_account_created',admin.email,{teamAccountId:account.id,email:account.email});
-    const label=encodeURIComponent(`SafePays:${account.email}`),issuer=encodeURIComponent('SafePays');
+    const label=encodeURIComponent(`EC PAY:${account.email}`),issuer=encodeURIComponent('EC PAY');
     return json(res,201,{ok:true,account:publicTeamAccount(account),...(secret?{twoFactorSetup:{secret,otpauthUrl:`otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`}}:{})});
   }
   const teamRepaymentMatch=adminUrl.pathname.match(/^\/api\/admin\/team-accounts\/([^/]+)\/repayment$/);
@@ -1578,8 +1670,8 @@ async function route(req,res){
       return json(res,200,{ok:true,account:publicTeamAccount(account)});
     }
     if(action==='begin_2fa'){
-      account.totpSecret=base32Encode(crypto.randomBytes(20));account.twoFactorEnabled=false;account.updatedAt=now;await saveTeamAccount(account);await clearTeamSessions(id);
-      const label=encodeURIComponent(`SafePays:${account.email}`),issuer=encodeURIComponent('SafePays');
+      const wasEnabled=!!account.twoFactorEnabled;account.totpSecret=base32Encode(crypto.randomBytes(20));account.twoFactorEnabled=false;account.updatedAt=now;await saveTeamAccount(account);await clearTeamSessions(id);addAudit('team_account_2fa_reset_started',admin.email,{teamAccountId:id,teamEmail:account.email,previouslyEnabled:wasEnabled,sessionsCleared:true});
+      const label=encodeURIComponent(`EC PAY:${account.email}`),issuer=encodeURIComponent('EC PAY');
       return json(res,200,{ok:true,account:publicTeamAccount(account),secret:account.totpSecret,otpauthUrl:`otpauth://totp/${label}?secret=${account.totpSecret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`});
     }
     if(action==='verify_2fa'){
@@ -1613,7 +1705,7 @@ async function route(req,res){
     else if(wasCollateralPaused)account.collateralPaused=false;
     if(b.permissions!==undefined)account.permissions=cleanTeamPermissions(b.permissions);
     account.updatedAt=now;await saveTeamAccount(account);if(b.email!==undefined||!!b.password||b.permissions!==undefined||twoFactorSetup)await clearTeamSessions(id);addAudit('team_account_updated',admin.email,{teamAccountId:id,emailChanged:b.email!==undefined,passwordChanged:!!b.password,twoFactorSecretChanged:!!twoFactorSetup,twoFactorEnabled:account.twoFactorEnabled,active:account.active,depositsPaused:account.depositsPaused,permissions:account.permissions,walletLimit:account.walletLimit,collateralExposure:currentExposure,commissionPercent:account.commissionPercent});
-    const label=encodeURIComponent(`SafePays:${account.email}`),issuer=encodeURIComponent('SafePays');
+    const label=encodeURIComponent(`EC PAY:${account.email}`),issuer=encodeURIComponent('EC PAY');
     return json(res,200,{ok:true,account:publicTeamAccount(account,teamMetrics),...(twoFactorSetup?{twoFactorSetup:{secret:twoFactorSetup,otpauthUrl:`otpauth://totp/${label}?secret=${twoFactorSetup}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`}}:{})});
   }
   if(adminUrl.pathname==='/api/admin/synthetic-finance/status' && req.method==='GET'){
@@ -1921,6 +2013,7 @@ async function route(req,res){
     if(depositWallet?.teamId&&!walletTeam)return json(res,409,{error:'team_not_found',message:'Seçilen cüzdanın ekip hesabı bulunamadı.'});
     if(selectedTeam&&walletTeam&&String(selectedTeam.id)!==String(walletTeam.id))return json(res,400,{error:'wallet_team_mismatch',message:'Seçilen cüzdan, seçilen ekibe bağlı değil. Ekip ve cüzdanı kontrol edin.'});
       const targetTeam=walletTeam||selectedTeam;
+     if(type==='withdrawal'&&status==='pending'&&targetTeam&&(targetTeam.active===false||targetTeam.deletedAt||cleanTeamRole(targetTeam.accessRole)!=='team_admin'))return json(res,400,{error:'invalid_withdrawal_team',message:'Bekleyen çekim yalnızca etkin bir finans ekibine yönlendirilebilir.'});
     if(depositWallet&&network&&network!==depositWallet.network)return json(res,400,{error:'invalid_deposit_wallet',message:'Seçilen cüzdanın ağı ile işlem ağını eşleştirin.'});
     if(type==='withdrawal'&&((requestedCurrency||targetTeam?.currency)==='TRY'?network!=='BANK':!isValidNetwork(network)))return json(res,400,{error:'invalid_withdrawal_destination',message:'TRY çekimleri için banka IBAN’ı, USDT çekimleri için TRC20 veya ERC20 seçin.'});
     if(type==='withdrawal'&&!isValidAddress(network,address))return json(res,400,{error:'invalid_withdrawal_destination',message:network==='BANK'?'Geçerli bir Türkiye IBAN’ı girin.':'Çekim adresi seçilen ağla uyuşmuyor.'});
@@ -1945,7 +2038,8 @@ async function route(req,res){
       if(type==='deposit'&&network==='BANK'&&currency!=='TRY'){if(pool)await client.query('ROLLBACK');return json(res,400,{error:'invalid_deposit_wallet',message:'Banka IBAN’ı yalnızca TRY para birimli ekiplerde kullanılabilir.'});}
       if(targetTeam&&currency!==(targetTeam.currency==='TRY'?'TRY':'USDT'))throw new Error('team_currency_mismatch');
       if((user.balanceCurrency||'USDT')!==currency){const adopted=await adoptUserCurrencyForFirstTransaction(user.id,currency,{client,dbState:db});if(!adopted)throw new Error('user_currency_mismatch');user.balanceCurrency=currency;}
-      tx={id,userId:user.id,type,amount,currency,network:type==='withdrawal'?network:(depositWallet?.network||network||null),address:type==='withdrawal'?address:(depositWallet?.address||address||null),companyName:companyName||null,status,createdAt,expiresAt:status==='pending'?new Date(new Date(createdAt).getTime()+TX_CONTROL.autoRejectMinutes*60000).toISOString():null,txHash:null,requestedAmount:amount,receivedAmount:null,decisionBy:status==='approved'?owner.email:null,decisionAt:status==='approved'?createdAt:null,walletId:depositWallet?.id||null,teamAccountId:targetTeam?.id||null,requestKey:requestKey||null,isSynthetic:false,testRunId:null};
+       const assignedWithdrawalTeamId=type==='withdrawal'&&status==='pending'?targetTeam?.id||null:null;
+       tx={id,userId:user.id,type,amount,currency,network:type==='withdrawal'?network:(depositWallet?.network||network||null),address:type==='withdrawal'?address:(depositWallet?.address||address||null),companyName:companyName||null,status,createdAt,expiresAt:status==='pending'?new Date(new Date(createdAt).getTime()+TX_CONTROL.autoRejectMinutes*60000).toISOString():null,txHash:null,requestedAmount:amount,receivedAmount:null,decisionBy:status==='approved'?owner.email:null,decisionAt:status==='approved'?createdAt:null,walletId:depositWallet?.id||null,teamAccountId:targetTeam?.id||null,claimedByTeamId:assignedWithdrawalTeamId,claimedAt:assignedWithdrawalTeamId?now:null,requestKey:requestKey||null,isSynthetic:false,testRunId:null};
       if(tx.teamAccountId&&type==='deposit'&&status==='approved'){
         if(pool){const lockedTeam=await client.query('SELECT currency FROM team_accounts WHERE id=$1 FOR UPDATE',[tx.teamAccountId]);if(lockedTeam.rows[0]){const capacity=await getTeamInvestmentCapacity(client,tx.teamAccountId,null,lockedTeam.rows[0].currency);if(amount>capacity.available+1e-8)throw new Error('team_investment_capacity_exceeded');}}
         else{const team=(db.teamAccounts||[]).find(item=>item.id===tx.teamAccountId);if(team){const metrics=teamCollateralMetrics(tx.teamAccountId,db.transactions||[],db.walletAddresses||[],db.depositIntents||[],db.teamCapacityAdjustments||[]);if(amount>metrics.investmentCapacityAvailableRaw+1e-8)throw new Error('team_investment_capacity_exceeded');}}
@@ -2068,21 +2162,25 @@ async function route(req,res){
       transactions=transactions.filter(item=>{
         if((item.currency||'USDT')!==currency)return false;
         return item.type==='withdrawal'&&item.status==='pending'
-          ?(!item.claimedByTeamId||String(item.claimedByTeamId)===String(teamAdmin.adminId))
+          ?(!item.claimedByTeamId&&!item.teamAccountId||String(item.claimedByTeamId||item.teamAccountId)===String(teamAdmin.adminId))
           :String(transactionTeamId(item,all,walletById)||'')===String(teamAdmin.adminId);
       });
     }
     const memberById=teamAdmin&&!owner?new Map((await getUsers()).map(user=>[String(user.id),user])):null;
+    const companyVisibility=teamAdmin&&!owner?await getTeamCompanyVisibility():{enabled:true};
     return json(res,200,{transactions:transactions.map(item=>{
-      const teamId=item.type==='withdrawal'&&item.status==='pending'?(item.claimedByTeamId||null):transactionTeamId(item,all,walletById);
+      const teamId=item.type==='withdrawal'&&item.status==='pending'?(item.claimedByTeamId||item.teamAccountId||null):transactionTeamId(item,all,walletById);
       const team=teamId?teamById.get(String(teamId)):null;
       const bankTransfer=item.network==='BANK';const chainVerificationRequired=item.isSynthetic||bankTransfer?false:(team?team.requireChainVerification!==false:true)&&!(item.type==='deposit'&&!item.txHash&&!depositSettings.requireTxId);const payoutTxHashRequired=!item.isSynthetic&&!bankTransfer&&item.type==='withdrawal'&&(teamId?depositSettings.requireWithdrawalTxHash!==false:chainVerificationRequired);
       const syntheticWallet=item.isSynthetic&&item.type==='deposit'?walletForSyntheticDeposit(item,syntheticWallets):null;
       const presented=syntheticWallet?{...item,walletId:syntheticWallet.id,address:syntheticWallet.address}:item;
+       const ibanKey=value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+       const presentedIbanKey=ibanKey(presented.address);
+       const depositWallet=item.type==='deposit'&&bankTransfer?(walletById.get(String(presented.walletId||item.walletId||''))||wallets.find(wallet=>String(wallet.network||'').toUpperCase()==='BANK'&&presentedIbanKey&&ibanKey(wallet.address)===presentedIbanKey&&(!teamId||String(wallet.teamId||'')===String(teamId)))||null):null;
       const safe=value=>owner&&requestedTestRunId?value:safeTransaction(value);
       const member=memberById?.get(String(item.userId));
-      const maskedUnclaimedIban=teamAdmin&&!owner&&item.type==='withdrawal'&&item.network==='BANK'&&item.status==='pending'&&String(item.claimedByTeamId||'')!==String(teamAdmin.adminId),visibilityTeam=team||(teamAdmin&&!owner?teamById.get(String(teamAdmin.adminId)):null),hideCompanyName=teamAdmin&&!owner&&((item.type==='deposit'&&visibilityTeam?.showDepositCompanyName===false)||(item.type==='withdrawal'&&visibilityTeam?.showWithdrawalCompanyName===false));
-      return {...safe(presented),...(hideCompanyName?{companyName:null}:{}),...(maskedUnclaimedIban?{address:maskBankIban(item.address)}:{}),...(member?{member:safeTeamMember(member)}:{}),teamAccountId:teamId||null,claimedByTeamId:item.claimedByTeamId||null,claimedAt:item.claimedAt||null,teamName:team?.displayName||team?.email||(item.type==='withdrawal'&&item.status==='pending'?'Havuzda':null),teamDisplayName:team?.displayName||team?.email||null,teamEmail:team?.email||null,payoutWalletLabel:item.payoutWalletId?(walletById.get(String(item.payoutWalletId))?.label||walletById.get(String(item.payoutWalletId))?.bankName||walletById.get(String(item.payoutWalletId))?.network||'—'):null,chainVerificationRequired,payoutTxHashRequired,isTestData:!!item.isSynthetic};
+       const maskedUnclaimedIban=teamAdmin&&!owner&&item.type==='withdrawal'&&item.network==='BANK'&&item.status==='pending'&&String(item.claimedByTeamId||item.teamAccountId||'')!==String(teamAdmin.adminId),hideCompanyName=teamAdmin&&!owner&&!companyVisibility.enabled;
+      return {...safe(presented),depositWalletIban:item.type==='deposit'&&bankTransfer?(depositWallet?.address||presented.address||null):null,depositWalletAccountHolder:item.type==='deposit'&&bankTransfer?(depositWallet?.accountHolder||null):null,...(hideCompanyName?{companyName:null}:{}),...(maskedUnclaimedIban?{address:maskBankIban(item.address)}:{}),...(member?{member:safeTeamMember(member)}:{}),teamAccountId:teamId||null,claimedByTeamId:item.claimedByTeamId||null,claimedAt:item.claimedAt||null,teamName:team?.displayName||team?.email||(item.type==='withdrawal'&&item.status==='pending'?'Havuzda':null),teamDisplayName:team?.displayName||team?.email||null,teamEmail:team?.email||null,payoutWalletLabel:item.payoutWalletId?(walletById.get(String(item.payoutWalletId))?.label||walletById.get(String(item.payoutWalletId))?.bankName||walletById.get(String(item.payoutWalletId))?.network||'—'):null,chainVerificationRequired,payoutTxHashRequired,isTestData:!!item.isSynthetic};
     })});
   }
   const payoutReceiptMatch=adminQuery.pathname.match(/^\/api\/admin\/transactions\/([^/]+)\/payout-receipt$/);
@@ -2172,6 +2270,7 @@ async function route(req,res){
       if((await getWalletAddresses()).some(w=>w.network===network&&String(w.address).toLowerCase()===address.toLowerCase()))return json(res,409,{error:'wallet_exists'});
       const teamId=owner?(String(b.teamId||'').trim()||null):(teamAdmin?.adminId||null),accounts=await getTeamAccounts(),assignedTeam=teamId?accounts.find(account=>account.id===teamId):null;
       if(teamId&&!assignedTeam)return json(res,400,{error:'invalid_team_account'});
+      if(teamAdmin&&!owner&&teamAdmin.currency==='TRY'&&network!=='BANK')return json(res,400,{error:'wallet_currency_mismatch',message:'TRY ekip hesapları yalnızca banka IBAN’ı ekleyebilir.'});
       if(teamAdmin&&!owner&&assignedTeam?.allowTeamWalletLimitChanges===false&&[b.minDepositAmount,b.maxDepositAmount].some(value=>value!==undefined&&value!==null&&String(value).trim()!==''))return json(res,403,{error:'team_wallet_limits_disabled',message:'Owner bu ekip için yatırım alt/üst limit değiştirme yetkisini kapattı.'});
       if(network==='BANK'&&assignedTeam&&assignedTeam.currency!=='TRY')return json(res,400,{error:'wallet_currency_mismatch',message:'Banka IBAN’ı TRY para birimli ekip hesabına bağlanmalıdır.'});
       if(teamId&&!(await walletTeamAllowed(teamId)))return json(res,409,{error:'team_wallet_limit_reached',message:'Bu ekibin kayıtlı cüzdan sınırına ulaşıldı.'});
@@ -2222,11 +2321,11 @@ async function route(req,res){
   }
   if(new URL(req.url,'http://localhost').pathname==='/api/admin/support/tickets' && req.method==='GET'){
     if(!admin)return json(res,401,{error:'unauthorized'});
-    if(teamAdmin&&!owner)return json(res,403,{error:'owner_only',message:'Destek talepleri yalnızca Owner panelinden yönetilir.'});
+    if(teamAdmin&&!owner&&teamAdmin.role!=='support_staff')return json(res,403,{error:'owner_only',message:'Destek talepleri yalnızca yetkili destek hesabından yönetilir.'});
     let tickets;
     if(pool){const r=await pool.query('SELECT t.id,t.user_id AS "userId",t.subject,t.status,t.created_at AS "createdAt",t.updated_at AS "updatedAt",u.email,u.first_name AS "firstName",u.last_name AS "lastName" FROM support_tickets t JOIN users u ON u.id=t.user_id ORDER BY t.updated_at DESC');const ids=r.rows.map(x=>x.id);const m=ids.length?await pool.query('SELECT id,ticket_id AS "ticketId",sender_role AS "senderRole",sender_id AS "senderId",message,attachments,created_at AS "createdAt" FROM support_messages WHERE ticket_id=ANY($1::text[]) ORDER BY created_at',[ids]):{rows:[]};const byId=new Map();for(const msg of m.rows){if(!byId.has(msg.ticketId))byId.set(msg.ticketId,[]);byId.get(msg.ticketId).push(msg);}tickets=r.rows.map(({email,...ticket})=>({...ticket,...(owner?{email}:{}),messages:byId.get(ticket.id)||[]}));}
     else{const db=readDb(),users=db.users||[],messages=db.supportMessages||[];tickets=(db.supportTickets||[]).map(t=>{const user=users.find(u=>u.id===t.userId);return {...t,...(user?{user:owner?safeUser(user):safeTeamMember(user)}:{}),messages:messages.filter(m=>m.ticketId===t.id)}});}
-    if(owner){
+    if(owner||teamAdmin?.role==='support_staff'){
       const reports=pool?(await pool.query('SELECT id,team_account_id AS "teamAccountId",team_name AS "teamName",team_email AS "teamEmail",subject,description,image_data AS "imageData",image_mime AS "imageMime",image_name AS "imageName",status,reply,replied_by AS "repliedBy",created_at AS "createdAt",updated_at AS "updatedAt" FROM team_issue_reports ORDER BY updated_at DESC')).rows:(readDb().teamIssueReports||[]);
       const teamTickets=reports.map(issue=>({id:issue.id,userId:issue.teamAccountId,kind:'team_issue',firstName:issue.teamName,email:issue.teamEmail,subject:issue.subject,status:issue.status||'open',createdAt:issue.createdAt,updatedAt:issue.updatedAt,messages:[{id:`${issue.id}-initial`,senderRole:'team',senderId:issue.teamName,message:issue.description,attachments:issue.imageData?[{name:issue.imageName||'ekran-goruntusu',type:issue.imageMime||'image/png',data:issue.imageData}]:[],createdAt:issue.createdAt},...(issue.reply?[{id:`${issue.id}-reply`,senderRole:'admin',senderId:issue.repliedBy||'Owner',message:issue.reply,attachments:[],createdAt:issue.updatedAt}]:[])]}));
       tickets.push(...teamTickets);
@@ -2235,7 +2334,7 @@ async function route(req,res){
   }
   const teamIssueReplyMatch=new URL(req.url,'http://localhost').pathname.match(/^\/api\/admin\/support\/team-issues\/([^/]+)\/messages$/);
   if(teamIssueReplyMatch&&req.method==='POST'){
-    if(!admin)return json(res,401,{error:'unauthorized'});if(!owner)return json(res,403,{error:'owner_only'});
+    if(!admin)return json(res,401,{error:'unauthorized'});if(!owner&&teamAdmin?.role!=='support_staff')return json(res,403,{error:'owner_only'});
     const id=decodeURIComponent(teamIssueReplyMatch[1]),message=String((await body(req)).message||'').trim().slice(0,4000);if(!message)return json(res,400,{error:'empty_message'});const now=new Date().toISOString();
     if(pool){const updated=await pool.query("UPDATE team_issue_reports SET reply=$1,replied_by=$2,status='answered',updated_at=$3 WHERE id=$4 RETURNING id",[message,admin.email,now,id]);if(!updated.rows[0])return json(res,404,{error:'issue_not_found'});}
     else{const db=readDb(),issue=(db.teamIssueReports||[]).find(item=>item.id===id);if(!issue)return json(res,404,{error:'issue_not_found'});issue.reply=message;issue.repliedBy=admin.email;issue.status='answered';issue.updatedAt=now;writeDb(db);}
@@ -2243,7 +2342,7 @@ async function route(req,res){
   }
   const adminSupportMatch=new URL(req.url,'http://localhost').pathname.match(/^\/api\/admin\/support\/tickets\/([^/]+)\/messages$/);
   if(adminSupportMatch&&req.method==='POST'){
-    if(teamAdmin&&!owner)return json(res,403,{error:'owner_only',message:'Destek talepleri yalnızca Owner panelinden yönetilir.'});
+    if(teamAdmin&&!owner&&teamAdmin.role!=='support_staff')return json(res,403,{error:'owner_only',message:'Destek talepleri yalnızca yetkili destek hesabından yönetilir.'});
     if(!admin)return json(res,401,{error:'unauthorized'});const ticketId=decodeURIComponent(adminSupportMatch[1]),b=await body(req),message=String(b.message||'').trim().slice(0,4000);if(!message)return json(res,400,{error:'empty_message'});
     if(pool){const client=await pool.connect();try{await client.query('BEGIN');const ticket=await client.query("SELECT id,subject,user_id AS \"userId\" FROM support_tickets WHERE id=$1 AND status<>'closed' FOR UPDATE",[ticketId]);if(!ticket.rows[0]){await client.query('ROLLBACK');return json(res,404,{error:'ticket_not_found'});}const item={id:`MSG-${crypto.randomBytes(8).toString('hex').toUpperCase()}`,ticketId,senderRole:'admin',senderId:admin.email,message,attachments:[],createdAt:new Date().toISOString()};await client.query('INSERT INTO support_messages (id,ticket_id,sender_role,sender_id,message,attachments,created_at) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7)',[item.id,ticketId,item.senderRole,item.senderId,item.message,'[]',item.createdAt]);await client.query("UPDATE support_tickets SET status='open',updated_at=$1 WHERE id=$2",[item.createdAt,ticketId]);await client.query('COMMIT');addAudit('support_reply',admin.email,{ticketId});await forwardSupportMessageToTelegram({id:ticketId,subject:ticket.rows[0].subject,userId:ticket.rows[0].userId,userName:'Owner'},item);return json(res,201,{ok:true,message:item});}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}}
     const db=readDb(),ticket=(db.supportTickets||[]).find(x=>x.id===ticketId&&x.status!=='closed');if(!ticket)return json(res,404,{error:'ticket_not_found'});const item={id:`MSG-${crypto.randomBytes(8).toString('hex').toUpperCase()}`,ticketId,senderRole:'admin',senderId:admin.email,message,attachments:[],createdAt:new Date().toISOString()};db.supportMessages=db.supportMessages||[];db.supportMessages.push(item);ticket.status='open';ticket.updatedAt=item.createdAt;writeDb(db);addAudit('support_reply',admin.email,{ticketId});await forwardSupportMessageToTelegram({...ticket,userName:'Owner'},item);return json(res,201,{ok:true,message:item});
@@ -2259,7 +2358,7 @@ async function route(req,res){
     if(!owner)return json(res,403,{error:'owner_only'});
     const b=await body(req),id=String(b.transactionId||''),requestedTeamId=String(b.teamAccountId||'').trim()||null;
     if(!id)return json(res,400,{error:'transaction_id_required'});
-    const teams=await getTeamAccounts(),target=requestedTeamId?teams.find(item=>String(item.id)===requestedTeamId&&item.active!==false&&!item.deletedAt):null;
+    const teams=await getTeamAccounts(),target=requestedTeamId?teams.find(item=>String(item.id)===requestedTeamId&&item.active!==false&&!item.deletedAt&&cleanTeamRole(item.accessRole)==='team_admin'):null;
     if(requestedTeamId&&!target)return json(res,400,{error:'invalid_team',message:'Seçilen etkin ekip bulunamadı.'});
     let previousTeamId=null;const now=new Date().toISOString();
     if(pool){const client=await pool.connect();try{await client.query('BEGIN');const locked=await client.query('SELECT type,status,claimed_by_team_id AS "claimedByTeamId",team_account_id AS "teamAccountId",currency,is_synthetic AS "isSynthetic" FROM transactions WHERE id=$1 FOR UPDATE',[id]);const row=locked.rows[0];if(!row){await client.query('ROLLBACK');return json(res,404,{error:'transaction_not_found'});}if(row.type!=='withdrawal'||row.status!=='pending'||row.isSynthetic){await client.query('ROLLBACK');return json(res,409,{error:'withdrawal_not_assignable',message:'Yalnızca bekleyen gerçek çekimlerin ekip ataması değiştirilebilir.'});}if(target&&(target.currency==='TRY'?'TRY':'USDT')!==(row.currency||'USDT')){await client.query('ROLLBACK');return json(res,400,{error:'team_currency_mismatch',message:'Çekim ve ekip para birimleri eşleşmiyor.'});}previousTeamId=row.claimedByTeamId||row.teamAccountId||null;await client.query('UPDATE transactions SET claimed_by_team_id=$1,claimed_at=$2,team_account_id=$1,locked_by=NULL,locked_at=NULL WHERE id=$3',[requestedTeamId,requestedTeamId?now:null,id]);await client.query('COMMIT');}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}
@@ -2276,20 +2375,20 @@ async function route(req,res){
       const client=await pool.connect();
       try{
         await client.query('BEGIN');
-        const lock=await client.query('SELECT type,status,claimed_by_team_id AS "claimedByTeamId",is_synthetic AS "isSynthetic" FROM transactions WHERE id=$1 FOR UPDATE',[id]);
+        const lock=await client.query('SELECT type,status,claimed_by_team_id AS "claimedByTeamId",team_account_id AS "teamAccountId",is_synthetic AS "isSynthetic" FROM transactions WHERE id=$1 FOR UPDATE',[id]);
         const row=lock.rows[0];
         if(!row){await client.query('ROLLBACK');return json(res,404,{error:'transaction_not_found'});}
         if(row.type!=='withdrawal'||row.status!=='pending'||row.isSynthetic){await client.query('ROLLBACK');return json(res,409,{error:'withdrawal_not_claimable'});}
-        if(row.claimedByTeamId&&String(row.claimedByTeamId)!==String(teamAdmin.adminId)){await client.query('ROLLBACK');return json(res,409,{error:'withdrawal_claimed_by_another_team'});}
-        await client.query('UPDATE transactions SET claimed_by_team_id=$1,claimed_at=$2,locked_by=NULL,locked_at=NULL WHERE id=$3',[teamAdmin.adminId,now,id]);
+        if((row.claimedByTeamId||row.teamAccountId)&&String(row.claimedByTeamId||row.teamAccountId)!==String(teamAdmin.adminId)){await client.query('ROLLBACK');return json(res,409,{error:'withdrawal_claimed_by_another_team'});}
+        await client.query('UPDATE transactions SET claimed_by_team_id=$1,claimed_at=$2,team_account_id=$1,locked_by=NULL,locked_at=NULL WHERE id=$3',[teamAdmin.adminId,now,id]);
         await client.query('COMMIT');
       }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }else{
       const db=readDb(),row=(db.transactions||[]).find(item=>String(item.id)===id);
       if(!row)return json(res,404,{error:'transaction_not_found'});
       if(row.type!=='withdrawal'||row.status!=='pending'||row.isSynthetic)return json(res,409,{error:'withdrawal_not_claimable'});
-      if(row.claimedByTeamId&&String(row.claimedByTeamId)!==String(teamAdmin.adminId))return json(res,409,{error:'withdrawal_claimed_by_another_team'});
-      row.claimedByTeamId=teamAdmin.adminId;row.claimedAt=now;row.lockedBy=null;row.lockedAt=null;writeDb(db);
+      if((row.claimedByTeamId||row.teamAccountId)&&String(row.claimedByTeamId||row.teamAccountId)!==String(teamAdmin.adminId))return json(res,409,{error:'withdrawal_claimed_by_another_team'});
+      row.claimedByTeamId=teamAdmin.adminId;row.claimedAt=now;row.teamAccountId=teamAdmin.adminId;row.lockedBy=null;row.lockedAt=null;writeDb(db);
     }
     addAudit('withdrawal_claimed',admin.email,{transactionId:id,teamAccountId:teamAdmin.adminId});
     return json(res,200,{ok:true,transactionId:id,claimedByTeamId:teamAdmin.adminId,claimedAt:now});
@@ -2303,17 +2402,17 @@ async function route(req,res){
       const client=await pool.connect();
       try{
         await client.query('BEGIN');
-        const lock=await client.query('SELECT type,status,claimed_by_team_id AS "claimedByTeamId" FROM transactions WHERE id=$1 FOR UPDATE',[id]);
+        const lock=await client.query('SELECT type,status,claimed_by_team_id AS "claimedByTeamId",team_account_id AS "teamAccountId" FROM transactions WHERE id=$1 FOR UPDATE',[id]);
         const row=lock.rows[0];
         if(!row){await client.query('ROLLBACK');return json(res,404,{error:'transaction_not_found'});}
-        if(row.type!=='withdrawal'||row.status!=='pending'||String(row.claimedByTeamId||'')!==String(teamAdmin.adminId)){await client.query('ROLLBACK');return json(res,409,{error:'withdrawal_not_owned'});}
+        if(row.type!=='withdrawal'||row.status!=='pending'||String(row.claimedByTeamId||row.teamAccountId||'')!==String(teamAdmin.adminId)){await client.query('ROLLBACK');return json(res,409,{error:'withdrawal_not_owned'});}
         await client.query('UPDATE transactions SET claimed_by_team_id=NULL,claimed_at=NULL,team_account_id=NULL,locked_by=NULL,locked_at=NULL WHERE id=$1',[id]);
         await client.query('COMMIT');
       }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }else{
       const db=readDb(),row=(db.transactions||[]).find(item=>String(item.id)===id);
       if(!row)return json(res,404,{error:'transaction_not_found'});
-      if(row.type!=='withdrawal'||row.status!=='pending'||String(row.claimedByTeamId||'')!==String(teamAdmin.adminId))return json(res,409,{error:'withdrawal_not_owned'});
+      if(row.type!=='withdrawal'||row.status!=='pending'||String(row.claimedByTeamId||row.teamAccountId||'')!==String(teamAdmin.adminId))return json(res,409,{error:'withdrawal_not_owned'});
       row.claimedByTeamId=null;row.claimedAt=null;row.teamAccountId=null;row.lockedBy=null;row.lockedAt=null;writeDb(db);
     }
     addAudit('withdrawal_released',admin.email,{transactionId:id,teamAccountId:teamAdmin.adminId});
@@ -2578,8 +2677,8 @@ async function route(req,res){
     if(!uid)return json(res,401,{error:'unauthorized'});
     const url=new URL(req.url,'http://localhost'),intent=await getDepositIntent(String(url.searchParams.get('intentId')||''),uid),settings=await getDepositSettings();
     if(!intent||intent.usedAt||new Date(intent.expiresAt).getTime()<=Date.now())return json(res,200,{eligible:false,requireTxId:settings.requireTxId});
-    const wallets=await getWalletAddresses(),wallet=wallets.find(item=>item.id===intent.walletId);let eligible=!!wallet&&wallet.active!==false&&String(wallet.network).toUpperCase()===String(intent.network).toUpperCase();
-    if(eligible&&wallet.teamId){const team=(await getTeamAccounts()).find(item=>item.id===wallet.teamId);eligible=!!team&&team.active!==false&&!team.depositsPaused&&!team.collateralPaused;if(eligible){const metrics=await getTeamMetrics([team]),exposure=Number(metrics.get(team.id)?.collateralExposure||0),total=Number(team.collateralTotal||0),limit=total>0?total*(team.collateralAutoPause?Number(team.collateralPausePercent??80):100)/100:Infinity;if(total>0&&exposure>=limit-1e-8)eligible=false;}}
+    const wallets=await getWalletAddresses(),wallet=wallets.find(item=>item.id===intent.walletId);let eligible=!!wallet&&!!wallet.teamId&&wallet.active!==false&&String(wallet.network).toUpperCase()===String(intent.network).toUpperCase()&&depositCurrencyForNetwork(intent.network)===intent.currency;
+    if(eligible){const team=(await getTeamAccounts()).find(item=>item.id===wallet.teamId);eligible=!!team&&team.active!==false&&!team.depositsPaused&&!team.collateralPaused&&team.currency===intent.currency;if(eligible){const metrics=await getTeamMetrics([team]),exposure=Number(metrics.get(team.id)?.collateralExposure||0),total=Number(team.collateralTotal||0),limit=total>0?total*(team.collateralAutoPause?Number(team.collateralPausePercent??80):100)/100:Infinity;if(total>0&&exposure>=limit-1e-8)eligible=false;}}
     return json(res,200,{eligible,requireTxId:settings.requireTxId});
   }
   if(req.url==='/api/deposits/intent/cancel'&&req.method==='POST'){
@@ -2593,7 +2692,7 @@ async function route(req,res){
     const user=await findUserById(uid);if(!user)return json(res,401,{error:'unauthorized'});
     const [wallets,teams,transactions,ledger]=await Promise.all([getWalletAddresses(),getTeamAccounts(),getTransactions(),getLedger(uid)]),teamById=new Map(teams.map(team=>[team.id,team]));
     const history=transactions.some(tx=>tx.userId===uid)||ledger.length>0||Number(user.balance||0)!==0,lockedCurrency=user.balanceCurrency==='TRY'?'TRY':'USDT',methodsByCurrency={USDT:new Set(),TRY:new Set()};
-    for(const wallet of wallets){if(wallet.active===false)continue;const team=wallet.teamId?teamById.get(wallet.teamId):null;if(wallet.teamId&&(!team||team.active===false||team.depositsPaused||team.collateralPaused))continue;if(wallet.network==='BANK'&&team&&team.currency!=='TRY')continue;const currency=wallet.network==='BANK'?'TRY':team?.currency==='TRY'?'TRY':'USDT';methodsByCurrency[currency].add(wallet.network);}
+    for(const wallet of wallets){if(wallet.active===false||!wallet.teamId)continue;const currency=depositCurrencyForNetwork(wallet.network);if(!currency)continue;const team=teamById.get(wallet.teamId);if(!team||team.active===false||team.depositsPaused||team.collateralPaused||team.currency!==currency)continue;methodsByCurrency[currency].add(wallet.network);}
     const currencies=(history?[lockedCurrency]:['USDT','TRY']).filter(currency=>methodsByCurrency[currency].size).map(currency=>({currency,methods:[...methodsByCurrency[currency]]}));
     return json(res,200,{currencies,accountCurrency:lockedCurrency,currencyLocked:history});
   }
@@ -2603,22 +2702,23 @@ async function route(req,res){
     if(!['USDT','TRY'].includes(currency))return json(res,400,{error:'invalid_currency'});
     if(user?.securityStatus==='locked'||user?.securityStatus==='suspended'||user?.depositFrozen)return json(res,403,{error:'deposits_blocked'});
     if(!isValidWalletNetwork(network))return json(res,400,{error:'invalid_network'});
-    const rateSettings=currency==='TRY'?await getRateSettings():null,{snapshot:snap,error:rateError}=currency==='TRY'?await getCheckedRateSnapshot(rateSettings):{snapshot:null,error:null};
-    if(rateError)return json(res,503,rateError);
-    const exchangeRate=currency==='TRY'?Number(calc(Number(snap.market),rateSettings.usdTrySpread)):null;
-    const minAmount=currency==='TRY'?10*exchangeRate:10;
+    const expectedCurrency=depositCurrencyForNetwork(network);
+    if(currency!==expectedCurrency)return json(res,400,{error:'deposit_currency_network_mismatch',message:'Banka / IBAN yatırımları TRY, TRC20 / ERC20 yatırımları USDT olarak açılır.'});
+    const exchangeRate=null;
+    const minAmount=10;
     if(!Number.isFinite(amount)||amount<minAmount)return json(res,400,{error:'invalid_amount',message:`Minimum yatırım ${minAmount.toLocaleString('tr-TR',{maximumFractionDigits:2})} ${currency}.`});
+    if(!hasDepositAmountPrecision(amount,currency))return json(res,400,{error:'invalid_amount_precision',message:currency==='TRY'?'TRY tutarı en fazla 2 ondalık basamak içerebilir.':'USDT tutarı en fazla 8 ondalık basamak içerebilir.'});
     const companies=await getInvestmentCompanies();if(companies.length&&!companies.includes(companyName))return json(res,400,{error:'invalid_investment_company',message:'Yatırım için listeden geçerli bir firma seçin.'});
     const [allWallets,teams,transactions,ledger,intents,distribution]=await Promise.all([getWalletAddresses(),getTeamAccounts(),getTransactions(),getLedger(uid),getDepositIntents(),getInvestmentDistributionSettings()]),teamById=new Map(teams.map(team=>[team.id,team]));let distributionUsage=investmentDistributionUsage(transactions,allWallets,intents);applyPendingOverflowPriority(distribution,distributionUsage);
     if(!distribution.enabled)return json(res,409,{error:'investment_distribution_disabled',message:'Şu anda yatırım talebi alınmıyor. Lütfen daha sonra tekrar deneyin.'});
     const globalLimit=investmentLimitError(distribution,distributionUsage,null,amount,currency,{preparing:true});if(globalLimit&&globalLimit.scope==='global')return json(res,409,{error:globalLimit.error,scope:globalLimit.scope,kind:globalLimit.kind,message:investmentLimitMessage(globalLimit,currency)});
     const userHasHistory=transactions.some(tx=>tx.userId===uid)||ledger.length>0||Number(user.balance||0)!==0;
     if(userHasHistory&&(user.balanceCurrency||'USDT')!==currency)return json(res,409,{error:'user_currency_mismatch',message:`Bu üye hesabı ${user.balanceCurrency||'USDT'} para birimine bağlı. Farklı para biriminde işlem açmak için yeni üye hesabı kullanın.`});
-    const available=allWallets.filter(wallet=>{if(wallet.network!==network||wallet.active===false)return false;const team=wallet.teamId?teamById.get(wallet.teamId):null;if(wallet.teamId&&(!team||team.active===false||team.depositsPaused||team.collateralPaused))return false;if(wallet.network==='BANK'&&team&&team.currency!=='TRY')return false;const walletCurrency=wallet.network==='BANK'?'TRY':team?.currency==='TRY'?'TRY':'USDT';return walletCurrency===currency;});
+    const available=allWallets.filter(wallet=>{if(wallet.network!==network||wallet.active===false||!wallet.teamId||depositCurrencyForNetwork(wallet.network)!==currency)return false;const team=teamById.get(wallet.teamId);return !!team&&team.active!==false&&!team.depositsPaused&&!team.collateralPaused&&team.currency===currency;});
     if(!available.length)return json(res,409,{error:'wallet_unavailable',message:`${currency} için bu ödeme türünde aktif ekip hesabı bulunamadı.`});
     const now=new Date(),expiresAt=new Date(now.getTime()+(network==='BANK'?60:20)*60*1000).toISOString();let wallet,intent,amountLimitBlocked=false,capacityBlocked=false;
-    const transferAmountTry=network==='BANK'?(currency==='TRY'?amount:Number((amount*exchangeRate).toFixed(2))):null;
-    const paymentAmountUsdt=currency==='TRY'?Number((amount/exchangeRate).toFixed(8)):amount;
+    const transferAmountTry=network==='BANK'?amount:null;
+    const paymentAmountUsdt=network==='BANK'?null:amount;
     if(pool){
       const client=await pool.connect();
       try{
@@ -2627,7 +2727,7 @@ async function route(req,res){
         distributionUsage=investmentDistributionUsage(await getTransactions(client),allWallets,await getDepositIntents(client));
         applyPendingOverflowPriority(distribution,distributionUsage);
         const lockedGlobalLimit=investmentLimitError(distribution,distributionUsage,null,amount,currency,{preparing:true});if(lockedGlobalLimit&&lockedGlobalLimit.scope==='global'){await client.query('ROLLBACK');return json(res,409,{error:lockedGlobalLimit.error,scope:lockedGlobalLimit.scope,kind:lockedGlobalLimit.kind,message:investmentLimitMessage(lockedGlobalLimit,currency)});}
-        const candidates=await client.query('SELECT w.id,w.network,w.address,w.label,w.team_id AS "teamId",w.bank_name AS "bankName",w.account_holder AS "accountHolder",w.min_deposit_amount AS "minDepositAmount",w.max_deposit_amount AS "maxDepositAmount",CASE WHEN w.network=\'BANK\' THEN \'TRY\' ELSE COALESCE(t.currency,\'USDT\') END AS currency FROM wallet_addresses w LEFT JOIN team_accounts t ON t.id=w.team_id WHERE w.network=$1 AND w.active=TRUE AND CASE WHEN w.network=\'BANK\' THEN \'TRY\' ELSE COALESCE(t.currency,\'USDT\') END=$2 AND (w.network<>\'BANK\' OR w.team_id IS NULL OR t.currency=\'TRY\') AND (w.team_id IS NULL OR (t.active=TRUE AND t.deposits_paused=FALSE AND t.collateral_paused=FALSE)) ORDER BY w.last_used_at NULLS FIRST,w.use_count,w.created_at FOR UPDATE OF w SKIP LOCKED',[network,currency]);
+        const candidates=await client.query('SELECT w.id,w.network,w.address,w.label,w.team_id AS "teamId",w.bank_name AS "bankName",w.account_holder AS "accountHolder",w.min_deposit_amount AS "minDepositAmount",w.max_deposit_amount AS "maxDepositAmount",CASE WHEN w.network=\'BANK\' THEN \'TRY\' ELSE \'USDT\' END AS currency FROM wallet_addresses w JOIN team_accounts t ON t.id=w.team_id WHERE w.network=$1 AND w.active=TRUE AND CASE WHEN w.network=\'BANK\' THEN \'TRY\' ELSE \'USDT\' END=$2 AND t.currency=$2 AND t.active=TRUE AND t.deposits_paused=FALSE AND t.collateral_paused=FALSE ORDER BY w.last_used_at NULLS FIRST,w.use_count,w.created_at FOR UPDATE OF w SKIP LOCKED',[network,currency]);
         const remainingByTeam=new Map();for(const candidate of candidates.rows){if(candidate.teamId&&!remainingByTeam.has(String(candidate.teamId))){const capacity=await getTeamInvestmentCapacity(client,candidate.teamId,null,currency);remainingByTeam.set(String(candidate.teamId),capacity.available);}}
         candidates.rows.sort((a,b)=>{if(distribution.routingMode==='preferred'&&distribution.preferredTeamId){const ap=String(a.teamId||'')===distribution.preferredTeamId,bp=String(b.teamId||'')===distribution.preferredTeamId;if(ap!==bp)return ap?-1:1;return (remainingByTeam.get(String(b.teamId||''))||0)-(remainingByTeam.get(String(a.teamId||''))||0)||Number(a.useCount||0)-Number(b.useCount||0);}const wa=distribution.teamLimits?.[String(a.teamId)]?.weight||1,wb=distribution.teamLimits?.[String(b.teamId)]?.weight||1,ua=distributionUsage.teams.get(String(a.teamId))?.dailyCount||0,ub=distributionUsage.teams.get(String(b.teamId))?.dailyCount||0;return ua/wa-ub/wb||Number(a.useCount||0)-Number(b.useCount||0);});
         let distributionBlocked=null;
@@ -2682,13 +2782,15 @@ async function route(req,res){
     if(requestKey){const existingKey=(await getTransactions()).find(x=>x.requestKey===requestKey && x.userId===uid); if(existingKey)return json(res,200,{ok:true,idempotent:true,transaction:existingKey});}
     if(!isValidWalletNetwork(network))return json(res,400,{error:'invalid_network'});
     const intent=await getDepositIntent(String(b.intentId||''),uid);
-    const currency=intent?.currency==='TRY'?'TRY':'USDT';
-    if(!intent||intent.usedAt||new Date(intent.expiresAt).getTime()<=Date.now()||Number(intent.amount)!==amount||intent.network!==network||(b.currency&&String(b.currency).toUpperCase()!==currency))return json(res,400,{error:'invalid_deposit_intent'});
-    const minimum=currency==='TRY'?Number(intent.exchangeRate||0)*10:10;
+    const currency=String(intent?.currency||'').toUpperCase();
+    if(!intent||intent.usedAt||new Date(intent.expiresAt).getTime()<=Date.now()||Number(intent.amount)!==amount||intent.network!==network||depositCurrencyForNetwork(network)!==currency||(b.currency&&String(b.currency).toUpperCase()!==currency))return json(res,400,{error:'invalid_deposit_intent'});
+    const minimum=10;
     if(!Number.isFinite(amount)||amount<minimum)return json(res,400,{error:'invalid_amount',message:`Minimum yatırım ${minimum.toLocaleString('tr-TR',{maximumFractionDigits:2})} ${currency}.`});
+    if(!hasDepositAmountPrecision(amount,currency))return json(res,400,{error:'invalid_amount_precision',message:currency==='TRY'?'TRY tutarı en fazla 2 ondalık basamak içerebilir.':'USDT tutarı en fazla 8 ondalık basamak içerebilir.'});
     if(network!=='BANK'&&(depositSettings.requireTxId||txHash)&&txHash.length<16)return json(res,400,{error:'invalid_tx_hash'});
     if(txHash&&txHash.length<16)return json(res,400,{error:'invalid_tx_hash'});
-    const wallet=(await getWalletAddresses()).find(w=>w.id===intent.walletId);if(!wallet)return json(res,400,{error:'wallet_unavailable'});
+    const wallet=(await getWalletAddresses()).find(w=>w.id===intent.walletId);if(!wallet||wallet.network!==network||depositCurrencyForNetwork(wallet.network)!==currency)return json(res,400,{error:'wallet_unavailable'});
+    if(wallet.teamId){const assignedTeam=(await getTeamAccounts()).find(team=>team.id===wallet.teamId);if(!assignedTeam||assignedTeam.active===false||assignedTeam.depositsPaused||assignedTeam.collateralPaused||assignedTeam.currency!==currency)return json(res,409,{error:'wallet_unavailable',message:`${currency} için atanan ekip artık uygun değil. Yeni bir yatırım adresi alın.`});}
     const existing=txHash?(await getTransactions()).find(x=>x.txHash&&x.txHash.toLowerCase()===txHash.toLowerCase()):null;
     if(existing)return json(res,409,{error:'duplicate_tx_hash',transactionId:existing.id});
     const cooldown=await requestCooldownRemaining(uid,'deposit');
@@ -2724,7 +2826,7 @@ async function route(req,res){
     const b=await body(req),amount=Number(b.amount),network=String(b.network||'').toUpperCase(),address=String(b.address||'').trim(),companyName=String(b.companyName||'').trim().slice(0,80),u=await findUserById(uid),currency=u?.balanceCurrency==='TRY'?'TRY':'USDT',requestKey=getRequestKey(req,b)||`AUTO-${crypto.randomUUID()}`;
     if(u?.securityStatus==='locked'||u?.securityStatus==='suspended'||u?.withdrawalFrozen)return json(res,403,{error:'withdrawals_blocked',message:'Çekim talepleri güvenlik nedeniyle geçici olarak dondurulmuştur.'});
     if(requestKey){const existingKey=(await getTransactions()).find(x=>x.requestKey===requestKey && x.userId===uid); if(existingKey)return json(res,200,{ok:true,idempotent:true,transaction:existingKey});}
-    const rateSettings=currency==='TRY'?await getRateSettings():null,{snapshot:rateSnapshot,error:rateError}=currency==='TRY'?await getCheckedRateSnapshot(rateSettings):{snapshot:null,error:null};if(rateError)return json(res,503,rateError);const minimum=currency==='TRY'?Number(calc(Number(rateSnapshot.market),rateSettings.usdTrySpread)*10):10;
+    const minimum=10;
     if(!Number.isFinite(amount)||amount<minimum)return json(res,400,{error:'invalid_amount',message:`Minimum çekim ${minimum.toLocaleString('tr-TR',{maximumFractionDigits:2})} ${currency}.`});
     if(currency==='TRY'?network!=='BANK':!isValidNetwork(network))return json(res,400,{error:'invalid_network',message:currency==='TRY'?'TRY bakiyesi banka IBAN’ına çekilebilir.':'USDT bakiyesi için TRC20 veya ERC20 ağı seçin.'});
     if(!isValidAddress(network,address))return json(res,400,{error:network==='BANK'?'invalid_iban':'invalid_address',message:network==='BANK'?'Türkiye IBAN’ını kontrol edin.':'Cüzdan adresi seçilen ağ ile uyumlu değil.'});
@@ -2749,7 +2851,7 @@ async function route(req,res){
   if(req.url==='/api/security/2fa/setup' && req.method==='POST'){
     if(!uid)return json(res,401,{error:'unauthorized'}); const u=await findUserById(uid); const secret=base32Encode(crypto.randomBytes(20));
     if(pool)await pool.query('UPDATE users SET totp_secret=$1,two_factor_enabled=false WHERE id=$2',[secret,uid]); else{const db=readDb();const x=db.users.find(x=>x.id===uid);if(x){x.totpSecret=secret;x.twoFactorEnabled=false;writeDb(db);}}
-    return json(res,200,{ok:true,secret,otpauth:`otpauth://totp/Safepays:${encodeURIComponent(u.email)}?secret=${secret}&issuer=Safepays`});
+    return json(res,200,{ok:true,secret,otpauth:`otpauth://totp/EC PAY:${encodeURIComponent(u.email)}?secret=${secret}&issuer=EC PAY`});
   }
   if(req.url==='/api/security/2fa/verify' && req.method==='POST'){
     if(!uid)return json(res,401,{error:'unauthorized'}); const b=await body(req); const u=await findUserById(uid); if(!u?.totpSecret)return json(res,400,{error:'setup_required'}); if(!verifyTotp(u.totpSecret,b.code))return json(res,400,{error:'invalid_code'});
@@ -2771,4 +2873,4 @@ async function route(req,res){
   }
   return sendFile(req,res);
 }
-pgInit().then(()=>http.createServer((req,res)=>route(req,res).catch(e=>{console.error(e);if(e?.message==='support_attachment_invalid')return json(res,400,{error:'support_attachment_invalid',message:'Ek dosya PDF, PNG veya JPG olmalı; toplam boyut en fazla 4 MB olabilir.'});if(e?.statusCode===413)return json(res,413,{error:'payload_too_large',message:'Gönderilen veri boyutu sınırı aşıyor.'});const path=String(req.url||'');if(path.startsWith('/api/support/tickets'))return json(res,500,{error:'support_persistence_failed',message:'Destek mesajı kaydedilemedi. Sunucu bağlantısını kontrol edip tekrar deneyin.'});json(res,500,{error:'server_error'})})).listen(PORT,'0.0.0.0',()=>console.log(`Safepays v${PACKAGE_VERSION} running: http://localhost:${PORT}`))).catch(e=>{console.error('DB init failed',e);process.exit(1)});
+pgInit().then(()=>http.createServer((req,res)=>route(req,res).catch(e=>{console.error(e);if(e?.message==='support_attachment_invalid')return json(res,400,{error:'support_attachment_invalid',message:'Ek dosya PDF, PNG veya JPG olmalı; toplam boyut en fazla 4 MB olabilir.'});if(e?.statusCode===413)return json(res,413,{error:'payload_too_large',message:'Gönderilen veri boyutu sınırı aşıyor.'});const path=String(req.url||'');if(path.startsWith('/api/support/tickets'))return json(res,500,{error:'support_persistence_failed',message:'Destek mesajı kaydedilemedi. Sunucu bağlantısını kontrol edip tekrar deneyin.'});json(res,500,{error:'server_error'})})).listen(PORT,'0.0.0.0',()=>console.log(`EC PAY v${PACKAGE_VERSION} running: http://localhost:${PORT}`))).catch(e=>{console.error('DB init failed',e);process.exit(1)});
