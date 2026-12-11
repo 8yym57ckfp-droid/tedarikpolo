@@ -20,13 +20,13 @@
 <meta charset="utf-8"><script data-theme-early>(function(){var p=location.pathname||"",isAdmin=p.indexOf("/admin/")!==-1,isOwner=p.indexOf("/owner/")!==-1,scope=isAdmin?"admin":isOwner?"owner":"member",theme="dark";try{theme=localStorage.getItem("safepays-"+scope+"-theme")||"dark"}catch(_){}theme="dark";var root=document.documentElement;root.classList.toggle("dark-theme",theme==="dark");if(isAdmin)root.classList.add("admin-portal");if(isOwner)root.classList.add("owner-portal");function apply(){var b=document.body;if(!b)return false;if(isAdmin)b.classList.add("admin-body");else if(isOwner)b.classList.add("admin-body","owner-page");else if(!b.classList.contains("maintenance-page")){b.classList.add("member-premium");b.dataset.memberTheme="obsidian"}b.classList.toggle("dark-theme",theme==="dark");return true}if(!apply()){var watch=new MutationObserver(function(){if(apply())watch.disconnect()});watch.observe(root,{childList:true})}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>Safepays — Yatırım</title>
+<title>EC PAY — Yatırım</title>
 
-<link rel="stylesheet" href="assets/styles.css?v=20261130.6">
+<link rel="stylesheet" href="assets/styles.css?v=20261210.7">
 <link rel="stylesheet" href="assets/finance.css">
 <link rel="stylesheet" href="assets/rates.css">
 
-<script src="assets/app.js?v=20261130.4"></script>
+<script src="assets/app.js?v=20261210.6"></script>
 
 <script src="assets/i18n.js"></script>
 
@@ -41,7 +41,7 @@ document.documentElement.classList.add('member-finance');
 
 <script src="assets/maintenance.js?v=20261203.3"></script>
 
-<link rel="stylesheet" href="assets/member-premium.css?v=21"><link rel="stylesheet" href="assets/member-obsidian.css?v=5">
+<link rel="stylesheet" href="assets/member-premium.css?v=21"><link rel="stylesheet" href="assets/member-obsidian.css?v=6">
 <style>.bank-deposit-details{display:grid;gap:11px;margin:14px 0;padding:16px;border:1px solid #49305f;border-radius:14px;background:linear-gradient(145deg,rgba(55,27,79,.55),rgba(18,10,28,.85));color:#f4eaff}.bank-deposit-details[hidden]{display:none}.bank-deposit-details>div:not(:first-child){display:grid;gap:4px}.bank-deposit-details small{color:#bda9d3;font-size:10px}.bank-deposit-details strong{font-size:13px;overflow-wrap:anywhere}.bank-deposit-details .bank-iban{font:700 13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.04em}.bank-deposit-details .bank-brand{display:inline-flex;align-items:center;gap:9px;color:#fff;font-weight:850}.bank-deposit-details .bank-logo-image,.bank-deposit-details .bank-logo-fallback{width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;padding:4px}.bank-deposit-details .btn{min-height:40px;border:1px solid #70459a;background:#28153b;color:#f5eaff}.network-icon.bank{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(173,105,255,.16);color:#d3a6ff;font-weight:900}</style><script src="assets/money-inputs.js?v=20261203.2"></script></head>
 
 <body class="member-premium dark-theme" data-member-theme="obsidian">
@@ -51,7 +51,7 @@ document.documentElement.classList.add('member-finance');
 <aside class="side">
 
 <a class="logo" href="dashboard.html">
-Safe<span>Pays</span>
+EC <span>PAY</span>
 </a>
 
 <nav>
@@ -525,11 +525,11 @@ Yatırım Kuralları
 <div>
 
 <b>
-Minimum 10 USDT
+Minimum 10 TRY / USDT
 </b>
 
 <span>
-Minimum yatırım tutarı.
+Talep, seçilen para birimiyle aynen gönderilir.
 </span>
 
 </div>
@@ -803,7 +803,7 @@ aria-label="Kapat"
 
 
 <div class="sp-confirm-kicker">
-SAFE PAYS · YATIRIM ONAYI
+EC PAY · YATIRIM ONAYI
 </div>
 
 
@@ -1406,5 +1406,5 @@ border-radius:
 
 
 
-<script src="assets/bank-directory.js?v=20261201.3"></script><script src="assets/deposit-flow.js?v=20261203.5"></script><script src="assets/member-premium.js?v=19" defer></script></body>
+<script src="assets/bank-directory.js?v=20261201.3"></script><script src="assets/deposit-flow.js?v=20261203.5"></script><script src="assets/member-premium.js?v=20" defer></script></body>
 </html>

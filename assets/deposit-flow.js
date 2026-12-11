@@ -6,7 +6,6 @@ let depositUserId=null;
 let timerHandle=null;
 let visibilityPollHandle=null;
 let SESSION_KEY='';
-let exchangeRate=null;
 const bankDirectory=window.SafePaysBankDirectory;
 const apiToken=()=>localStorage.getItem('safepays_api_token')||'';
 const apiHeaders=()=>({'Content-Type':'application/json',Authorization:'Bearer '+apiToken()});
@@ -18,7 +17,7 @@ function setAmount(value){document.getElementById('amount').value=value;updateAm
 function closeDepositConfirm(){const modal=document.getElementById('depositConfirmModal');if(modal){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');}}
 function openNoWalletModal(message){const modal=document.getElementById('noWalletModal'),text=document.getElementById('noWalletText');if(text)text.textContent=message||'Yatırım işlemi şu anda gerçekleştirilemiyor.';if(modal){modal.classList.add('open');modal.setAttribute('aria-hidden','false');}}
 function closeNoWalletModal(){const modal=document.getElementById('noWalletModal');if(modal){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');}}
-function currencyMinimum(){return selectedCurrency==='TRY'&&exchangeRate?exchangeRate*10:10;}
+function currencyMinimum(){return 10;}
 function chooseCurrency(currency){
   if(!availableCurrencies.some(item=>item.currency===currency))return;
   selectedCurrency=currency;renderCurrencyOptions();renderNetworkOptions();updateAmountQuote();
@@ -42,10 +41,7 @@ function updateAmountQuote(){
   const label=document.getElementById('amountLabel'),input=document.getElementById('amount'),quote=document.getElementById('depositQuote'),minimum=currencyMinimum();
   if(label)label.textContent=`Yatırım Tutarı (${selectedCurrency})`;
   if(input){input.min=String(minimum);input.step=selectedCurrency==='TRY'?'.01':'.00000001';input.placeholder=`Minimum ${Number(minimum||10).toLocaleString('tr-TR',{maximumFractionDigits:2})} ${selectedCurrency}`;}
-  const amount=(window.SafePaysMoney?.parse(input?.value)||0);
-  if(!quote)return;
-  if(!amount||!exchangeRate){quote.textContent='';return;}
-  quote.textContent=selectedCurrency==='TRY'?`Tahmini kripto karşılığı: ${money(amount/exchangeRate,'USDT')}`:`Yaklaşık banka transferi: ${money(amount*exchangeRate,'TRY')}`;
+  if(quote)quote.textContent='Tutar ve para birimi talebe aynen aktarılır; TRY ve USDT arasında dönüşüm yapılmaz.';
 }
 async function loadDepositOptions(){
   const response=await fetch('/api/deposits/options',{headers:apiHeaders(),cache:'no-store'}),data=await response.json().catch(()=>({}));
@@ -55,10 +51,6 @@ async function loadDepositOptions(){
   selectedCurrency=preferred?.currency||availableCurrencies[0]?.currency||'USDT';
   renderCurrencyOptions();renderNetworkOptions();
   if(!availableCurrencies.length)openNoWalletModal('Seçtiğiniz para birimi için şu anda aktif yatırım yöntemi bulunmuyor.');
-}
-async function loadRate(){
-  try{const response=await fetch('/api/rates',{headers:apiHeaders(),cache:'no-store'}),data=await response.json();if(response.ok)exchangeRate=Number(data.safepaysRate||0)||null;}catch(_){}
-  updateAmountQuote();
 }
 function showPaymentAddress(){
   const amount=window.SafePaysMoney?.parse(document.getElementById('amount').value),minimum=currencyMinimum();
@@ -88,7 +80,7 @@ async function confirmDepositStart(){
     const response=await fetch('/api/deposits/prepare',{method:'POST',headers:apiHeaders(),body:JSON.stringify({amount,network:selectedNetwork,currency:selectedCurrency,companyName})});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.message||({unauthorized:'Oturumunuz sona ermiş. Tekrar giriş yapın.',wallet_unavailable:'Bu para birimi ve ödeme yöntemi için aktif bir hesap yok.',deposits_blocked:'Yatırım işlemleri hesabınız için durdurulmuş.',user_currency_mismatch:'Bu üye hesabı geçmiş işlem para birimine bağlı.'}[data.error]||'Yatırım adresi alınamadı.'));
-    const state={userId:depositUserId,intentId:data.intentId,amount:data.amount,currency:data.currency||selectedCurrency,network:data.network,address:data.address,label:data.label,bankName:data.bankName,accountHolder:data.accountHolder,transferAmountTry:data.transferAmountTry,paymentAmountUsdt:data.paymentAmountUsdt,exchangeRate:data.exchangeRate,walletId:data.walletId,requireTxId:data.requireTxId!==false,createdAt:Date.parse(data.createdAt),expiresAt:Date.parse(data.expiresAt)};
+    const state={userId:depositUserId,intentId:data.intentId,amount:data.amount,currency:data.currency||selectedCurrency,network:data.network,address:data.address,label:data.label,bankName:data.bankName,accountHolder:data.accountHolder,walletId:data.walletId,requireTxId:data.requireTxId!==false,createdAt:Date.parse(data.createdAt),expiresAt:Date.parse(data.expiresAt)};
     saveSession(state);showPreparedDeposit(state);
   }catch(error){openNoWalletModal(error.message);}
 }
@@ -97,12 +89,12 @@ function showPreparedDeposit(state){
   const bank=state.network==='BANK',brand=document.getElementById('bankDepositBrand'),details=document.getElementById('bankDepositDetails'),iban=bankDirectory?.formatIban(state.address)||state.address;
   document.getElementById('net').textContent=state.network==='BANK'?(state.bankName||'Banka IBAN'):state.network;
   document.getElementById('addr').textContent=bank?iban:state.address;
-  if(details){details.hidden=!bank;if(bank){brand.innerHTML=bankDirectory?.logoMarkup(state.address,'assets/bank-logos/')||`<strong>${state.bankName||'Banka hesabı'}</strong>`;document.getElementById('bankDepositHolder').textContent=state.accountHolder||'—';document.getElementById('bankDepositIban').textContent=iban;document.getElementById('bankDepositAmount').textContent=money(state.transferAmountTry, 'TRY');bankDirectory?.attachLogoFallback(brand);}}
+  if(details){details.hidden=!bank;if(bank){brand.innerHTML=bankDirectory?.logoMarkup(state.address,'assets/bank-logos/')||`<strong>${state.bankName||'Banka hesabı'}</strong>`;document.getElementById('bankDepositHolder').textContent=state.accountHolder||'—';document.getElementById('bankDepositIban').textContent=iban;document.getElementById('bankDepositAmount').textContent=money(state.amount,'TRY');bankDirectory?.attachLogoFallback(brand);}}
   const label=document.querySelector('label[for="txHashInput"]'),hint=document.getElementById('txHashHint'),input=document.getElementById('txHashInput');
   if(label)label.textContent=bank?'Banka dekont / açıklama referansı (isteğe bağlı)':state.requireTxId===false?"İşlem Hash'i (isteğe bağlı)":"İşlem Hash'i (TX Hash) · zorunlu";
   if(input){input.hidden=bank;input.placeholder=bank?'Banka transferi için zorunlu değil':'Gönderdiğiniz transferin TX hash\'ini yapıştırın';}
   if(hint){hint.hidden=bank;hint.textContent=state.requireTxId===false?'TX hash girmeden talep oluşturabilirsiniz. Hash eklerseniz ekip işlem kaydında görür.':'Cüzdanınızdaki/borsadaki gönderim işleminin TX hash\'ini (en az 16 karakter) buraya yapıştırın. Bu, ekibimizin ödemenizi doğrulamasını sağlar.';}
-  const timerNote=document.getElementById('timerNote');if(timerNote)timerNote.textContent=bank?'Havale/EFT transferinizi 60 dakika içinde tamamlayın.':`Bu adres için 20 dakikanız var. ${selectedCurrency==='TRY'?`Hesaba ${money(state.amount,'TRY')} geçmesi için yaklaşık ${money(state.paymentAmountUsdt,'USDT')} gönderin.`:''} Süre dolmadan transferinizi yapın.`;
+  const timerNote=document.getElementById('timerNote');if(timerNote)timerNote.textContent=bank?'Havale/EFT transferinizi 60 dakika içinde tamamlayın.':'Bu adres için 20 dakikanız var. Seçilen para birimindeki tutarı aynen gönderin.';
   document.getElementById('setupCard').style.display='none';document.getElementById('paymentCard').style.display='block';
   document.getElementById('step1dot').classList.add('active');document.getElementById('step2dot').classList.add('active');startTimer(state);
   if(visibilityPollHandle)clearInterval(visibilityPollHandle);visibilityPollHandle=setInterval(()=>validatePreparedIntent(state),5000);
@@ -143,7 +135,7 @@ async function initializeDepositPage(){
   const token=apiToken();if(!token){location.replace('login.html');return;}
   try{
     const response=await fetch('/api/auth/me',{headers:apiHeaders(),cache:'no-store'});if(!response.ok)throw new Error('unauthorized');const data=await response.json();depositUserId=String(data.user.id);SESSION_KEY='safepays_deposit_session_'+depositUserId;
-    await Promise.all([loadDepositOptions(),loadRate()]);
+    await loadDepositOptions();
     const preferred=new URLSearchParams(location.search).get('network');if(['TRC20','ERC20','BANK'].includes(preferred))chooseNetwork(preferred);
     const saved=session();if(saved&&saved.userId===depositUserId&&saved.expiresAt>Date.now()){const valid=await validatePreparedIntent(saved);if(valid)showPreparedDeposit(saved);}else if(saved)clearSession();
   }catch(_){localStorage.removeItem('safepays_api_token');localStorage.removeItem('safepays_current_user');location.replace('login.html');}
