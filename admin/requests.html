@@ -133,7 +133,66 @@ html.dark-theme .queue-table td.amount,html.dark-theme .queue-table .amount{back
 .request-address-stack{display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .request-address-stack .request-bank-iban{display:block;color:#dcecff;font:700 10px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
 .request-address-stack small{display:block;margin-top:3px;color:#9db1c8;font-size:9px;line-height:1.35;white-space:normal}
-</style></head>
+</style><style id="ecpay-withdrawal-polish">
+.admin-main{min-width:0;padding:clamp(16px,2vw,30px)!important}
+.admin-main>.admin-head{align-items:center;gap:18px;margin:0 0 16px;padding:20px 22px;border:1px solid #1e3146;border-radius:16px;background:linear-gradient(135deg,#0c1724 0%,#09111b 100%);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.admin-head h1{margin:5px 0 0;font-size:clamp(23px,2vw,30px);letter-spacing:-.035em}
+.admin-head .admin-user{padding:9px 12px;border:1px solid #25394f;border-radius:10px;background:#101c2a;color:#c8d7e8}
+#requestIntro{max-width:1100px;color:#a7b8cc;line-height:1.6;margin:0 0 18px!important}
+.admin-main .queue-top{gap:12px;margin-bottom:18px}
+.admin-main .qstat{min-width:0;padding:17px 18px;border:1px solid #1d3045!important;border-radius:15px!important;background:linear-gradient(155deg,#0e1927,#0a111a)!important;box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.admin-main .qstat small{font-size:11px;letter-spacing:.025em}
+.admin-main .qstat strong{font-size:clamp(21px,1.8vw,26px);line-height:1.15}
+.admin-main>.admin-card{margin:0 0 16px;padding:18px;border:1px solid #1c2d40;border-radius:16px;background:linear-gradient(180deg,#090f17,#060a10);box-shadow:0 10px 28px rgba(0,0,0,.16)}
+.admin-main .queue-toolbar{gap:10px;margin:0 0 13px}
+.admin-main .queue-toolbar input,.admin-main .queue-toolbar select{min-height:42px;border-color:#263b52;background:#0a121c;color:#eaf2fb}
+.admin-main .queue-wrap{border:1px solid #1a2a3b;border-radius:12px;background:#030507}
+.admin-main .queue-table thead th{position:sticky;top:0;z-index:2;padding:12px 10px;background:#0b121b;color:#96a9bf;border-bottom-color:#203248}
+.admin-main .queue-table tbody td{padding:13px 10px;border-bottom-color:#172536}
+.admin-main .queue-table tbody tr:hover{background:#0b1420}
+.admin-main .section-head{align-items:center;margin:0 0 14px}
+.admin-main .section-head h2{margin:0 0 5px;font-size:21px;letter-spacing:-.02em}
+#backdrop{z-index:1200;background:rgba(2,7,13,.58);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#backdrop .drawer{position:absolute;top:0;right:0;height:100%;max-height:100dvh;width:min(540px,96vw);padding:22px;overflow-y:auto;border-left:1px solid #263a50;background:linear-gradient(180deg,#0b1725 0%,#08111c 100%);box-shadow:-22px 0 60px rgba(0,0,0,.48);scrollbar-color:#294560 #08111c;scrollbar-width:thin}
+#backdrop .drawer-head{position:sticky;top:-22px;z-index:5;margin:-22px -22px 16px;padding:18px 22px 15px;border-bottom:1px solid #20344a;background:rgba(9,19,31,.96);backdrop-filter:blur(12px)}
+#backdrop .drawer-head h2{font-size:21px;letter-spacing:.01em}
+#backdrop .user-panel{margin:0 0 12px;padding:15px;border:1px solid #20374f!important;border-radius:13px;background:#0e1b2a!important}
+#backdrop .user-panel-head{align-items:flex-start;gap:12px}
+#backdrop .user-panel h3{margin:4px 0 2px;font-size:16px}
+#backdrop .detail-grid{gap:9px;margin:12px 0}
+#backdrop .detail{min-width:0;padding:11px 12px;border-color:#20364c;background:#0d1926}
+#backdrop .detail small{letter-spacing:.015em}
+#backdrop .detail b{line-height:1.45}
+#backdrop .drawer-payout-address{margin:12px 0;padding:14px;border:1px solid #284766;border-radius:13px;background:#0d1b2a}
+#backdrop .decision-box{position:sticky;bottom:-22px;z-index:4;margin:14px -22px 0;padding:15px 22px 12px;border-top:1px solid #20364c;background:linear-gradient(180deg,rgba(8,17,28,.92),#08111c 32%);backdrop-filter:blur(12px)}
+#backdrop .decision-actions{gap:10px}
+#backdrop .decision-actions button{min-height:46px;border-radius:11px;font-size:13px}
+#backdrop .recent-head{margin-top:12px;color:#dce9f7}
+dialog.sp-confirm-backdrop{position:fixed!important;inset:0!important;z-index:2147483000!important;display:none;align-items:center;justify-content:center;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));box-sizing:border-box;border:0;background:transparent;color:inherit;overflow-y:auto;overscroll-behavior:contain}
+dialog.sp-confirm-backdrop[open]{display:flex!important}
+dialog.sp-confirm-backdrop::backdrop{background:rgba(1,8,18,.78);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+dialog.sp-confirm-backdrop .sp-confirm{width:min(500px,94vw);max-height:calc(100dvh - 36px);overflow-y:auto;margin:auto;border-color:#284766;border-radius:18px;background:linear-gradient(180deg,#101d2c 0%,#09131f 100%);box-shadow:0 28px 90px rgba(0,0,0,.68);scrollbar-color:#294560 #09131f;scrollbar-width:thin}
+dialog.sp-confirm-backdrop .sp-payout-details{padding:15px;border-color:#28415c;background:#0b1724}
+dialog.sp-confirm-backdrop .sp-payout-details label{display:block;margin:10px 0 6px;color:#dbe8f6;font-size:12px;font-weight:800}
+dialog.sp-confirm-backdrop .sp-payout-details small{display:block;margin-top:7px;line-height:1.5;color:#92a8c0}
+dialog.sp-confirm-backdrop .sp-confirm-actions{position:sticky;bottom:-2px;padding-top:12px;background:linear-gradient(180deg,rgba(9,19,31,.9),#09131f 35%)}
+@media(max-width:760px){
+ .admin-main{padding:14px!important}
+ .admin-main>.admin-head{align-items:flex-start;padding:16px;flex-direction:column}
+ .admin-main .queue-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-main>.admin-card{padding:13px}
+ #backdrop .drawer{width:min(100vw,540px);padding:16px}
+ #backdrop .drawer-head{top:-16px;margin:-16px -16px 14px;padding:15px 16px 13px}
+ #backdrop .decision-box{bottom:-16px;margin-right:-16px;margin-left:-16px;padding-right:16px;padding-left:16px}
+ #backdrop .detail-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+ .admin-main .queue-top{grid-template-columns:1fr}
+ #backdrop .detail-grid{grid-template-columns:1fr}
+ #backdrop .decision-actions{flex-direction:column}
+}
+</style>
+</head>
 <body class="admin-body dark-theme"><div class="admin-layout"><aside class="admin-side"><a class="logo" href="team-dashboard.html"><img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.4" alt=""><span class="admin-brand-wordmark">EC <span>PAY</span></span></a><nav class="admin-nav" aria-label="Ekip yönetim menüsü"><div class="admin-nav-group-title">GENEL</div><a href="requests.html" class="active"><span class="nav-icon nav-icon-clock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><span>Bekleyen İşlemler</span></a><a href="team-dashboard.html"><span class="nav-icon nav-icon-home" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-5h5v5"/></svg></span><span>Genel Bakış</span></a><div class="admin-nav-group-title">İŞLEMLER</div><a href="requests.html?type=withdrawal"><span class="nav-icon nav-icon-wallet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5A1.5 1.5 0 0 1 20 9v9.5A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-11Z"/><path d="M4 7.5V6a2 2 0 0 1 2-2h11"/><path d="M15.5 14h.01"/></svg></span><span>Çekim Havuzu</span></a><a href="history.html?status=approved"><span class="nav-icon nav-icon-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><span>Onaylanan İşlemler</span></a><a href="history.html?status=rejected"><span class="nav-icon nav-icon-x" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><span>Reddedilen İşlemler</span></a><div class="admin-nav-group-title">FİNANS</div><a href="reconciliation.html"><span class="nav-icon nav-icon-handshake" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 11 4-4 4 3 3-3 5 4-3 3 1 1-4 4-3-3-2 2-5-5 2-2-2-2Z"/></svg></span><span>Mutabakat</span></a><a href="reports.html"><span class="nav-icon nav-icon-chart" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg></span><span>Raporlar</span></a><a href="wallet-addresses.html"><span class="nav-icon nav-icon-wallet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5A1.5 1.5 0 0 1 20 9v9.5A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-11Z"/><path d="M4 7.5V6a2 2 0 0 1 2-2h11"/><path d="M15.5 14h.01"/></svg></span><span>Cüzdan Hesapları</span></a><div class="admin-nav-group-title">HESAP</div><a href="profile.html"><span class="nav-icon nav-icon-user" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4.1 3-6 7-6s6.3 1.9 7 6"/></svg></span><span>Profilim</span></a><a href="profile.html#security"><span class="nav-icon nav-icon-settings" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.1l2-1.5-2-3.4-2.4 1a7 7 0 0 0-1.9-1.1L14.3 3h-4.1l-.3 2.9a7 7 0 0 0-1.9 1.1l-2.4-1-2 3.4 2 1.5A7 7 0 0 0 5.5 12c0 .4 0 .7.1 1.1l-2 1.5 2 3.4 2.4-1c.6.5 1.2.9 1.9 1.1l.3 2.9h4.1l.3-2.9c.7-.2 1.3-.6 1.9-1.1l2.4 1 2-3.4-2-1.5c.1-.4.1-.7.1-1.1Z"/></svg></span><span>Ayarlar</span></a></nav></aside>
 <main class="admin-main"><div class="admin-head"><div><div class="admin-muted" id="requestEyebrow">INVESTMENT QUEUE</div><h1 id="requestTitle">Bekleyen Yatırımlar</h1><div class="admin-muted" style="margin-top:5px">İşlemler sunucu kayıtlarından yüklenir ve manuel olarak incelenir.</div></div><div class="admin-user">Finance · Manuel Onay</div></div>
 <p class="note" id="requestIntro" style="margin:0 0 12px">Yatırımın gelen işlemini veya dışarıdan gönderdiğiniz çekimi aşağıdaki salt okunur zincir kontrolüyle inceleyin. Bu kontrol talebi onaylamaz; son karar adminindir.</p><div class="queue-top"><div class="qstat deposit"><small>Bugünkü Yatırım</small><strong id="sDeposit">0,00</strong></div><div class="qstat withdraw"><small>Bugünkü Çekim</small><strong id="sWithdraw">0,00</strong></div><div class="qstat receivable"><small>EC PAY alacağı</small><strong id="sReceivable">Etkin değil</strong></div><div class="qstat commission"><small>Komisyonunuz</small><strong id="sCommission">Etkin değil</strong></div></div>
@@ -142,8 +201,8 @@ html.dark-theme .queue-table td.amount,html.dark-theme .queue-table .amount{back
 <div class="admin-muted" style="margin-top:13px">Not: Yatırım ve çekimler otomatik olarak onaylanmaz. Admin TX hash, ağ, tutar ve kullanıcı bilgilerini kontrol ederek manuel karar verir.</div></div><section class="admin-card claimed-withdrawals-card" id="teamClaimedCard" hidden><div class="section-head"><div><h2>Üzerimdeki çekimler</h2><p class="admin-muted">Üzerinize aldığınız talepleri buradan inceleyin, ödeyin veya yeniden havuza bırakın.</p></div></div><div class="queue-wrap"><table class="queue-table claimed-withdrawals-table"><thead><tr><th>İşlem ID</th><th>Üye</th><th>Tutar</th><th>Ağ</th><th>IBAN</th><th>Oluşturulma</th><th>Sayaç</th><th>Durum</th><th>Aksiyon</th></tr></thead><tbody id="claimedRows"><tr><td colspan="9" class="empty">Üzerinizde çekim yok.</td></tr></tbody></table></div><div class="requests-pagination" id="claimedPager" aria-label="Üzerimdeki çekimler sayfalama"></div></section><section class="admin-card paid-withdrawals-card" id="paidWithdrawalCard" hidden><div class="section-head"><div><h2>Ödenmiş çekimler</h2><p class="admin-muted">Onaylanmış çekimler ve destek ekibine iletilecek işlem bilgileri.</p></div></div><div class="queue-toolbar"><input id="paidSearch" type="search" placeholder="Ödenmiş çekimlerde işlem ID, üye, ekip veya TX ara..." aria-label="Ödenmiş çekimleri ara"></div><div class="queue-wrap"><table class="queue-table paid-withdrawals-table"><thead><tr><th>İşlem ID</th><th>Üye / Kullanıcı adı</th><th>Ödenen tutar</th><th>Ağ</th><th>Transfer TX</th><th>Ödeme zamanı</th><th>Ekip</th><th>Ödeme cüzdanı</th><th>Aksiyon</th></tr></thead><tbody id="paidWithdrawalRows"><tr><td colspan="9" class="empty">İşlemler yükleniyor…</td></tr></tbody></table></div><div class="requests-pagination" id="paidPager" aria-label="Ödenmiş çekimler sayfalama"></div></section></main></div>
 <div class="drawer-backdrop" id="backdrop"><aside class="drawer"><div class="drawer-head"><div><div class="admin-muted">İŞLEM DETAYI</div><h2 id="dId">—</h2></div><button class="close" onclick="closeDrawer()">Kapat</button></div><div class="user-panel" id="userPanel"><div class="user-panel-head"><div><div class="admin-muted">ÜYE BİLGİLERİ</div><h3 id="uName">—</h3><div class="admin-muted" id="uEmail">—</div></div><a id="uDetail" class="mini view" href="#">Üye Detayı</a></div><div class="recent-head">Son yatırım / çekim işlemleri</div><div class="recent-list" id="uRecent">—</div></div><div class="drawer-payout-address" id="drawerPayoutAddress" hidden><span class="sp-payout-address-label" id="drawerPayoutAddressLabel">Üyenin çekim adresi</span><div class="sp-payout-address" id="drawerPayoutAddressValue">—</div><div class="sp-address-actions"><button type="button" onclick="copyPayoutAddress()">Adresi kopyala</button></div></div><div class="detail-grid"><div class="detail"><small>Kullanıcı</small><b id="dUser">—</b></div><div class="detail"><small>Tür</small><b id="dType">—</b></div><div class="detail"><small>Talep edilen tutar</small><b id="dAmount">—</b></div><div class="detail"><small>Gelen / onaylanacak tutar</small><b id="dReceivedAmount">—</b></div><div class="detail"><small>Ağ</small><b id="dNetwork">—</b></div><div class="detail"><small>TX Hash</small><b id="dHash">—</b></div><div class="detail deposit-wallet-detail" id="depositWalletDetail" hidden><small>Yatırım cüzdanı IBAN</small><b id="dDepositWalletIban">—</b><small class="deposit-wallet-holder-label">IBAN sahibi</small><b id="dDepositWalletHolder">—</b></div><div class="detail"><small>Oluşturulma</small><b id="dDate">—</b></div><div class="detail"><small>Durum</small><b id="dStatus">—</b></div><div class="detail" id="dCompanyDetail"><small>İlgili firma / birim</small><b id="dCompany">—</b></div><div class="detail"><small>Son işlem zamanı</small><b id="dExpiry">—</b></div></div><div class="amount-edit" id="amountEdit"><label for="decisionAmount">Gelen / onaylanacak miktar</label><div class="amount-row"><input id="decisionAmount" type="text" data-money-input data-money-digits="8" min="0.00000001" step="0.00000001" inputmode="decimal"><span class="currency">—</span></div><div class="hint" id="amountHint">Talep edilen miktar ile gelen miktar farklıysa burada gerçek gelen tutarı girin. Onay bu tutar üzerinden bakiyeye işlenir.</div></div><div class="decision-box" id="decisionBox"><h3>Karar</h3><div class="decision-actions"><button class="approve-lg" onclick="decideCurrent('approved')">✓ Onayla</button><button class="reject-lg" onclick="decideCurrent('rejected')">✕ Reddet</button></div><div class="note">Onaylanan yatırım bakiyeye eklenir. Onaylanan çekim bakiyeden düşülür. Reddedilen işlem bakiyeyi değiştirmez. Karar audit log'a kaydedilir.</div></div></aside></div>
 
-<div class="sp-confirm-backdrop" id="spConfirm" onclick="if(event.target===this)closeDecisionConfirm()">
-  <div class="sp-confirm" role="dialog" aria-modal="true" aria-labelledby="spConfirmTitle">
+<dialog class="sp-confirm-backdrop" id="spConfirm" onclick="if(event.target===this)closeDecisionConfirm()" aria-labelledby="spConfirmTitle">
+  <div class="sp-confirm">
     <div class="sp-confirm-icon" id="spConfirmIcon">⚠️</div>
     <h3 id="spConfirmTitle">İşlemi reddetmek üzeresiniz</h3>
     <p id="spConfirmText">Bu karar işlem durumunu değiştirecek. Devam etmek istediğinize emin misiniz?</p>
@@ -163,8 +222,7 @@ html.dark-theme .queue-table td.amount,html.dark-theme .queue-table .amount{back
       <button class="sp-confirm-ok reject" id="spConfirmOk" type="button" onclick="confirmDecision()">Reddet</button>
     </div>
     <p class="sp-confirm-note">Karar audit kaydına işlenir ve işlem durumunu etkiler.</p>
-  </div>
-</div>
+  </div></dialog>
 <script>
 /*
 ====================================================
@@ -360,7 +418,7 @@ let pendingDecision=null;
 function payoutTxHashRequired(tx){if(tx?.network==='BANK')return false;return tx?.payoutTxHashRequired!==undefined?tx.payoutTxHashRequired!==false:tx?.chainVerificationRequired!==false}
 function openDecisionConfirm(decision){
   if(!current)return;
-  const confirmBackdrop=$('spConfirm');if(confirmBackdrop.parentElement!==document.body)document.body.appendChild(confirmBackdrop);
+  const confirmBackdrop=$('spConfirm');if(confirmBackdrop.parentElement!==document.body)document.body.appendChild(confirmBackdrop);if(!confirmBackdrop.dataset.cancelBound){confirmBackdrop.addEventListener('cancel',event=>{event.preventDefault();closeDecisionConfirm()});confirmBackdrop.dataset.cancelBound='1';}
   pendingDecision=decision;const reject=decision==='rejected',deposit=current.type==='deposit',label=deposit?'yatırım':'çekim',amount=(window.SafePaysMoney?.parse($('decisionAmount')?.value)??Number(current.amount)),required=current.chainVerificationRequired!==false,payoutRequired=payoutTxHashRequired(current);
   $('spConfirmIcon').textContent=reject?'⚠️':'✓';$('spConfirmTitle').textContent=reject?`${label} talebini reddetmek üzeresiniz`:`${label} talebini onaylamak üzeresiniz`;
   $('spConfirmText').textContent=reject?'Talep reddedilecek ve bakiye değişmeyecek.':current.isSynthetic?'Test talebi onaylanacak. Harici transfer yapılmaz; bakiye defteri sentetik hesap üzerinde güncellenir.':deposit?'Yatırım onaylanacak ve belirtilen tutar üye bakiyesine eklenecek.':payoutRequired?(required?'Ödemeyi dışarıdan gönderdikten sonra TX hash girmeniz zorunludur; ekip için zincir doğrulaması uygulanır.':'TX hash zorunludur; bu işlem ekip ayarlarına göre otomatik zincir doğrulamasından geçmeyecek.'):required?'TX hash boş bırakılabilir. Girilirse mevcut zincir doğrulama kuralları uygulanır.':'TX hash boş bırakılabilir; otomatik zincir doğrulaması yapılmayacak.';
@@ -369,9 +427,9 @@ function openDecisionConfirm(decision){
   if(needsPayout){$('spPayoutAddress').textContent=current.address||'Çekim adresi bulunamadı';$('spPayoutNetwork').textContent=teamNetworkLabel(current.network);$('payoutTxHash').value='';$('payoutTxLabel').textContent=payoutRequired?'Gönderim TX ID / Tx Hash':'Gönderim TX ID / Tx Hash (isteğe bağlı)';$('payoutTxHash').required=payoutRequired;$('payoutTxHash').setAttribute('aria-required',String(payoutRequired));$('payoutTxHash').placeholder=payoutRequired?'Transfer gönderildikten sonra alınan işlem hash\'i':'İsterseniz gönderim işlem kimliğini ekleyin';$('payoutTxHint').textContent=payoutRequired?(required?'Bu EC PAY talep numarası değildir. Dış cüzdandan ödeme yaptıktan sonra oluşan işlem kimliğini girin.':'TX hash zorunludur; ekip ayarlarına göre işlem ağda otomatik doğrulanmayacak.'):required?'Hash girmek isteğe bağlıdır. Girilen hash, mevcut zincir doğrulama kurallarına göre kontrol edilir.':'Hash girmek isteğe bağlıdır; otomatik zincir doğrulaması yapılmayacak.';$('walletScanPanel').hidden=true;}else stopWalletScanner();
   const showTeamPayout=!reject&&current.type==='withdrawal'&&!current.isSynthetic&&!!(current.teamAccountId||current.claimedByTeamId||isTeamStaff());$('teamPayoutDetails').hidden=!showTeamPayout;if(showTeamPayout)loadPayoutWalletOptions(current);
   $('payoutReceiptFile').value='';$('payoutReceiptName').textContent='PNG, JPG veya WEBP · en fazla 650 KB';
-  $('spConfirmOk').textContent=reject?'Reddet':'Onayla';$('spConfirmOk').className='sp-confirm-ok '+(reject?'reject':'approve');$('spConfirm').classList.add('open');
+  $('spConfirmOk').textContent=reject?'Reddet':'Onayla';$('spConfirmOk').className='sp-confirm-ok '+(reject?'reject':'approve');if(!$('spConfirm').open)$('spConfirm').showModal();$('spConfirm').classList.add('open');
 }
-function closeDecisionConfirm(){stopWalletScanner();pendingDecision=null;$('spConfirm').classList.remove('open')}
+function closeDecisionConfirm(){stopWalletScanner();pendingDecision=null;const modal=$('spConfirm');if(modal.open)modal.close();modal.classList.remove('open')}
 async function confirmDecision(){
   if(!current||!pendingDecision)return;const decision=pendingDecision;const approvedAmount=decision==='approved'?(window.SafePaysMoney?.parse($('decisionAmount')?.value)??Number(current.amount)):undefined;
   if(decision==='approved'&&(!Number.isFinite(approvedAmount)||approvedAmount<=0)){alert('Onaylanacak miktarı kontrol edin.');$('decisionAmount').focus();return;}
