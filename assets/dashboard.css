@@ -155,11 +155,11 @@ html.dark-theme .mobile-stack-logo span:first-child{color:#fff;}
 html.dark-theme .mobile-stack-logo span:last-child{color:#39a0ff;}
 
 
-/* V67 — unified Safe Pays mobile header branding */
+/* V67 — unified EC PAYS mobile header branding */
 @media(max-width:600px){
   .dash-brand-mobile{flex:0 0 92px!important;width:92px!important;min-width:92px!important;display:block!important}
   .mobile-stack-logo{display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;font-size:13px!important;line-height:12px!important;letter-spacing:-.5px!important;font-weight:900!important;color:#0c1a2e!important;white-space:nowrap!important}
-  .mobile-stack-logo:before{content:"";display:block;width:34px;height:42px;flex:0 0 34px;background:url("safepays-mark.png") center/contain no-repeat}
+  .mobile-stack-logo:before{content:"";display:block;width:34px;height:42px;flex:0 0 34px;background:url("ecpay-mark-admin.svg") center/contain no-repeat}
   .mobile-stack-logo span{display:block!important}
   .mobile-stack-logo span:first-child{color:#0c1a2e!important}
   .mobile-stack-logo span:last-child{color:#087cff!important}
@@ -385,7 +385,7 @@ html.dark-theme .user-pill{background:#10243b!important;border-color:#29405a!imp
     width:32px!important;
     height:42px!important;
     flex:0 0 32px!important;
-    background:url("safepays-mark.png") center/contain no-repeat!important;
+    background:url("ecpay-mark-admin.svg") center/contain no-repeat!important;
   }
   .mobile-stack-logo span{display:block!important}
   .mobile-stack-logo span:first-child{color:#fff!important}

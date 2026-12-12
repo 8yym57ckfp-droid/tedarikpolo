@@ -542,7 +542,7 @@ html body.member-premium:not(.public-landing):not(.auth-public) .mobile-nav .nav
 html body.member-premium:not(.public-landing):not(.auth-public) .mobile-nav .nav-svg svg{display:block!important;width:21px!important;height:21px!important;min-width:21px!important;min-height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.75!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 html body.member-premium:not(.public-landing):not(.auth-public) .mobile-nav>a>span{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0 1px!important;overflow:hidden!important;color:currentColor!important;font-size:10px!important;font-weight:600!important;line-height:12px!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:center!important}
 
-/* Reusable SafePays silver mark and quiet, legible account headers. */
+/* Reusable EC PAYS silver mark and quiet, legible account headers. */
 html body.member-premium:not(.public-landing):not(.auth-public) .member-glass-brand{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:9px!important;min-width:0!important;color:#f4f4f6!important;text-decoration:none!important}
 html body.member-premium:not(.public-landing):not(.auth-public) .member-glass-brand>img{display:block!important;width:37px!important;height:37px!important;object-fit:contain!important;filter:drop-shadow(0 5px 12px rgba(0,0,0,.32))}
 html body.member-premium:not(.public-landing):not(.auth-public) .member-glass-brand .inline-brand{display:flex!important;gap:4px!important;color:#f4f4f6!important;font-size:15px!important;font-weight:800!important;letter-spacing:-.035em!important}

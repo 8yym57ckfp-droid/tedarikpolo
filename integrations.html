@@ -2,21 +2,22 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>SafePays Owner — API Entegrasyonları</title>
+  <title>EC PAYS Owner — API Entegrasyonları</title>
   <script>(function(){var r=document.documentElement;r.classList.add('dark-theme','owner-portal')})();</script>
   <link rel="stylesheet" href="../assets/styles.css?v=20261130.6"><link rel="stylesheet" href="../admin/admin.css?v=20261206.2"><link rel="stylesheet" href="../assets/dark-theme.css"><link rel="stylesheet" href="../assets/owner.css?v=20261005.7">
-  <script src="../admin/admin-store.js?v=20261005.5"></script><script src="../admin/admin-api.js?v=20261130.1"></script><script src="owner.js?v=20261206.3"></script>
+  <script src="../admin/admin-store.js?v=20261005.5"></script><script src="../admin/admin-api.js?v=20261130.1"></script><script src="owner.js?v=20261212.2"></script>
   <style>
     .integration-grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(420px,1.15fr);gap:16px}.integration-card{padding:20px;border:1px solid #284766;border-radius:16px;background:linear-gradient(145deg,#10233a,#0a1728)}
     .integration-card h2{margin:0 0 8px;font-size:18px}.integration-card p,.integration-help{color:#9fb4ca;font-size:13px;line-height:1.6}.integration-form{display:grid;gap:13px;margin-top:18px}.integration-form label{display:grid;gap:6px;color:#c5d4e5;font-size:12px;font-weight:700}.integration-form input,.integration-form select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #355372;border-radius:10px;background:#071424;color:#eef5ff;font:inherit}.integration-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.integration-table-wrap{overflow:auto}.integration-table{width:100%;border-collapse:collapse;font-size:12px}.integration-table th,.integration-table td{padding:12px 10px;border-bottom:1px solid #203850;text-align:left;vertical-align:middle}.integration-table th{color:#91a9c1;font-size:10px;text-transform:uppercase;letter-spacing:.05em}.integration-status{display:inline-flex;padding:5px 9px;border-radius:999px;background:#3a2b0c;color:#ffd36a;font-weight:800}.integration-status.revoked{background:#321821;color:#ff96a3}.integration-row-actions{display:flex;gap:6px;flex-wrap:wrap}.integration-row-actions button,.integration-copy{border:1px solid #345675;border-radius:8px;background:#132943;color:#dcecff;padding:7px 9px;font-weight:700;cursor:pointer}.integration-row-actions button.danger{border-color:#75424c;color:#ffb2bb}.integration-notice{padding:13px 15px;border:1px solid #685421;border-radius:12px;background:#27210f;color:#ffe28a;font-size:13px;line-height:1.55;margin-bottom:16px}.integration-secret{display:none;margin-top:14px;padding:14px;border:1px solid #327e67;border-radius:12px;background:#0d2a27}.integration-secret[data-open="true"]{display:block}.integration-secret code{display:block;overflow-wrap:anywhere;margin:9px 0;color:#8ef0c8;font-size:13px}.integration-empty{padding:24px;text-align:center;color:#91a9c1}
     @media(max-width:900px){.integration-grid{grid-template-columns:1fr}}@media(max-width:560px){.integration-card{padding:15px}.integration-table{min-width:620px}}
   </style>
+<link rel="stylesheet" href="assets/panel-tables.css?v=20261212.1">
 </head>
 <body class="admin-body owner-page dark-theme">
-<div class="admin-layout"><aside class="admin-side"><a class="logo" href="dashboard.html"><img class="owner-brand-mark" src="../assets/safepays-mark.png?v=2" alt=""><span class="owner-brand-wordmark">Safe<span>Pays</span></span><small>OWNER PANEL</small></a><nav class="admin-nav" aria-label="Owner yönetim menüsü"></nav></aside>
+<div class="admin-layout"><aside class="admin-side"><a class="logo" href="dashboard.html"><img class="owner-brand-mark" src="../assets/ecpay-mark-admin.svg" alt=""><span class="owner-brand-wordmark">EC <span>PAYS</span></span><small>OWNER PANEL</small></a><nav class="admin-nav" aria-label="Owner yönetim menüsü"></nav></aside>
 <main class="admin-main">
   <div class="admin-head"><div><div class="admin-muted">PARTNER PLATFORMU</div><h1>API Entegrasyonları</h1><p class="admin-muted">Anlaşmalı siteleri kaydet, ekip yönlendirmesini belirle ve entegrasyon bilgilerini hazırla.</p></div><div class="owner-badge">● OWNER</div></div>
-  <div class="integration-notice"><strong>Entegrasyon durumu: Hazırlık</strong><br>Bu ekran partner kaydını ve gizli anahtar hazırlığını yönetir. Dış sitelerin talep açacağı canlı API uçları henüz etkin değil; API sözleşmesi, müşteri eşleştirmesi ve ödeme akışı netleştikten sonra anahtarlar canlı erişime açılmalıdır. Şu an üretilen anahtarlar SafePays API isteklerini yetkilendirmez.</div>
+  <div class="integration-notice"><strong>Entegrasyon durumu: Hazırlık</strong><br>Bu ekran partner kaydını ve gizli anahtar hazırlığını yönetir. Dış sitelerin talep açacağı canlı API uçları henüz etkin değil; API sözleşmesi, müşteri eşleştirmesi ve ödeme akışı netleştikten sonra anahtarlar canlı erişime açılmalıdır. Şu an üretilen anahtarlar EC PAYS API isteklerini yetkilendirmez.</div>
   <div class="integration-grid">
     <section class="integration-card"><h2>Yeni partner ekle</h2><p>Partner alan adı, bildirim adresi ve yatırımları alacak ekibi kaydet. API anahtarı oluşturulduğunda yalnızca bir kez gösterilir.</p>
       <form class="integration-form" id="integrationForm">
@@ -33,7 +34,7 @@
       <p class="integration-help" id="integrationLoadMessage" role="status" aria-live="polite"></p>
     </section>
   </div>
-  <section class="integration-card" style="margin-top:16px"><h2>Bağlantı akışı</h2><p>Canlı entegrasyona geçerken partner sunucusu, tarayıcıya gizli bilgi koymadan SafePays’e imzalı istek gönderecek. SafePays talebi tekil referansla kaydedecek; teminat ve ekip kapasitesini sunucuda kontrol edecek; sonuçları bu sayfada tanımlanacak webhook adresine imzalı olarak bildirecek. Müşteri hesabı eşleştirmesi ve SafePays ödeme ekranına yönlendirme de API sözleşmesinin parçası olacak.</p></section>
+  <section class="integration-card" style="margin-top:16px"><h2>Bağlantı akışı</h2><p>Canlı entegrasyona geçerken partner sunucusu, tarayıcıya gizli bilgi koymadan EC PAYS’e imzalı istek gönderecek. EC PAYS talebi tekil referansla kaydedecek; teminat ve ekip kapasitesini sunucuda kontrol edecek; sonuçları bu sayfada tanımlanacak webhook adresine imzalı olarak bildirecek. Müşteri hesabı eşleştirmesi ve EC PAYS ödeme ekranına yönlendirme de API sözleşmesinin parçası olacak.</p></section>
 </main></div>
 <script>
 (()=>{

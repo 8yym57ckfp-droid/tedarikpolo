@@ -5,8 +5,8 @@
   body.classList.add('member-premium');
   body.dataset.memberTheme='obsidian';
 
-  document.querySelectorAll('img[src*="safepays-mark.png"]').forEach(img=>{
-    img.src='assets/safepays-mark.png?v=2';
+  document.querySelectorAll('img[src*="ecpay-mark-admin.svg"]').forEach(img=>{
+    img.src='assets/ecpay-mark-admin.svg';
   });
 
   const ambient=document.createElement('div');
@@ -45,7 +45,7 @@
       link.classList.toggle('active',active);
       if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
     });
-    const brandMarkup='<img src="assets/safepays-mark.png?v=2" alt=""><span class="inline-brand"><b>Safe</b><b>Pays</b></span>';
+    const brandMarkup='<img src="assets/ecpay-mark-admin.svg" alt=""><span class="inline-brand"><b>EC</b> <b>PAYS</b></span>';
     const inlineBrand=document.querySelector('.dash-brand-mobile .mobile-inline-logo');
     if(inlineBrand){inlineBrand.classList.add('member-glass-brand');inlineBrand.innerHTML=brandMarkup;}
     else{
@@ -63,7 +63,7 @@
           existingBrand.innerHTML=brandMarkup;
           heading.querySelectorAll(brandSelector).forEach(node=>{if(node!==existingBrand)node.remove();});
         }else{
-          const brand=document.createElement('a');brand.className='member-glass-brand';brand.href='dashboard.html';brand.setAttribute('aria-label','SafePays ana sayfa');brand.innerHTML=brandMarkup;heading.prepend(brand);
+          const brand=document.createElement('a');brand.className='member-glass-brand';brand.href='dashboard.html';brand.setAttribute('aria-label','EC PAYS ana sayfa');brand.innerHTML=brandMarkup;heading.prepend(brand);
         }
       }
     }

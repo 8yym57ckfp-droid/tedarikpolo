@@ -4,18 +4,18 @@
 <script>(function(){try{var p=location.pathname,s=p.includes('/admin/')?'admin':(p.includes('/owner/')?'owner':'member'),k='safepays-'+s+'-theme';if(localStorage.getItem(k)==='dark')document.documentElement.classList.add('dark-theme')}catch(e){}})();</script>
 <meta charset="utf-8"><script data-theme-early>(function(){var p=location.pathname||"",isAdmin=p.indexOf("/admin/")!==-1,isOwner=p.indexOf("/owner/")!==-1,scope=isAdmin?"admin":isOwner?"owner":"member",theme="dark";try{theme=localStorage.getItem("safepays-"+scope+"-theme")||"dark"}catch(_){}theme="dark";var root=document.documentElement;root.classList.toggle("dark-theme",theme==="dark");if(isAdmin)root.classList.add("admin-portal");if(isOwner)root.classList.add("owner-portal");function apply(){var b=document.body;if(!b)return false;if(isAdmin)b.classList.add("admin-body");else if(isOwner)b.classList.add("admin-body","owner-page");else if(!b.classList.contains("maintenance-page")){b.classList.add("member-premium");b.dataset.memberTheme="obsidian"}b.classList.toggle("dark-theme",theme==="dark");return true}if(!apply()){var watch=new MutationObserver(function(){if(apply())watch.disconnect()});watch.observe(root,{childList:true})}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Safepays — Hesabınıza Giriş Yapın</title>
+<title>EC PAYS — Hesabınıza Giriş Yapın</title>
 <meta name="theme-color" content="#061426">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=20261130.6">
-<script src="assets/app.js?v=20261130.4"></script>
+<link rel="stylesheet" href="assets/styles.css?v=20261212.2">
+<script src="assets/app.js?v=20261212.2"></script>
 
-<script src="assets/i18n.js"></script>
-<link rel="stylesheet" href="assets/dark-theme.css">
+<script src="assets/i18n.js?v=20261212.2"></script>
+<link rel="stylesheet" href="assets/dark-theme.css?v=20261212.2">
 <script src="assets/maintenance.js?v=20261203.3"></script>
-<link rel="stylesheet" href="assets/member-premium.css?v=21"><link rel="stylesheet" href="assets/member-obsidian.css?v=5"><link rel="stylesheet" href="assets/member-mobile-polish.css?v=4">
+<link rel="stylesheet" href="assets/member-premium.css?v=20261212.2"><link rel="stylesheet" href="assets/member-obsidian.css?v=20261212.2"><link rel="stylesheet" href="assets/member-mobile-polish.css?v=4">
 </head>
 <body class="auth-public member-premium dark-theme" data-member-theme="obsidian">
 <div class="pl-ambient-bg" aria-hidden="true">
@@ -26,9 +26,9 @@
   <span class="pl-ambient-stars pl-ambient-stars-b"></span>
 </div>
 <div class="auth-page">
-  <aside class="auth-scene" aria-label="SafePays hesap girişi">
-    <a class="auth-scene-brand" href="index.html"><img src="assets/safepays-mark.png?v=2" alt=""><span><b>Safe</b><b>Pays</b></span></a>
-    <span class="auth-scene-kicker">HESABINIZ GÜVENDE · SAFE PAYS</span>
+  <aside class="auth-scene" aria-label="EC PAYS hesap girişi">
+    <a class="auth-scene-brand" href="index.html"><img src="assets/ecpay-mark-admin.svg" alt=""><span><b>EC</b> <b>PAYS</b></span></a>
+    <span class="auth-scene-kicker">HESABINIZ GÜVENDE · EC PAYS</span>
     <h2>Finansın<br><span style="color:#73c8ff">kontrolü</span><br>sizde.</h2>
     <p class="auth-scene-copy">Hesabınıza güvenle dönün. Yatırımlarınızı, cüzdanlarınızı ve tüm hareketlerinizi tek yerden yönetin.</p>
     <div class="auth-visual-stage" aria-hidden="true"><i class="auth-coin one">₮</i><div class="auth-visual-sphere"></div><i class="auth-coin two">₮</i><div class="auth-network-labels"><span>TRON · TRC20</span><span>ETHEREUM · ERC20</span></div></div>
@@ -37,8 +37,8 @@
   <section class="auth-wrap">
     <div class="auth">
       <a class="logo public-logo auth-logo" href="index.html">
-        <img src="assets/safepays-mark.png?v=2" alt="Safe Pays">
-        <span class="logo-words"><b>Safe</b><b>Pays</b></span>
+        <img src="assets/ecpay-mark-admin.svg" alt="EC PAYS">
+        <span class="logo-words"><b>EC</b> <b>PAYS</b></span>
       </a>
       <h1>Hesabınıza Giriş Yapın</h1>
       <p>Dünya çapında güvenli ve hızlı işlemler için hemen giriş yapın.</p>
@@ -90,7 +90,7 @@ async function testLogin(e){
 <div id="spForgotBackdrop" class="sp-forgot-backdrop" aria-hidden="true">
   <div class="sp-forgot-modal" role="dialog" aria-modal="true" aria-labelledby="spForgotTitle">
     <button class="sp-forgot-close" type="button" onclick="closeForgotPassword()" aria-label="Kapat">×</button>
-    <div class="sp-forgot-kicker">SAFEPAYS</div>
+    <div class="sp-forgot-kicker">EC PAYS</div>
     <h3 id="spForgotTitle">Şifreni sıfırla</h3>
     <p id="spForgotText">Kayıtlı e-posta adresini veya telefon numaranı gir.</p>
     <div id="spForgotBody"></div>
@@ -146,5 +146,5 @@ async function completeForgotPassword(){
 }
 </script>
 
-<script src="assets/member-premium.js?v=19" defer></script></body>
+<script src="assets/member-premium.js?v=20261212.2" defer></script></body>
 </html>

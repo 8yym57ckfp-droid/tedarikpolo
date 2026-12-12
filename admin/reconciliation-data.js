@@ -5,7 +5,7 @@
   const dayKey=date=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date),part=type=>parts.find(item=>item.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day');};
   const fmtDate=value=>new Date(value+'T00:00:00Z').toLocaleDateString('tr-TR',{timeZone:'UTC'});
   const safePaysNet=day=>Number(day.deposit||0)-Number(day.withdrawal||0)-Number(day.commission||0)+Number(day.manualCashAdjustment||0);
-  const safePaysStatus=(day,currency)=>{const net=safePaysNet(day);return net<0?'SafePays borçlu · '+money(Math.abs(net),currency):net>0?'SafePays alacaklı · '+money(net,currency):'Denk · 0,00 '+currency;};
+  const safePaysStatus=(day,currency)=>{const net=safePaysNet(day);return net<0?'EC PAYS borçlu · '+money(Math.abs(net),currency):net>0?'EC PAYS alacaklı · '+money(net,currency):'Denk · 0,00 '+currency;};
   const startEl=el('startDate'),endEl=el('endDate'),rowsEl=el('rows'),barsEl=el('bars');
   const testRunId=new URLSearchParams(location.search).get('testRunId');
   const owner=location.pathname.includes('/owner/');
@@ -31,7 +31,7 @@
     const currency=selectedCurrency();
     el('dep').textContent=money(day.deposit,currency);el('wd').textContent=money(day.withdrawal,currency);
     el('commission').textContent=data.commissionEnabled?money(day.commission,currency):'Etkin değil';
-    const net=safePaysNet(day),receivableLabel=el('receivableLabel');if(receivableLabel)receivableLabel.textContent=net<0?'SafePays borçlu':net>0?'SafePays alacaklı':'Net durum';el('receivable').textContent=data.commissionEnabled?money(Math.abs(net),currency):'—';const receivableNote=el('receivableNote');if(receivableNote)receivableNote.textContent=net<0?'SafePays’in ekibe ödemesi gereken tutar':net>0?'Seçilen gün SafePays’in alacağı':'Seçilen gün alacak veya borç yok.';
+    const net=safePaysNet(day),receivableLabel=el('receivableLabel');if(receivableLabel)receivableLabel.textContent=net<0?'EC PAYS borçlu':net>0?'EC PAYS alacaklı':'Net durum';el('receivable').textContent=data.commissionEnabled?money(Math.abs(net),currency):'—';const receivableNote=el('receivableNote');if(receivableNote)receivableNote.textContent=net<0?'EC PAYS’in ekibe ödemesi gereken tutar':net>0?'Seçilen gün EC PAYS’in alacağı':'Seçilen gün alacak veya borç yok.';
     el('cash').textContent=money(day.cash,currency);el('avgDeposit').textContent=money(day.depositCount?day.deposit/day.depositCount:0,currency);
     const commissionNote=el('commissionNote');if(commissionNote)commissionNote.textContent=selected?(data.commissionEnabled?`Seçilen gün: ${fmtDate(day.date)} · ekip oranına göre`:`${fmtDate(day.date)} · Komisyon modeli etkin değil.`):'Seçilen dönemde kayıt yok.';
     el('periodNote').textContent='Dönem: '+fmtDate(data.startDate)+' — '+fmtDate(data.endDate)+(selected?' · Özette gösterilen gün: '+fmtDate(selected.date):'');
@@ -60,10 +60,10 @@
   function downloadReconciliation(){
     if(!owner||!latestData)return;
     const data=latestData,rows=Array.isArray(data.days)?data.days:[],currency=latestCurrency,team=teams.find(item=>String(item.id)===latestTeamId),teamName=team?.displayName||team?.email||'Tüm ekipler';
-    const headers=['Tarih','Ekip','Para birimi','Yatırım','Çekim','Komisyon','Kasa farkı','SafePays net tutarı (+ alacak / − borç)','Onaylı işlem','Bekleyen işlem','Reddedilen işlem','Toplam işlem'];
+    const headers=['Tarih','Ekip','Para birimi','Yatırım','Çekim','Komisyon','Kasa farkı','EC PAYS net tutarı (+ alacak / − borç)','Onaylı işlem','Bekleyen işlem','Reddedilen işlem','Toplam işlem'];
     const lines=[headers,...rows.map(day=>[day.date,teamName,currency,day.deposit,day.withdrawal,data.commissionEnabled?day.commission:'',day.cash,data.commissionEnabled?day.receivable:'',day.approvedCount||0,day.pendingCount||0,day.rejectedCount||0,day.count||0])];
     const csv='\ufeff'+lines.map(row=>row.map(csvCell).join(';')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
-    link.href=url;link.download=`safepays-mutabakat-${teamName.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9]+/gi,'-')}-${data.startDate}-${data.endDate}.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    link.href=url;link.download=`ec-pays-mutabakat-${teamName.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9]+/gi,'-')}-${data.startDate}-${data.endDate}.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   rowsEl.addEventListener('click',event=>{const button=event.target.closest('[data-day]');if(!button)return;selectedDate=button.dataset.day;if(latestData)render(latestData);});
   el('exportReconciliation')?.addEventListener('click',downloadReconciliation);

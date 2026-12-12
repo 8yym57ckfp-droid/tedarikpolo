@@ -98,7 +98,7 @@
       byId('financeWithdrawals').textContent=amount(totals.withdrawal);
       byId('financeCommissions').textContent=commissionEnabled?amount(totals.commission):'—';
       byId('financeReceivable').textContent=commissionEnabled?amount(Math.abs(netPosition)):'—';
-      if(netCard){netCard.classList.toggle('is-team-owed',netPosition<0);netCard.classList.toggle('is-safepays-owed',netPosition>0);const label=netCard.querySelector('small');if(label)label.textContent=owner?(netPosition<0?'SafePays borçlu · dönem':netPosition>0?'Ekipler borçlu · dönem':'Denk · dönem'):(netPosition<0?'SafePays ekibe borçlu':netPosition>0?'Ekip SafePays’e borçlu':'Net bakiye');}
+      if(netCard){netCard.classList.toggle('is-team-owed',netPosition<0);netCard.classList.toggle('is-safepays-owed',netPosition>0);const label=netCard.querySelector('small');if(label)label.textContent=owner?(netPosition<0?'EC PAYS borçlu · dönem':netPosition>0?'Ekipler borçlu · dönem':'Denk · dönem'):(netPosition<0?'EC PAYS ekibe borçlu':netPosition>0?'Ekip EC PAYS’e borçlu':'Net bakiye');}
       const commissionPercent=Number(finance.commissionPercent??Number(finance.commissionRate||0)*100);
       byId('financeCommissionNote').textContent=commissionEnabled?`Bugün ${amount(today.commission)} · ekip oranı %${commissionPercent.toLocaleString('tr-TR')}`:'Bu hesapta komisyon mutabakatı etkin değil.';
       byId('financeReceivableNote').textContent=commissionEnabled?(owner?`Seçilen dönem: ${amount(totals.receivable)}`:'Kümülatif bakiye · gün değişiminde korunur'):'Komisyon modeli tanımlandığında hesaplanır.';

@@ -1,0 +1,276 @@
+/* Keep data tables inside their card, including tables populated after page load. */
+.admin-layout > .admin-main, .admin-main .admin-card {
+  min-inline-size: 0;
+}
+.admin-body :is(div, section):has(> table) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.admin-body table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.admin-body table :is(th, td) {
+  box-sizing: border-box;
+  vertical-align: middle;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.admin-body table thead th {
+  font-size: 12px;
+  font-weight: 650;
+}
+.admin-body table tbody td {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The owner, team and history queues have different column counts. Let the
+   actual cells size the columns, including when a role hides a column. */
+html body.admin-body .admin-main .queue-wrap > table.queue-table {
+  table-layout: auto !important;
+  width: 100%;
+  min-width: 68rem;
+}
+html body.admin-body .admin-main .queue-wrap > .queue-table :is(th,td):nth-child(n) {
+  width: auto !important;
+  max-width: none;
+  padding: 10px 12px;
+  text-align: start !important;
+  vertical-align: middle !important;
+}
+html body.admin-body .admin-main .queue-wrap .queue-table .hash {
+  display: block;
+  width: auto;
+  min-width: 11ch;
+  max-width: 32ch;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  color: inherit;
+  font-size: 12px;
+}
+.admin-body .admin-main table .bank-brand {
+  display: inline-flex;
+  max-width: 17rem;
+  align-items: center;
+  gap: .5rem;
+  white-space: normal;
+}
+.admin-body .admin-main table .bank-brand-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.admin-body .admin-main table td.actions {
+  vertical-align: middle;
+}
+html body.admin-body .admin-main .queue-wrap .queue-table td.actions .action-group {
+  display: flex !important;
+  width: max-content;
+  min-width: 12rem;
+  max-width: 19rem;
+  flex-flow: row wrap !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0;
+}
+html body.admin-body .admin-main .queue-wrap .queue-table td.actions .action-group > button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 34px;
+  min-height: 34px;
+  height: auto;
+  margin: 0;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.admin-body .admin-main .queue-table .owner-team-select {
+  min-width: 10rem;
+  max-width: 16rem;
+}
+.admin-body .admin-main .queue-table .amount {
+  background: #000;
+  white-space: nowrap;
+}
+.admin-body table :is(button, a, select):focus-visible {
+  outline: 2px solid #81b9ff;
+  outline-offset: 2px;
+}
+
+/* The native dialog sits above the drawer even when the drawer blurs the page. */
+.owner-page dialog#spConfirm {
+  margin: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.owner-page dialog#spConfirm[open] { display: flex; }
+.owner-page dialog#spConfirm::backdrop {
+  background: rgb(8 5 17 / 76%);
+  backdrop-filter: blur(4px);
+}
+.owner-page #spConfirm .sp-confirm {
+  width: min(100%, 32rem);
+  box-sizing: border-box;
+  max-height: calc(100dvh - 40px);
+  background: #171421;
+  border-color: #433553;
+  padding: clamp(16px, 3vw, 26px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.owner-page #spConfirm .sp-confirm-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 2px;
+  background: #171421;
+}
+.owner-page #backdrop .drawer {
+  width: min(100%, 34rem);
+  padding: 0 clamp(16px, 2vw, 24px) 18px;
+  background: #13101c;
+  overscroll-behavior: contain;
+}
+.owner-page #backdrop .drawer-head {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: 16px 0;
+  background: #13101c;
+  border-bottom: 1px solid #403549;
+}
+.owner-page .drawer-history summary {
+  margin-top: 12px;
+  cursor: pointer;
+  color: #cfbadf;
+}
+.owner-page #backdrop .detail-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+.owner-page #backdrop .detail { min-width: 0; }
+.owner-page #backdrop .detail b { overflow-wrap: anywhere; }
+.owner-page #backdrop .decision-box {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: #13101c;
+}
+body:has(#spConfirm[open]) { overflow: hidden; }
+
+.owner-page .queue-wrap > table.owner-requests-table {
+  min-width: 72rem !important;
+}
+.owner-page .owner-requests-table .request-account-lines,
+.owner-page .owner-requests-table .request-state {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 6px;
+}
+.owner-page .owner-requests-table .request-account-lines {
+  min-width: 14rem;
+  max-width: 21rem;
+}
+.owner-page .owner-requests-table .request-account-lines .request-bank-iban {
+  font: 600 13px/1.5 ui-monospace, monospace;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #f1ecf8;
+}
+.owner-page .owner-requests-table .request-account-lines small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: #c8bdd6;
+}
+.owner-page .owner-requests-table .request-person { white-space: normal; }
+.owner-page .owner-requests-table .request-person .userline {
+  max-inline-size: 18rem;
+  overflow-wrap: anywhere;
+}
+.owner-page .owner-requests-table .request-person .company-badge { margin-top: 4px; }
+.owner-page .request-owner-controls {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.owner-page .request-owner-controls select { margin: 0; }
+html body.owner-page .admin-main .queue-wrap .owner-requests-table td.actions .request-row-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(4.5rem, 1fr));
+  width: max-content;
+  min-width: 0;
+  gap: 6px;
+}
+html body.owner-page .admin-main .queue-wrap .owner-requests-table td.actions .request-row-actions > button {
+  justify-content: center;
+  width: 100%;
+  font-size: 12px;
+}
+html body.owner-page .admin-main .queue-wrap .owner-requests-table :is(th,td):nth-child(4) {
+  text-align: end !important;
+  white-space: nowrap;
+}
+
+/* Team tables share one navy surface, including their empty and paging states. */
+body.admin-body:not(.owner-page) {
+  --team-table-card: #0d1c30;
+  --team-table-head: #162d47;
+  --team-table-row: #102238;
+  --team-table-alt: #12273f;
+  --team-table-hover: #1a3552;
+  --team-table-line: #28405c;
+}
+html.dark-theme.admin-portal body.admin-body:not(.owner-page) .admin-main
+  :is(.admin-card, .finance-card, .team-panel, .team-overview-card, section, article):has(table[class]),
+html.dark-theme.admin-portal body.admin-body:not(.owner-page) .admin-main div:has(> table),
+html.dark-theme.admin-portal body.admin-body:not(.owner-page) .admin-main .requests-pagination {
+  background: var(--team-table-card) !important;
+  border-color: var(--team-table-line) !important;
+}
+html body.admin-body:not(.owner-page) .admin-main table,
+html body.admin-body:not(.owner-page) .admin-main table tbody td {
+  background: var(--team-table-row) !important;
+  border-color: var(--team-table-line) !important;
+}
+html body.admin-body:not(.owner-page) .admin-main table thead th {
+  background: var(--team-table-head) !important;
+  color: #c4d9ee !important;
+  border-color: var(--team-table-line) !important;
+}
+html body.admin-body:not(.owner-page) .admin-main table tbody tr:nth-child(even) td {
+  background: var(--team-table-alt) !important;
+}
+html body.admin-body:not(.owner-page) .admin-main table tbody tr:hover td {
+  background: var(--team-table-hover) !important;
+}
+html body.admin-body:not(.owner-page) .admin-main table td .amount {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+/* Keep the bank name in the accessible label and tooltip, outside the layout. */
+.admin-body table .bank-brand .bank-brand-name { display: none !important; }
+.admin-body table .bank-brand {
+  gap: 0;
+  width: fit-content;
+  vertical-align: middle;
+}
+.admin-body table .bank-brand .bank-logo-image[hidden] { display: none !important; }
+.admin-body table .bank-brand:not(:has(.bank-logo-image:not([hidden])))::before {
+  content: "";
+  display: inline-block;
+  width: 32px;
+  height: 24px;
+  background: url("bank-fallback.svg") center / contain no-repeat;
+}

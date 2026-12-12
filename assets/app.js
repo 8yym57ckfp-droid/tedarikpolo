@@ -47,6 +47,7 @@
   });
 })();
 
+const ecPaysDialogMark = new URL(location.pathname.includes('/owner/') ? 'ecpay-mark-owner.svg' : 'ecpay-mark-admin.svg', document.currentScript.src).href;
 function spModalTheme(title,message,kind){
   const t=(String(title||'')+' '+String(message||'')).toLocaleLowerCase('tr-TR');
   if(/çekim.*(dondur|engellen|blok)|withdrawal.*(freeze|block)/.test(t)) return 'withdrawal-frozen';
@@ -80,17 +81,19 @@ function spModalIcon(theme){
 function showAppModal(title,message,kind='error'){
   let modal=document.getElementById('spAppModal');
   if(!modal){
-    modal=document.createElement('div');
+    modal=document.createElement('dialog');
+    modal.setAttribute('aria-labelledby', 'spModalTitle');
     modal.id='spAppModal';
     modal.className='sp-modal-backdrop';
-    modal.innerHTML=`<div class="sp-modal" role="dialog" aria-modal="true" aria-labelledby="spModalTitle">
+    modal.innerHTML=`<div class="sp-modal">
       <button class="sp-modal-close" type="button" aria-label="Kapat" onclick="closeAppModal()">×</button>
       <div class="sp-modal-icon"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></div>
-      <div class="sp-modal-kicker">SAFEPAYS</div>
+      <div class="sp-modal-kicker">EC PAYS</div>
       <h3 id="spModalTitle"></h3>
       <p id="spModalMessage"></p>
       <button class="sp-modal-action" type="button" onclick="closeAppModal()">Tamam</button>
     </div>`;
+    modal.addEventListener('cancel', event => { event.preventDefault(); closeAppModal(); });
     document.body.appendChild(modal);
     modal.addEventListener('click',e=>{if(e.target===modal)closeAppModal()});
   }
@@ -98,20 +101,28 @@ function showAppModal(title,message,kind='error'){
   const titleMap={
     'withdrawal-frozen':'Çekimler Donduruldu','deposit-frozen':'Yatırımlar Donduruldu',locked:'Hesap Kilitli',
     suspended:'Hesap Askıya Alındı',security:'Güvenlik İncelemesi',rejected:'İşlem Reddedildi',success:'İşlem Başarılı',
-    withdrawal:'Çekim İşlemi',deposit:'Yatırım İşlemi',info:'Safepays Bilgilendirmesi'
+    withdrawal:'Çekim İşlemi',deposit:'Yatırım İşlemi',info:'EC PAYS Bilgilendirmesi'
   };
   const themeTitle=titleMap[theme];
   const icon=modal.querySelector('.sp-modal-icon');
   modal.querySelector('#spModalTitle').textContent=themeTitle||title;
   modal.querySelector('#spModalMessage').textContent=message;
   icon.className='sp-modal-icon '+theme;
-  icon.querySelector('svg').innerHTML=spModalIcon(theme);
+  if (theme === 'info') {
+    const logo = new Image(32, 32);
+    logo.src = ecPaysDialogMark;
+    logo.alt = '';
+    icon.replaceChildren(logo);
+  } else {
+    icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + spModalIcon(theme) + '</svg>';
+  }
   modal.querySelector('.sp-modal-action').className='sp-modal-action '+theme;
+  if (!modal.open) modal.showModal();
   modal.classList.add('open');
   document.body.classList.add('sp-modal-open');
   setTimeout(()=>modal.querySelector('.sp-modal-action')?.focus(),30);
 }
-function closeAppModal(){const m=document.getElementById('spAppModal');if(m){m.classList.remove('open');document.body.classList.remove('sp-modal-open')}}
+function closeAppModal(){const m=document.getElementById('spAppModal');if(m){m.classList.remove('open');if(m.open)m.close();document.body.classList.toggle('sp-modal-open',!!document.querySelector('dialog.sp-modal-backdrop[open]'))}}
 function showErrorModal(title,message){showAppModal(title,message,'error')}
 function toast(msg){
   const text=String(msg??'').trim();
@@ -121,15 +132,16 @@ function toast(msg){
   showAppModal('',text,isError?'error':'info');
 }
 
-// Safepays'teki kullanıcı uyarıları tarayıcının native alert penceresi yerine
+// EC PAYS'teki kullanıcı uyarıları tarayıcının native alert penceresi yerine
 // ortak marka modalını kullanır. Böylece tüm sayfalarda aynı deneyim korunur.
 window.alert=function(message){toast(message)};
 function showSafepaysDialog(mode,message,options={}){
   return new Promise(resolve=>{
-    const backdrop=document.createElement('div');backdrop.className='sp-modal-backdrop open sp-dialog-backdrop';
-    const modal=document.createElement('section');modal.className='sp-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
-    const icon=document.createElement('div');icon.className='sp-modal-icon info';icon.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${spModalIcon('info')}</svg>`;
-    const kicker=document.createElement('div');kicker.className='sp-modal-kicker';kicker.textContent='SAFEPAYS';
+    const backdrop=document.createElement('dialog');backdrop.className='sp-modal-backdrop open sp-dialog-backdrop';
+    backdrop.setAttribute('aria-label', options.title || (mode === 'prompt' ? 'Bilgi girin' : 'İşlemi onaylayın'));
+    const modal=document.createElement('section');modal.className='sp-modal';
+    const icon=document.createElement('div');icon.className='sp-modal-icon info';const logo = new Image(32,32); logo.src=ecPaysDialogMark; logo.alt=''; icon.append(logo);
+    const kicker=document.createElement('div');kicker.className='sp-modal-kicker';kicker.textContent='EC PAYS';
     const heading=document.createElement('h3');heading.textContent=options.title||(mode==='prompt'?'Bilgi girin':'İşlemi onaylayın');
     const copy=document.createElement('p');copy.textContent=String(message??'');
     modal.append(icon,kicker,heading,copy);
@@ -142,13 +154,23 @@ function showSafepaysDialog(mode,message,options={}){
     const actions=document.createElement('div');actions.className='sp-dialog-actions';
     const cancel=document.createElement('button');cancel.type='button';cancel.className='sp-dialog-cancel';cancel.textContent=options.cancelLabel||'Vazgeç';
     const accept=document.createElement('button');accept.type='button';accept.className='sp-modal-action info';accept.textContent=options.confirmLabel||(mode==='confirm'?'Evet, devam et':'Tamam');
-    actions.append(cancel,accept);modal.append(actions);backdrop.append(modal);document.body.append(backdrop);document.body.classList.add('sp-modal-open');
+    actions.append(cancel,accept);modal.append(actions);backdrop.append(modal);document.body.append(backdrop);backdrop.showModal();document.body.classList.add('sp-modal-open');
     let done=false;
-    const finish=value=>{if(done)return;done=true;document.removeEventListener('keydown',onKeyDown,true);backdrop.classList.remove('open');setTimeout(()=>{backdrop.remove();if(!document.querySelector('.sp-modal-backdrop.open'))document.body.classList.remove('sp-modal-open')},220);resolve(value);};
-    const cancelValue=mode==='confirm'?false:null;
-    const onKeyDown=event=>{if(event.key==='Escape'){event.preventDefault();finish(cancelValue);}else if(event.key==='Enter'&&(!input||document.activeElement===input)){event.preventDefault();finish(mode==='confirm'?true:mode==='prompt'?input.value:true);}};
+    const finish = value => {
+      if (done) return;
+      done = true;
+      backdrop.close();
+      backdrop.remove();
+      document.body.classList.toggle('sp-modal-open', !!document.querySelector('dialog.sp-modal-backdrop[open]'));
+      resolve(value);
+    };
+    const cancelValue = mode === 'confirm' ? false : null;
+    backdrop.addEventListener('cancel', event => {event.preventDefault(); finish(cancelValue);});
+    if (input) input.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing) {event.preventDefault(); finish(input.value);}
+    });
     cancel.addEventListener('click',()=>finish(cancelValue));accept.addEventListener('click',()=>finish(mode==='confirm'?true:mode==='prompt'?input.value:true));
-    backdrop.addEventListener('click',event=>{if(event.target===backdrop)finish(cancelValue)});document.addEventListener('keydown',onKeyDown,true);
+    backdrop.addEventListener('click',event=>{if(event.target===backdrop)finish(cancelValue)});
     setTimeout(()=>{(input||accept).focus();if(input)input.select()},30);
   });
 }
@@ -193,7 +215,7 @@ function syncSafepaysHeaderUser(){
         .then(d=>{ if(d && d.user){balanceCurrency=d.user.balanceCurrency==='TRY'?'TRY':'USDT';paintBalance(Number(d.user.balance),balanceCurrency);}else paintBalance(null); })
         .catch(()=>paintBalance(null));
     }
-  }catch(e){console.warn('Safepays header kullanıcı senkronizasyonu başarısız',e)}
+  }catch(e){console.warn('EC PAYS header kullanıcı senkronizasyonu başarısız',e)}
 }
 
 document.addEventListener('DOMContentLoaded', syncSafepaysHeaderUser);
@@ -246,7 +268,7 @@ function supportReply(){return 'Mesajınızı Destek sayfasından destek ekibine
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function searchSupportTx(){const input=document.getElementById('txSearch'),out=document.getElementById('txResult');if(!input||!out)return;try{const t=localStorage.getItem('safepays_api_token')||'',r=await fetch('/api/transactions',{headers:{Authorization:'Bearer '+t},cache:'no-store'}),d=await r.json(),q=input.value.trim().toLowerCase(),tx=(d.transactions||[]).find(x=>String(x.id||'').toLowerCase()===q||String(x.txHash||'').toLowerCase()===q);out.textContent=tx?tx.type+' · '+tx.id+' · '+tx.status+' · '+tx.amount+' '+(tx.currency||'USDT'):'Bu hesapta eşleşen işlem bulunamadı.';}catch(_){out.textContent='İşlem bilgisi alınamadı.';}}
 
-/* Safepays v73 — unified, touch-safe language + theme controls */
+/* EC PAYS v73 — unified, touch-safe language + theme controls */
 (function(){
   const langs=[['tr','🇹🇷','Türkçe'],['en','🇬🇧','English'],['de','🇩🇪','Deutsch'],['fr','🇫🇷','Français'],['es','🇪🇸','Español'],['it','🇮🇹','Italiano'],['pt','🇵🇹','Português'],['nl','🇳🇱','Nederlands'],['pl','🇵🇱','Polski'],['ru','🇷🇺','Русский'],['uk','🇺🇦','Українська'],['ar','🇸🇦','العربية'],['fa','🇮🇷','فارسی'],['he','🇮🇱','עברית'],['el','🇬🇷','Ελληνικά'],['ro','🇷🇴','Română'],['bg','🇧🇬','Български'],['sr','🇷🇸','Srpski'],['hr','🇭🇷','Hrvatski'],['az','🇦🇿','Azərbaycan'],['kk','🇰🇿','Қазақша'],['uz','🇺🇿','O‘zbekcha'],['hi','🇮🇳','हिन्दी'],['id','🇮🇩','Bahasa Indonesia'],['ms','🇲🇾','Bahasa Melayu'],['th','🇹🇭','ไทย'],['vi','🇻🇳','Tiếng Việt'],['zh-CN','🇨🇳','简体中文'],['ja','🇯🇵','日本語'],['ko','🇰🇷','한국어']];
   const rtl=['ar','fa','he','ur'];

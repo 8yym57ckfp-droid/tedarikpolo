@@ -31,7 +31,7 @@
     const headers=['Tarih','Ekip','Para birimi','Yatırım','Çekim','Komisyon','Kasa farkı','Onaylı işlem','Bekleyen işlem','Reddedilen işlem','Toplam işlem'];
     const lines=[headers,...rows.map(day=>[day.date,teamName,currency,day.deposit,day.withdrawal,data.commissionEnabled?day.commission:'',day.cash,day.approvedCount||0,day.pendingCount||0,day.rejectedCount||0,day.count||0])];
     const csv='\ufeff'+lines.map(row=>row.map(csvCell).join(';')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
-    link.href=url;link.download=`safepays-rapor-${teamName.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9]+/gi,'-')}-${data.startDate}-${data.endDate}.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    link.href=url;link.download=`ec-pays-rapor-${teamName.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9]+/gi,'-')}-${data.startDate}-${data.endDate}.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   async function refreshReports(){
     const range=Number(el('range')?.value||90),endKey=dayKey(new Date()),end=new Date(endKey+'T00:00:00Z'),start=new Date(end.getTime()-(range-1)*86400000);

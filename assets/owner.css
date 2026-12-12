@@ -1,4 +1,4 @@
-/* SafePays Owner Control Center — V158 */
+/* EC PAYS Owner Control Center — V158 */
 :root{--owner-bg:#050a12;--owner-panel:#0b1422;--owner-panel2:#0f1b2d;--owner-border:#1b3552;--owner-text:#edf5ff;--owner-muted:#8da2bd;--owner-blue:#1685ff;--owner-purple:#6354ef;--owner-green:#28d89a;--owner-red:#ff6674}
 html,body.admin-body{background:var(--owner-bg)!important;color:var(--owner-text)!important}
 .owner-layout{min-height:100vh;background:radial-gradient(circle at 80% -10%,rgba(22,133,255,.12),transparent 30%)}
@@ -278,7 +278,7 @@ body.admin-body.owner-page .content-tab.active,
 body.admin-body.owner-page .content-tab:hover{background:linear-gradient(90deg,#6f1fd3,#a13cff)!important;color:#fff!important;border-color:#a43cff!important}
 @media(max-width:900px){body.admin-body.owner-page .admin-main{margin-left:0;width:100%}}
 
-/* V232 — Owner Dashboard visual refresh: compact, balanced SafePays purple control center */
+/* V232 — Owner Dashboard visual refresh: compact, balanced EC PAYS purple control center */
 body.admin-body.owner-dashboard{
   --od-bg:#08020f;
   --od-panel:#10051b;
@@ -470,7 +470,7 @@ body.admin-body.owner-page .finance-kpi{--accent:#cd93ff!important;--glow:#9138d
 body.admin-body.owner-page .finance-dot,body.admin-body.owner-page .finance-dot.withdraw,body.admin-body.owner-page .finance-dot.commission{background:#bb78f0!important}
 body.admin-body.owner-page .finance-line-chart .deposit-line,body.admin-body.owner-page .finance-line-chart .withdraw-line,
 body.admin-body.owner-page .finance-line-chart .commission-line{stroke:#b66bea!important}
-/* EC PAY brand and dashboard finance colors */
+/* EC PAYS brand and dashboard finance colors */
 body.admin-body.owner-page .admin-side .logo .owner-brand-wordmark{color:#faf5ff!important;letter-spacing:-.6px!important}
 body.admin-body.owner-page .admin-side .logo .owner-brand-wordmark>span{color:#bd88f4!important}
 body.admin-body.owner-page .owner-summary-card,
@@ -577,3 +577,58 @@ html.admin-portal body.admin-body:not(.owner-page) label:not(.switch):has(>input
 body.admin-body.owner-page label:not(.switch):has(>input[type="checkbox"])>span,
 html.admin-portal body.admin-body:not(.owner-page) label:not(.switch):has(>input[type="checkbox"])>span{display:inline!important;position:static!important;flex:0 1 auto!important;margin:0!important;text-align:left!important}
 body.admin-body.owner-page .deposit-setting-note{margin-left:28px!important}
+#ownerOverviewHead {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: clamp(16px, 2vw, 26px);
+  margin-bottom: 16px;
+  border: 1px solid #4d355f;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #241a32, #14111d 70%) !important;
+  color: #f6f2fc;
+}
+#ownerOverviewHead .owner-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+#ownerOverviewHead .owner-wordmark {
+  color: #d2a9fa;
+  letter-spacing: .09em;
+  font-size: 12px;
+  font-weight: 700;
+}
+#ownerOverviewHead h1 {
+  margin: 3px 0 0;
+  font-size: clamp(21px, 2.2vw, 30px);
+  line-height: 1.15;
+}
+#ownerOverviewHead .owner-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#ownerOverviewHead .owner-counts a {
+  display: grid;
+  gap: 4px;
+  min-width: 7rem;
+  padding: 10px 14px;
+  border: 1px solid #4d3c5c;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #ebdef7;
+  background: #201927;
+}
+#ownerOverviewHead .owner-counts a:hover,
+#ownerOverviewHead .owner-counts a:focus-visible { border-color: #be93e7; }
+#ownerOverviewHead .owner-counts span { font-size: 12px; }
+#ownerOverviewHead .owner-counts strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+@media (max-width: 680px) {
+  #ownerOverviewHead .owner-counts { width: 100%; }
+  #ownerOverviewHead .owner-counts a { min-width: 0; }
+}

@@ -25,7 +25,7 @@ window.transactionNetworkMarkup=function(transaction={}){
   if(isBank){
     const directory=window.SafePaysBankDirectory;
     const bank=directory?.getBank(address);
-    return bank?directory.logoMarkup(bank,'/assets/bank-logos/'): '<span class="bank-brand bank-brand-unknown"><span class="bank-brand-name">Banka IBAN</span></span>';
+    return bank?directory.logoMarkup(bank,'/assets/bank-logos/'): '<span class="bank-brand bank-brand-unknown" role="img" title="Banka IBAN" aria-label="Banka IBAN"><span class="bank-brand-name">Banka IBAN</span></span>';
   }
   if(network==='TRC20'||network==='ERC20')return `<span class="network-inline ${network==='TRC20'?'trc':'erc'}">${network==='TRC20'?'TRC-20':'ERC-20'}</span>`;
   return `<span class="network-text">${escape(transaction.network||'—')}</span>`;
@@ -318,7 +318,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
     let a=current();
     if(!ownerPortal){
       const brand=document.querySelector('.admin-side .logo');
-      if(brand){brand.href='team-dashboard.html';brand.innerHTML='<img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.4" alt=""><span class="admin-brand-wordmark">EC <span>PAY</span></span>';}
+      if(brand){brand.href='team-dashboard.html';brand.innerHTML='<img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.4" alt=""><span class="admin-brand-wordmark">EC <span>PAYS</span></span>';}
     }
     const icon=(name)=>{const paths={
       home:'<path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 10v10h13V10"/><path d="M9.5 20v-6h5v6"/>',

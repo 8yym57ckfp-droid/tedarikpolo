@@ -97,8 +97,8 @@ function rateSnapshotError(snapshot,settings){
   if(!Number.isFinite(market)||market<=0||!Number.isFinite(safeRate)||safeRate<=0)return {error:'rate_unavailable',message:'Güncel TRY/USDT kuru alınamıyor.'};
   if(!Number.isFinite(spread)||spread<0||spread>=market)return {error:'invalid_rate_spread',message:'Tanımlı kur farkı piyasa kurundan yüksek; TRY işlemleri güvenlik için durduruldu.'};
   if(!Number.isFinite(ageSeconds)||ageSeconds>maxAge)return {error:'rate_stale',message:'Döviz kuru güncellik süresini aştı; güvenliğiniz için işlem durduruldu.'};
-  if(minRate>0&&safeRate<minRate)return {error:'rate_below_configured_min',message:'Güncel EC PAY kuru tanımlı güvenlik alt kurunun altında.'};
-  if(maxRate>0&&safeRate>maxRate)return {error:'rate_above_configured_max',message:'Güncel EC PAY kuru tanımlı güvenlik üst kurunun üzerinde.'};
+  if(minRate>0&&safeRate<minRate)return {error:'rate_below_configured_min',message:'Güncel EC PAYS kuru tanımlı güvenlik alt kurunun altında.'};
+  if(maxRate>0&&safeRate>maxRate)return {error:'rate_above_configured_max',message:'Güncel EC PAYS kuru tanımlı güvenlik üst kurunun üzerinde.'};
   return null;
 }
 async function getCheckedRateSnapshot(settings){
@@ -163,7 +163,7 @@ async function telegramCall(tokenValue,method,payload){
 async function forwardSupportMessageToTelegram(ticket,message){
   try{
     const config=await getSupportTelegramConfig();if(!config.botToken||!config.chatIds?.length)return;
-    const summary=`EC PAY destek · ${ticket.id}\nKonu: ${ticket.subject}\nÜye: ${ticket.userName||ticket.userId}\n\n${message.message||'(Ek dosya gönderildi)'}\n\nYanıt: /reply ${ticket.id} mesajınız`;
+    const summary=`EC PAYS destek · ${ticket.id}\nKonu: ${ticket.subject}\nÜye: ${ticket.userName||ticket.userId}\n\n${message.message||'(Ek dosya gönderildi)'}\n\nYanıt: /reply ${ticket.id} mesajınız`;
     for(const chatId of config.chatIds){
       await telegramCall(config.botToken,'sendMessage',{chat_id:chatId,text:summary});
       for(const file of message.attachments||[]){
@@ -1608,7 +1608,7 @@ async function route(req,res){
     if(suppliedSecret&&!/^[A-Z2-7]{16,64}$/.test(suppliedSecret))return json(res,400,{error:'invalid_team_totp_secret',message:'2FA anahtarı 16–64 karakter uzunluğunda Base32 olmalı (A–Z ve 2–7).'});
     const now=new Date().toISOString(),secret=suppliedSecret||null,account={id:`TEAM-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,displayName,email,passwordHash:hashPassword(password),totpSecret:secret,twoFactorEnabled:false,active:true,depositsPaused:false,accessRole,permissions:permissionsForTeamRole(accessRole,b.permissions||DEFAULT_TEAM_PERMISSIONS),...controls,collateralPaused:false,createdAt:now,updatedAt:now};
     await saveTeamAccount(account);addAudit('team_account_created',admin.email,{teamAccountId:account.id,email:account.email});
-    const label=encodeURIComponent(`EC PAY:${account.email}`),issuer=encodeURIComponent('EC PAY');
+    const label=encodeURIComponent(`EC PAYS:${account.email}`),issuer=encodeURIComponent('EC PAYS');
     return json(res,201,{ok:true,account:publicTeamAccount(account),...(secret?{twoFactorSetup:{secret,otpauthUrl:`otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`}}:{})});
   }
   const teamRepaymentMatch=adminUrl.pathname.match(/^\/api\/admin\/team-accounts\/([^/]+)\/repayment$/);
@@ -1671,7 +1671,7 @@ async function route(req,res){
     }
     if(action==='begin_2fa'){
       const wasEnabled=!!account.twoFactorEnabled;account.totpSecret=base32Encode(crypto.randomBytes(20));account.twoFactorEnabled=false;account.updatedAt=now;await saveTeamAccount(account);await clearTeamSessions(id);addAudit('team_account_2fa_reset_started',admin.email,{teamAccountId:id,teamEmail:account.email,previouslyEnabled:wasEnabled,sessionsCleared:true});
-      const label=encodeURIComponent(`EC PAY:${account.email}`),issuer=encodeURIComponent('EC PAY');
+      const label=encodeURIComponent(`EC PAYS:${account.email}`),issuer=encodeURIComponent('EC PAYS');
       return json(res,200,{ok:true,account:publicTeamAccount(account),secret:account.totpSecret,otpauthUrl:`otpauth://totp/${label}?secret=${account.totpSecret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`});
     }
     if(action==='verify_2fa'){
@@ -1705,7 +1705,7 @@ async function route(req,res){
     else if(wasCollateralPaused)account.collateralPaused=false;
     if(b.permissions!==undefined)account.permissions=cleanTeamPermissions(b.permissions);
     account.updatedAt=now;await saveTeamAccount(account);if(b.email!==undefined||!!b.password||b.permissions!==undefined||twoFactorSetup)await clearTeamSessions(id);addAudit('team_account_updated',admin.email,{teamAccountId:id,emailChanged:b.email!==undefined,passwordChanged:!!b.password,twoFactorSecretChanged:!!twoFactorSetup,twoFactorEnabled:account.twoFactorEnabled,active:account.active,depositsPaused:account.depositsPaused,permissions:account.permissions,walletLimit:account.walletLimit,collateralExposure:currentExposure,commissionPercent:account.commissionPercent});
-    const label=encodeURIComponent(`EC PAY:${account.email}`),issuer=encodeURIComponent('EC PAY');
+    const label=encodeURIComponent(`EC PAYS:${account.email}`),issuer=encodeURIComponent('EC PAYS');
     return json(res,200,{ok:true,account:publicTeamAccount(account,teamMetrics),...(twoFactorSetup?{twoFactorSetup:{secret:twoFactorSetup,otpauthUrl:`otpauth://totp/${label}?secret=${twoFactorSetup}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`}}:{})});
   }
   if(adminUrl.pathname==='/api/admin/synthetic-finance/status' && req.method==='GET'){
@@ -2851,7 +2851,7 @@ async function route(req,res){
   if(req.url==='/api/security/2fa/setup' && req.method==='POST'){
     if(!uid)return json(res,401,{error:'unauthorized'}); const u=await findUserById(uid); const secret=base32Encode(crypto.randomBytes(20));
     if(pool)await pool.query('UPDATE users SET totp_secret=$1,two_factor_enabled=false WHERE id=$2',[secret,uid]); else{const db=readDb();const x=db.users.find(x=>x.id===uid);if(x){x.totpSecret=secret;x.twoFactorEnabled=false;writeDb(db);}}
-    return json(res,200,{ok:true,secret,otpauth:`otpauth://totp/EC PAY:${encodeURIComponent(u.email)}?secret=${secret}&issuer=EC PAY`});
+    return json(res,200,{ok:true,secret,otpauth:`otpauth://totp/EC PAY:${encodeURIComponent(u.email)}?secret=${secret}&issuer=EC PAYS`});
   }
   if(req.url==='/api/security/2fa/verify' && req.method==='POST'){
     if(!uid)return json(res,401,{error:'unauthorized'}); const b=await body(req); const u=await findUserById(uid); if(!u?.totpSecret)return json(res,400,{error:'setup_required'}); if(!verifyTotp(u.totpSecret,b.code))return json(res,400,{error:'invalid_code'});
@@ -2873,4 +2873,4 @@ async function route(req,res){
   }
   return sendFile(req,res);
 }
-pgInit().then(()=>http.createServer((req,res)=>route(req,res).catch(e=>{console.error(e);if(e?.message==='support_attachment_invalid')return json(res,400,{error:'support_attachment_invalid',message:'Ek dosya PDF, PNG veya JPG olmalı; toplam boyut en fazla 4 MB olabilir.'});if(e?.statusCode===413)return json(res,413,{error:'payload_too_large',message:'Gönderilen veri boyutu sınırı aşıyor.'});const path=String(req.url||'');if(path.startsWith('/api/support/tickets'))return json(res,500,{error:'support_persistence_failed',message:'Destek mesajı kaydedilemedi. Sunucu bağlantısını kontrol edip tekrar deneyin.'});json(res,500,{error:'server_error'})})).listen(PORT,'0.0.0.0',()=>console.log(`EC PAY v${PACKAGE_VERSION} running: http://localhost:${PORT}`))).catch(e=>{console.error('DB init failed',e);process.exit(1)});
+pgInit().then(()=>http.createServer((req,res)=>route(req,res).catch(e=>{console.error(e);if(e?.message==='support_attachment_invalid')return json(res,400,{error:'support_attachment_invalid',message:'Ek dosya PDF, PNG veya JPG olmalı; toplam boyut en fazla 4 MB olabilir.'});if(e?.statusCode===413)return json(res,413,{error:'payload_too_large',message:'Gönderilen veri boyutu sınırı aşıyor.'});const path=String(req.url||'');if(path.startsWith('/api/support/tickets'))return json(res,500,{error:'support_persistence_failed',message:'Destek mesajı kaydedilemedi. Sunucu bağlantısını kontrol edip tekrar deneyin.'});json(res,500,{error:'server_error'})})).listen(PORT,'0.0.0.0',()=>console.log(`EC PAYS v${PACKAGE_VERSION} running: http://localhost:${PORT}`))).catch(e=>{console.error('DB init failed',e);process.exit(1)});

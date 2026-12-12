@@ -107,9 +107,9 @@ html.dark-theme .sp-page-controls{background:rgba(13,28,48,.96);border-color:#29
 @media(max-width:600px){.dash-header .header-actions .sp-page-lang{display:block}.dash-header .header-actions #themeSwitch{display:flex}.dash-header .header-actions .user-pill{display:none!important}}
 
 
-/* V67 — Safe Pays 3D brand refresh */
+/* V67 — EC PAYS 3D brand refresh */
 .logo{gap:8px;font-weight:900;font-size:23px;letter-spacing:-1px;color:#fff;min-height:44px}
-.logo:before{content:"";display:block;width:42px;height:42px;flex:0 0 42px;background:url("safepays-mark.png") center/contain no-repeat;box-shadow:none;border-radius:0}
+.logo:before{content:"";display:block;width:42px;height:42px;flex:0 0 42px;background:url("ecpay-mark-admin.svg") center/contain no-repeat;box-shadow:none;border-radius:0}
 .logo span{color:#1598ff}
 .auth .logo{color:var(--navy)}
 html.dark-theme .auth .logo{color:#fff}
@@ -279,7 +279,7 @@ body.sp-modal-open{overflow:hidden}
 .phone-input-wrap.field-invalid{border-color:#ff4d68!important;box-shadow:0 0 0 2px rgba(255,77,104,.12)!important}
 .phone-input-wrap:has(input.field-invalid){border-color:#ff4d68!important;box-shadow:0 0 0 2px rgba(255,77,104,.12)!important}
 html.dark-theme .field input.field-invalid{border-color:#ff4d68!important}
-/* SafePays durum bazlı bildirim temaları */
+/* EC PAYS durum bazlı bildirim temaları */
 .sp-modal{border-color:#6324a1;background:linear-gradient(145deg,#1a0b2c,#0e0418);box-shadow:0 28px 90px rgba(0,0,0,.65),0 0 40px rgba(164,60,255,.10)}
 .sp-modal-close{border-color:#5a2a88;background:#211038;color:#cdbbe0}
 .sp-modal-close:hover{background:#2b1543;color:#fff}
@@ -306,7 +306,7 @@ html.dark-theme .field input.field-invalid{border-color:#ff4d68!important}
 .sp-modal-action.info{background:linear-gradient(100deg,#278bff,#4b55e8)}
 
 
-/* v150 — modal mobile layering + SafePays purple notification theme */
+/* v150 — modal mobile layering + EC PAYS purple notification theme */
 .sp-modal-backdrop{
   z-index:2147483000!important;
 }
@@ -1669,3 +1669,17 @@ body.auth-public .terms-row.field-invalid .terms-label{color:#ff5b70}
   body.auth-public .auth-name-grid{grid-template-columns:1fr}
   body.auth-public .oauth-pill{min-height:46px;font-size:13.5px}
 }
+/* Native alerts can also open above a payment confirmation dialog. */
+dialog.sp-modal-backdrop {
+  box-sizing: border-box;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: none;
+  color: inherit;
+}
+dialog.sp-modal-backdrop:not([open]) { display: none !important; }
+dialog.sp-modal-backdrop::backdrop { background: transparent; }
