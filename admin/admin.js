@@ -341,7 +341,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
     const staffItems=[
       ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Profilim'],['profile.html#security','settings','Ayarlar']
     ];
-    const supportItems=[['support.html','news','Destek Talepleri'],['support-history.html','check','İşlem Geçmişi']];
+    const supportItems=[['support-teams.html','team','Atanmış Ekipleri İzle'],['support.html','news','Destek Talepleri'],['support-history.html','check','İşlem Geçmişi']];
     const ownerItems=[
       ['member-operations.html','user','Kullanıcılar'],
       ['dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['withdrawal-pool.html','clock','Çekim Talepleri'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['support.html','news','Destek Talepleri'],['content.html','news','Site İçeriği'],['audit.html','shield','Audit Logları'],['settings.html','settings','Ayarlar'],['profile.html','user','Profilim']

@@ -38,6 +38,7 @@
     .team-account-form select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #49385e;border-radius:10px;background:#100c17;color:#f7f2fb;font:inherit}
     .team-permissions{display:flex;flex-wrap:wrap;gap:9px}
     .team-permissions label{display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #49385e;border-radius:10px;background:rgba(255,255,255,.025)}
+  #supportAccessPanel[hidden]{display:none!important}#supportAccessPanel:not([hidden]){display:block}.support-team-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.support-team-choices label{min-width:0}.support-team-choices .empty{color:#b7a8c7;padding:10px}.support-second-approval{margin-top:8px}.support-access-panel>small{display:block;color:#b7a8c7;line-height:1.5;margin-top:8px}.support-access-panel .admin-muted{margin:3px 0;font-weight:800}
     .team-account-form-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
     #teamCreatePanel[hidden]{display:none!important}.team-create-toggle{margin:2px 0 14px;padding:10px 15px;border:1px solid #8d39dd;border-radius:10px;background:linear-gradient(120deg,#7028d8,#a03ff4);color:#fff;font-weight:850;cursor:pointer}
     .team-account-form-actions button,.team-row-action{padding:9px 12px;border:1px solid #58436f;border-radius:9px;background:#241630;color:#f4eaff;font-weight:800;cursor:pointer}
@@ -86,7 +87,7 @@
         <form class="team-account-form" id="teamAccountForm">
           <input id="teamAccountId" type="hidden">
           <div class="team-account-fields">
-            <label for="teamAccessRole">Hesap türü<select id="teamAccessRole"><option value="team_admin">Normal ekip</option><option value="support_staff">Destek Ekibi · talepler ve salt okunur geçmiş</option></select><small id="teamAccessRoleHelp">Destek ekibi bekleyen işlemleri yönetemez; yalnızca destek taleplerini ve sonuçlanmış işlem geçmişini görür.</small></label>
+            <label for="teamAccessRole">Hesap türü<select id="teamAccessRole"><option value="team_admin">Normal ekip</option><option value="support_staff">Destek Ekibi · atanmış ekipleri salt okunur izle</option></select><small id="teamAccessRoleHelp">Destek hesabına yalnızca görüntüleyebileceği admin ekiplerini atayın.</small></label>
             <label for="teamDisplayName">Ekip adı<input id="teamDisplayName" type="text" maxlength="80" required placeholder="Örn. Haziran Ekibi"></label>
             <label for="teamEmail">Giriş e-postası<input id="teamEmail" type="email" required autocomplete="off"></label>
               <label for="teamPassword">Yeni parola<input id="teamPassword" type="password" autocomplete="new-password" placeholder="Yeni hesapta en az 12 karakter; düzenlemede isteğe bağlı"></label>
@@ -98,6 +99,12 @@
             <label for="teamCollateralPausePercent">Otomatik pasife düşme eşiği (%)<input id="teamCollateralPausePercent" type="number" min="0" max="100" step="1" value="80"></label></div>
             <label data-team-access-only for="teamCommissionPercent">Yatırım komisyonu (%)<input id="teamCommissionPercent" type="number" min="0" max="100" step="0.01" value="3"><small>Onaylanan yatırımlardan hesaplanır.</small></label>
           </div>
+          <section class="team-permissions support-access-panel" id="supportAccessPanel" hidden aria-label="Destek ekibi erişimleri">
+            <div class="admin-muted">Destek ekibinin görüntüleyebileceği admin ekipleri</div>
+            <div id="supportTeamChoices" class="support-team-choices"><span class="admin-muted">Admin ekipleri yükleniyor…</span></div>
+            <label class="support-second-approval"><input id="supportCanApproveDepositIncreases" type="checkbox"> Ekip yöneticilerinin artırdığı yatırım tutarlarına ikinci onay verebilsin</label>
+            <small>Destek ekibi atanmış ekiplerin cüzdanlarını ve tüm yatırım/çekim durumlarını görüntüleyip kopyalayabilir. Ekip adına normal işlem yapamaz. Bu kutu yalnızca bekleyen yatırım tutarı artışlarına ikinci onay izni verir.</small>
+          </section>
           <div class="team-permissions" data-team-access-only>
             <label><input id="teamAllowSelfDisable" type="checkbox"> Ekibin kendi hesabını pasife alma düğmesine izin ver</label>
             <label><input id="teamAllowWalletLimitChanges" type="checkbox" checked> Ekip cüzdan alt ve üst yatırım limitlerini değiştirebilsin</label>
@@ -159,6 +166,6 @@
       <div class="team-action-dialog-actions"><button type="button" id="teamAccountTotpCancel">Vazgeç</button><button type="submit" class="primary" id="teamAccountTotpSubmit">Onayla ve kaydet</button></div>
     </form>
   </div>
-  <script src="team-accounts-data.js?v=20261210.5"></script>
+  <script src="team-accounts-data.js?v=20261210.6"></script>
 </body>
 </html>

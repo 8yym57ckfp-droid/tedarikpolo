@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>EC PAYS — Atanmış Ekipleri İzle</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/ecpay-mark-admin.svg?v=20261210.3">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261212.2"><link rel="stylesheet" href="admin.css?v=20261210.9"><link rel="stylesheet" href="../assets/dark-theme.css?v=20261212.2"><link rel="stylesheet" href="../assets/panel-tables.css?v=20261212.1">
+  <script src="admin.js?v=20261212.3"></script><script src="admin-store.js?v=20261005.5"></script><script src="admin-api.js?v=20261130.1"></script><script src="../assets/app.js?v=20261212.2"></script>
+  <style>
+    .support-scope-note{padding:14px 16px;border:1px solid #28503f;border-radius:12px;background:#0c2119;color:#a8e5c1;font-size:12px;line-height:1.5;margin-bottom:14px}
+    .support-team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:11px;margin:0 0 16px}
+    .support-team-card{padding:15px;border:1px solid #1b344d;border-radius:13px;background:#07131f;min-width:0}
+    .support-team-card h3{font-size:14px;margin:0 0 4px;color:#eef6ff}.support-team-card p{margin:0 0 12px;color:#8ea5ba;font-size:10px;overflow-wrap:anywhere}
+    .support-team-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.support-team-metrics span{padding:8px;border-radius:8px;background:#0b1b2b;color:#90a8be;font-size:9px}.support-team-metrics b{display:block;margin-top:4px;color:#e5f1ff;font-size:11px}
+    .support-tools{display:grid;grid-template-columns:minmax(190px,1fr) 180px 170px 170px auto;gap:9px;margin:14px 0}.support-tools input,.support-tools select{height:40px;padding:0 10px;border:1px solid #263d55;border-radius:9px;background:#081522;color:#edf6ff}
+    .support-readonly-tag{display:inline-flex;padding:5px 8px;border-radius:999px;background:#122b40;color:#a9d8ff;font-size:9px;font-weight:800;white-space:nowrap}
+    .support-stage{display:block;margin-top:5px;color:#ffd879;font-size:10px;line-height:1.4}.support-copy,.support-approve,.support-refresh{border:1px solid #294967;border-radius:8px;background:#0d2134;color:#dcecff;padding:7px 9px;font-size:10px;font-weight:800;cursor:pointer}.support-approve{border-color:#245e46;background:#103326;color:#8ee4b9}.support-approve:disabled{opacity:.55;cursor:wait}
+    .support-wallets{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.support-wallet{padding:13px;border:1px solid #1b344d;border-radius:11px;background:#06111c;min-width:0}.support-wallet strong{display:block;color:#e8f2ff;font-size:11px}.support-wallet small{display:block;margin-top:5px;color:#94a9bd;font-size:10px;overflow-wrap:anywhere}.support-wallet-address{display:flex;align-items:flex-start;gap:8px;margin-top:8px}.support-wallet-address code{flex:1;min-width:0;overflow-wrap:anywhere;color:#b7d7f5;font-size:10px;line-height:1.5}
+    .support-table-wrap{overflow:auto;border:1px solid #1a324a;border-radius:12px}.support-table{width:100%;min-width:1050px;border-collapse:collapse}.support-table th,.support-table td{padding:10px 9px;border-bottom:1px solid #172a3e;text-align:left;vertical-align:top;font-size:11px}.support-table th{color:#91a8be;font-size:9px;letter-spacing:.05em;text-transform:uppercase}.support-table td{color:#dce8f4}.support-status{display:inline-flex;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:850;background:#223249;color:#c5d5e6;white-space:nowrap}.support-status.pending{background:#3a2f13;color:#ffdb7c}.support-status.approved{background:#123526;color:#81e0b0}.support-status.rejected,.support-status.auto-rejected{background:#3a1b22;color:#ff9aa5}.support-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;color:#97abc0;font-size:10px}.support-empty{padding:26px;text-align:center;color:#96aabd}
+    @media(max-width:800px){.support-tools{grid-template-columns:1fr 1fr}.support-tools input{grid-column:1/-1}.support-scope-note{font-size:11px}}
+  </style>
+</head>
+<body class="admin-body dark-theme">
+  <div class="admin-layout"><aside class="admin-side"><a class="logo" href="support-teams.html"><img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.3" alt=""><span class="admin-brand-wordmark">EC <span>PAYS</span></span></a><nav class="admin-nav" aria-label="Destek yönetim menüsü"></nav></aside>
+    <main class="admin-main">
+      <header class="admin-head"><div><div class="admin-muted">DESTEK EKİBİ · SALT OKUNUR</div><h1>Atanmış Ekipleri İzle</h1><div class="admin-muted">Cüzdanları ve yatırım/çekim işlemlerinin durumlarını inceleyin, ayrıntıları kopyalayın.</div></div><button class="support-refresh" id="supportRefresh" type="button">Yenile</button></header>
+      <div class="support-scope-note">Bu ekranda yalnızca Owner’ın hesabınıza atadığı admin ekipleri görünür. Normal ekip işlemleri için karar veya düzenleme düğmesi yoktur. İkinci onay düğmesi yalnızca Owner izin verdiyse ve bekleyen yatırım tutarı artışı varsa görünür.</div>
+      <section id="supportTeams" class="support-team-grid"><div class="support-empty">Atanmış ekipler yükleniyor…</div></section>
+      <section class="admin-card" style="margin-bottom:14px"><div class="admin-head" style="margin:0 0 8px"><div><h2 style="margin:0">Ekip cüzdanları</h2><div class="admin-muted">Yalnızca görüntüleme ve kopyalama</div></div></div><div id="supportWallets" class="support-wallets"><div class="support-empty">Cüzdanlar yükleniyor…</div></div></section>
+      <section class="admin-card"><div class="admin-head" style="margin:0"><div><h2 style="margin:0">Yatırım ve çekim işlemleri</h2><div id="supportResultCount" class="admin-muted">İşlemler yükleniyor…</div></div></div>
+        <div class="support-tools"><input id="supportSearch" type="search" placeholder="İşlem, üye, ekip, cüzdan veya TX Hash ara"><select id="supportTeamFilter"><option value="">Atanmış tüm ekipler</option></select><select id="supportStatusFilter"><option value="">Tüm durumlar</option><option value="pending">Bekliyor</option><option value="approved">Onaylandı</option><option value="rejected">Reddedildi</option><option value="auto-rejected">Süresi doldu</option></select><select id="supportTypeFilter"><option value="">Yatırım ve çekim</option><option value="deposit">Yatırım</option><option value="withdrawal">Çekim</option></select><button id="supportFilter" class="support-refresh" type="button">Filtrele</button></div>
+        <div class="support-table-wrap"><table class="support-table"><thead><tr><th>İşlem</th><th>Ekip / üye</th><th>Tür</th><th>Tutar</th><th>Adres / TX Hash</th><th>Tarih</th><th>Durum / inceleme</th><th>Yetki</th></tr></thead><tbody id="supportRows"><tr><td class="support-empty" colspan="8">İşlemler yükleniyor…</td></tr></tbody></table></div>
+        <div class="support-pager"><span id="supportPagerText"></span><div><button id="supportPrev" class="support-refresh" type="button">Önceki</button> <button id="supportNext" class="support-refresh" type="button">Sonraki</button></div></div>
+      </section>
+    </main>
+  </div>
+  <script src="support-teams.js?v=20261212.2"></script>
+</body>
+</html>
