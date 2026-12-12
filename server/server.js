@@ -1294,19 +1294,23 @@ async function route(req,res){
     addAudit('owner_login',ADMIN_EMAIL,requestAuditMeta(req));
     return json(res,200,{ok:true,owner:{id:'OWNER-001',email:ADMIN_EMAIL,role:'owner'},expiresIn:STAFF_SESSION_TTL_SECONDS},{'Set-Cookie':sessionCookie(OWNER_COOKIE,t,STAFF_TTL)});
   }
-  if(req.url==='/api/admin/login' && req.method==='POST'){
+  if((req.url==='/api/admin/login'||req.url==='/api/admin/support-login') && req.method==='POST'){
+    const supportLogin=req.url==='/api/admin/support-login';
     const b=await body(req),email=String(b.email||'').trim().toLowerCase(),password=String(b.password||''),code=String(b.code||'').trim();
     const throttleKeys=loginThrottleKeys(req,'team',email),blocked=await rejectThrottledLogin(req,res,'team',email);if(blocked)return blocked;
     const account=(await getTeamAccounts()).find(item=>item.email.toLowerCase()===email);
     if(!account){await recordLoginFailure(throttleKeys);addAudit('team_login_failed',email||'unknown',{...requestAuditMeta(req),reason:'invalid_credentials'});return json(res,401,{error:'invalid_team_credentials'});}
     if(!verifyPassword(password,account.passwordHash)){await recordLoginFailure(throttleKeys);addAudit('team_login_failed',email||'unknown',{...requestAuditMeta(req),reason:'invalid_credentials'});return json(res,401,{error:'invalid_team_credentials'});}
+    const accountRole=cleanTeamRole(account.accessRole);
+    if(supportLogin&&accountRole!=='support_staff')return json(res,403,{error:'support_role_required'});
+    if(!supportLogin&&accountRole==='support_staff')return json(res,403,{error:'support_login_required'});
     const credentialsOverlap=account.email.toLowerCase()===ADMIN_EMAIL.toLowerCase()||(ADMIN_PASSWORD&&verifyPassword(ADMIN_PASSWORD,account.passwordHash))||(account.totpSecret&&account.totpSecret===ADMIN_TOTP_SECRET);
     if(credentialsOverlap)return json(res,503,{error:'team_credentials_not_separate'});
     if(account.totpSecret&&!account.twoFactorEnabled)return json(res,403,{error:'team_2fa_setup_pending',message:'Ekip hesabının 2FA kurulumu tamamlanmamış. Yöneticinizle iletişime geçin.'});
     if(account.twoFactorEnabled&&(!account.totpSecret||!await consumeLoginTotp(account.totpSecret,`team:${account.id}`,code))){await recordLoginFailure(throttleKeys);addAudit('team_login_failed',email,{...requestAuditMeta(req),reason:'invalid_2fa'});return json(res,401,{error:'invalid_2fa_code'});}
     await clearAccountLoginFailures(throttleKeys);
     await clearTeamSessions(account.id);
-    const accessRole=cleanTeamRole(account.accessRole),role=accessRole==='support_staff'?'support_staff':'team_admin';
+    const accessRole=accountRole,role=accessRole==='support_staff'?'support_staff':'team_admin';
     const t=token(),session={adminId:account.id,email:account.email,role,active:account.active!==false,permissions:permissionsForTeamRole(accessRole,account.permissions),expires:Date.now()+STAFF_TTL};await saveStaffSession(t,'admin',session);
     addAudit('team_admin_login',account.email,requestAuditMeta(req));
     return json(res,200,{ok:true,admin:{id:account.id,email:account.email,role,accessRole,permissions:permissionsForTeamRole(accessRole,account.permissions)},expiresIn:STAFF_SESSION_TTL_SECONDS},{'Set-Cookie':sessionCookie(ADMIN_COOKIE,t,STAFF_TTL)});
@@ -1355,11 +1359,12 @@ async function route(req,res){
       }
     }
     if(staticPath.startsWith('/admin/')){
-      if(teamAdmin?.role==='support_staff'&&['/admin/dashboard.html','/admin/login.html','/admin/team-dashboard.html'].includes(staticPath))return redirect(res,'/admin/support-teams.html');
+      if(teamAdmin?.role==='support_staff'&&['/admin/dashboard.html','/admin/login.html','/admin/team-dashboard.html','/admin/support-login.html'].includes(staticPath))return redirect(res,'/admin/support-teams.html');
       if(teamAdmin&&staticPath==='/admin/dashboard.html')return redirect(res,'/admin/team-dashboard.html');
       if(teamAdmin&&staticPath==='/admin/login.html')return redirect(res,'/admin/team-dashboard.html');
+      if(teamAdmin&&staticPath==='/admin/support-login.html')return redirect(res,teamAdmin.role==='support_staff'?'/admin/support-teams.html':'/admin/team-dashboard.html?access=denied');
       if(teamAdmin&&staticPath==='/admin/settings.html')return redirect(res,'/admin/profile.html#security');
-      if(!teamAdmin&&staticPath!=='/admin/login.html')return redirect(res,'/admin/login.html?session=team');
+      if(!teamAdmin&&!['/admin/login.html','/admin/support-login.html'].includes(staticPath))return redirect(res,'/admin/login.html?session=team');
       if(teamAdmin&&/^\/admin\/(?:users?|members?|user-center|user-detail|audit)\.html$/.test(staticPath))return redirect(res,'/admin/team-dashboard.html?access=denied');
       if(teamAdmin){
       if(teamAdmin&&staticPath==='/admin/support.html'&&teamAdmin.role!=='support_staff')return redirect(res,'/admin/team-dashboard.html?access=denied');
