@@ -273,10 +273,11 @@ function setupSharedProfile(){
       document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.classList.contains('open')){close();u.focus();}});
       menu.querySelector('.team-menu-logout').addEventListener('click',async()=>{
         const ownerPortal=location.pathname.includes('/owner/');
+        const supportPortal=!ownerPortal&&(location.pathname.includes('/support')||window.SafeAdmin?.current?.()?.role==='Support Staff');
         try{await fetch(ownerPortal?'../api/owner/logout':'../api/admin/logout',{method:'POST',credentials:'include'});}catch(_){}
         if(window.SafeAdmin?.clearSessionProfile)SafeAdmin.clearSessionProfile();
         localStorage.removeItem('safepays_portal');
-        location.href=ownerPortal?'../owner/login.html':'login.html';
+        location.href=ownerPortal?'../owner/login.html':supportPortal?'support-login.html':'login.html';
       });
     }
   }
@@ -304,12 +305,12 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
   }
   async function guard(){
     const path=location.pathname.split('/').pop()||'dashboard.html';
-    if(path==='login.html')return true;
+    if(path==='login.html'||path==='support-login.html')return true;
     const serverOk=await verifyPortalSession();
     if(!serverOk){
       localStorage.removeItem('safepays_portal');
       if(window.SafeAdmin?.clearSessionProfile)SafeAdmin.clearSessionProfile();
-      location.replace('login.html?denied=1');return false;
+      location.replace((path.startsWith('support')?'support-login.html':'login.html')+'?denied=1');return false;
     }
     window.dispatchEvent(new Event('safepays:portal-ready'));
     return true;
