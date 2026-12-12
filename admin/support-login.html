@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>EC PAYS Destek Ekibi Girişi</title>
+  <script>document.documentElement.classList.add("admin-portal","dark-theme");try{localStorage.setItem("safepays-admin-theme","dark")}catch(e){}</script>
+  <link rel="icon" type="image/svg+xml" href="../assets/ecpay-mark-admin.svg?v=20261210.3">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261212.2">
+  <link rel="stylesheet" href="admin.css?v=20261210.9">
+  <link rel="stylesheet" href="../assets/dark-theme.css?v=20261212.2">
+  <link rel="stylesheet" href="../assets/login-otp.css?v=20261202.2">
+  <script src="../assets/app.js?v=20261212.2"></script>
+  <script src="admin-store.js?v=20261005.5"></script>
+  <script src="admin-api.js?v=20261130.1"></script>
+  <script defer src="../assets/login-otp.js?v=20261202.2"></script>
+  <script src="../assets/maintenance.js?v=20261203.3"></script>
+</head>
+<body class="admin-body dark-theme">
+  <main class="admin-login">
+    <section class="admin-card">
+      <div class="logo login-brand"><img class="login-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.3" alt=""><span class="login-brand-word">EC <span>PAYS</span></span></div>
+      <h1>DESTEK EKİBİ GİRİŞİ</h1>
+      <p class="admin-muted">Destek hesabınızla giriş yapın. 2FA açıksa doğrulama kodu gerekir.</p>
+      <form id="f">
+        <input id="email" type="email" placeholder="Destek e-postası" autocomplete="username" required>
+        <input id="password" type="password" placeholder="Şifre" autocomplete="current-password" required>
+        <input id="code" type="hidden" autocomplete="one-time-code">
+        <div class="login-otp-widget" data-login-otp data-required="false" role="group" aria-label="6 haneli 2FA kodu">
+          <div class="login-otp-digits">
+            <input class="login-otp-digit" data-otp-digit type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="1. doğrulama rakamı" placeholder="_">
+            <input class="login-otp-digit" data-otp-digit type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="2. doğrulama rakamı" placeholder="_">
+            <input class="login-otp-digit" data-otp-digit type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="3. doğrulama rakamı" placeholder="_">
+            <input class="login-otp-digit" data-otp-digit type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="4. doğrulama rakamı" placeholder="_">
+            <input class="login-otp-digit" data-otp-digit type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="5. doğrulama rakamı" placeholder="_">
+            <input class="login-otp-digit" data-otp-digit type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="6. doğrulama rakamı" placeholder="_">
+          </div>
+          <button class="login-otp-paste" data-otp-paste type="button">Yapıştır</button>
+          <div class="login-otp-message" data-otp-message aria-live="polite"></div>
+        </div>
+        <button class="admin-btn primary">Giriş Yap</button>
+        <div id="err" class="admin-muted" role="alert"></div>
+      </form>
+      <div class="admin-login-note">Bu sayfa yalnızca Owner tarafından destek rolü atanmış hesaplara açıktır.</div>
+      <p class="admin-muted"><a href="login.html">Admin ekip girişi</a></p>
+    </section>
+  </main>
+  <script>
+    const form=document.getElementById('f'),errorBox=document.getElementById('err');
+    const loginParams=new URLSearchParams(location.search);
+    if(loginParams.has('denied'))errorBox.textContent='Destek hesabı veya oturumu aktif değil. Lütfen yöneticinizle iletişime geçin.';
+    form.onsubmit=async event=>{
+      event.preventDefault();errorBox.textContent='Destek hesabı doğrulanıyor…';
+      try{
+        const result=await supportAdminLogin(document.getElementById('email').value,document.getElementById('password').value,document.getElementById('code').value);
+        if(result.admin?.role!=='support_staff')throw new Error('support_role_required');
+        if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({id:result.admin.id,email:result.admin.email,role:'Support Staff',name:'Destek Ekibi',permissions:result.admin.permissions});
+        localStorage.setItem('safepays_portal','admin');location.replace('/admin/support-teams.html');
+      }catch(error){
+        const messages={invalid_2fa_code:'2FA kodu hatalı.',team_2fa_setup_pending:'2FA kurulumu tamamlanmamış. Owner ile iletişime geçin.',team_account_inactive:'Hesabınız pasife alınmış. Owner ile iletişime geçin.',invalid_team_credentials:'E-posta veya şifre hatalı.',support_role_required:'Bu sayfaya yalnızca destek ekibi hesapları giriş yapabilir.',team_credentials_not_separate:'Destek giriş bilgileri Owner giriş bilgilerinden farklı olmalı.'};
+        errorBox.textContent=messages[error.message]||error.message||'Destek ekibi girişi başarısız.';
+      }
+    };
+  </script>
+</body>
+</html>
+
