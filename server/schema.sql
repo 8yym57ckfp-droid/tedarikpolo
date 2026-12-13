@@ -112,6 +112,8 @@ CREATE TABLE IF NOT EXISTS site_content (
 CREATE TABLE IF NOT EXISTS wallet_addresses (
   id TEXT PRIMARY KEY, network TEXT NOT NULL CHECK (network IN ('TRC20','ERC20')), address TEXT NOT NULL,
   label TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, team_id TEXT, created_by TEXT NOT NULL,
+  approval_pending BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT approval_pending OR NOT active),
+  revision INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   use_count INTEGER NOT NULL DEFAULT 0, last_used_at TIMESTAMPTZ, UNIQUE (network,address)
 );

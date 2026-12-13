@@ -461,6 +461,8 @@ async function pgInit(){
   await pool.query('ALTER TABLE wallet_addresses ADD COLUMN IF NOT EXISTS max_deposit_owner_set BOOLEAN NOT NULL DEFAULT FALSE');
   await pool.query('ALTER TABLE wallet_addresses ADD COLUMN IF NOT EXISTS bank_name TEXT');
   await pool.query('ALTER TABLE wallet_addresses ADD COLUMN IF NOT EXISTS account_holder TEXT');
+  await pool.query('ALTER TABLE wallet_addresses ADD COLUMN IF NOT EXISTS approval_pending BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT approval_pending OR NOT active)');
+  await pool.query('ALTER TABLE wallet_addresses ADD COLUMN IF NOT EXISTS revision INTEGER NOT NULL DEFAULT 0');
   await pool.query(`CREATE TABLE IF NOT EXISTS deposit_intents (
     id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), wallet_id TEXT NOT NULL REFERENCES wallet_addresses(id),
     amount NUMERIC(20,8) NOT NULL, network TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -953,7 +955,7 @@ async function getPublicStats(){
 }
 async function getWalletAddresses({activeOnly=false}={}){
   if(!pool){const db=readDb(),rows=db.walletAddresses||[],teams=new Map((db.teamAccounts||[]).map(account=>[account.id,account]));return rows.filter(wallet=>{if(!activeOnly)return true;if(!wallet.active)return false;if(!wallet.teamId)return true;const team=teams.get(wallet.teamId);return !!team&&team.active!==false&&!team.depositsPaused&&!team.collateralPaused;});}
-  const r=await pool.query(`SELECT w.id,w.network,w.address,w.label,w.active,w.team_id AS "teamId",w.bank_name AS "bankName",w.account_holder AS "accountHolder",w.created_by AS "createdBy",w.created_at AS "createdAt",w.updated_at AS "updatedAt",w.use_count AS "useCount",w.last_used_at AS "lastUsedAt",w.min_deposit_amount AS "minDepositAmount",w.max_deposit_amount AS "maxDepositAmount",w.min_deposit_owner_set AS "minDepositOwnerSet",w.max_deposit_owner_set AS "maxDepositOwnerSet" FROM wallet_addresses w LEFT JOIN team_accounts t ON t.id=w.team_id ${activeOnly?'WHERE w.active=TRUE AND (w.team_id IS NULL OR (t.active=TRUE AND t.deposits_paused=FALSE AND t.collateral_paused=FALSE))':''} ORDER BY w.created_at DESC`);
+  const r=await pool.query(`SELECT w.id,w.network,w.address,w.label,w.active,w.approval_pending AS "approvalPending",w.revision,w.team_id AS "teamId",w.bank_name AS "bankName",w.account_holder AS "accountHolder",w.created_by AS "createdBy",w.created_at AS "createdAt",w.updated_at AS "updatedAt",w.use_count AS "useCount",w.last_used_at AS "lastUsedAt",w.min_deposit_amount AS "minDepositAmount",w.max_deposit_amount AS "maxDepositAmount",w.min_deposit_owner_set AS "minDepositOwnerSet",w.max_deposit_owner_set AS "maxDepositOwnerSet" FROM wallet_addresses w LEFT JOIN team_accounts t ON t.id=w.team_id ${activeOnly?'WHERE w.active=TRUE AND (w.team_id IS NULL OR (t.active=TRUE AND t.deposits_paused=FALSE AND t.collateral_paused=FALSE))':''} ORDER BY w.created_at DESC`);
   return r.rows;
 }
 async function walletTeamAllowed(teamId,currentWalletId=null){
@@ -989,10 +991,44 @@ async function teamOwnsTransaction(teamId,transaction,allTransactions){
   const wallets=await getWalletAddresses();
   return transactionTeamId(transaction,allTransactions,new Map(wallets.map(wallet=>[wallet.id,wallet])))===teamId;
 }
-async function saveWalletAddress(wallet){
-  if(!pool){const db=readDb();db.walletAddresses=db.walletAddresses||[];const i=db.walletAddresses.findIndex(x=>x.id===wallet.id);if(i>=0)db.walletAddresses[i]={...db.walletAddresses[i],...wallet};else db.walletAddresses.unshift(wallet);writeDb(db);return wallet;}
-  await pool.query('INSERT INTO wallet_addresses (id,network,address,label,active,team_id,bank_name,account_holder,created_by,created_at,updated_at,min_deposit_amount,max_deposit_amount,min_deposit_owner_set,max_deposit_owner_set) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT (id) DO UPDATE SET network=EXCLUDED.network,address=EXCLUDED.address,label=EXCLUDED.label,active=EXCLUDED.active,team_id=EXCLUDED.team_id,bank_name=EXCLUDED.bank_name,account_holder=EXCLUDED.account_holder,updated_at=EXCLUDED.updated_at,min_deposit_amount=EXCLUDED.min_deposit_amount,max_deposit_amount=EXCLUDED.max_deposit_amount,min_deposit_owner_set=EXCLUDED.min_deposit_owner_set,max_deposit_owner_set=EXCLUDED.max_deposit_owner_set',[wallet.id,wallet.network,wallet.address,wallet.label,wallet.active,wallet.teamId||null,wallet.bankName||null,wallet.accountHolder||null,wallet.createdBy,wallet.createdAt,wallet.updatedAt,wallet.minDepositAmount??null,wallet.maxDepositAmount??null,!!wallet.minDepositOwnerSet,!!wallet.maxDepositOwnerSet]);
-  return wallet;
+// Only wallet management writes change the revision. Usage counters can advance independently.
+async function saveWalletAddress(wallet, expectedRevision = null) {
+  const creating = expectedRevision === null;
+  if (wallet.approvalPending && wallet.active) throw new Error('wallet_approval_required');
+  if (!pool) {
+    const db = readDb();
+    const rows = db.walletAddresses ||= [];
+    const index = rows.findIndex(row => row.id === wallet.id);
+    if (creating ? index !== -1 : index === -1 || (rows[index].revision ?? 0) !== expectedRevision) return false;
+    if (creating) rows.unshift({...wallet, revision: 0});
+    else rows[index] = {...rows[index], ...wallet, useCount: rows[index].useCount,
+      lastUsedAt: rows[index].lastUsedAt, revision: expectedRevision + 1};
+    writeDb(db);
+    return true;
+  }
+  const values = [wallet.id, wallet.network, wallet.address, wallet.label, wallet.active,
+    wallet.teamId || null, wallet.bankName || null, wallet.accountHolder || null, wallet.updatedAt,
+    wallet.minDepositAmount ?? null, wallet.maxDepositAmount ?? null, !!wallet.minDepositOwnerSet,
+    !!wallet.maxDepositOwnerSet, !!wallet.approvalPending];
+  if (creating) {
+    await pool.query(`INSERT INTO wallet_addresses
+      (id,network,address,label,active,team_id,bank_name,account_holder,updated_at,min_deposit_amount,
+       max_deposit_amount,min_deposit_owner_set,max_deposit_owner_set,approval_pending,created_by,created_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+      [...values, wallet.createdBy, wallet.createdAt]);
+    return true;
+  }
+  const result = await pool.query(`UPDATE wallet_addresses SET network=$2,address=$3,label=$4,active=$5,
+    team_id=$6,bank_name=$7,account_holder=$8,updated_at=$9,min_deposit_amount=$10,max_deposit_amount=$11,
+    min_deposit_owner_set=$12,max_deposit_owner_set=$13,approval_pending=$14,revision=revision+1
+    WHERE id=$1 AND revision=$15`, [...values, expectedRevision]);
+  return result.rowCount === 1;
+}
+function walletChanged(res) {
+  return json(res,409,{error:'wallet_changed',message:'Hesap bilgileri değişti. Listeyi yenileyip tekrar kontrol edin.'});
+}
+function walletNeedsApproval(res) {
+  return json(res,403,{error:'wallet_approval_required',message:'Bu hesap için yönetici onayı bekleniyor.'});
 }
 async function getDepositIntent(id,userId){
   if(!pool)return (readDb().depositIntents||[]).find(x=>x.id===id&&x.userId===userId)||null;
@@ -1011,7 +1047,9 @@ async function savePartnerPaymentSession(item,client=null){
   if(!pool){const db=readDb();db.partnerPaymentSessions=db.partnerPaymentSessions||[];const index=db.partnerPaymentSessions.findIndex(x=>x.id===item.id);if(index>=0)db.partnerPaymentSessions[index]={...db.partnerPaymentSessions[index],...item};else db.partnerPaymentSessions.unshift(item);writeDb(db);return item;}
   await (client||pool).query(`INSERT INTO partner_payment_sessions (id,token_hash,integration_id,partner_reference,customer_first_name,customer_last_name,amount,currency,network,wallet_id,team_account_id,status,tx_hash,created_at,expires_at,submitted_at,decided_at,decided_by,rejection_reason,team_commission_percent) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) ON CONFLICT (id) DO UPDATE SET amount=EXCLUDED.amount,wallet_id=EXCLUDED.wallet_id,team_account_id=EXCLUDED.team_account_id,status=EXCLUDED.status,tx_hash=EXCLUDED.tx_hash,submitted_at=EXCLUDED.submitted_at,decided_at=EXCLUDED.decided_at,decided_by=EXCLUDED.decided_by,rejection_reason=EXCLUDED.rejection_reason,team_commission_percent=COALESCE(EXCLUDED.team_commission_percent,partner_payment_sessions.team_commission_percent)`,[item.id,item.tokenHash,item.integrationId,item.partnerReference,item.customerFirstName,item.customerLastName,item.amount,item.currency,item.network,item.walletId||null,item.teamAccountId||null,item.status,item.txHash||null,item.createdAt,item.expiresAt,item.submittedAt||null,item.decidedAt||null,item.decidedBy||null,item.rejectionReason||null,item.teamCommissionPercent??null]);return item;
 }
-function publicPartnerPayment(item,wallet,integration=null){return {id:item.id,partnerReference:item.partnerReference,customerName:`${item.customerFirstName} ${item.customerLastName}`,amount:Number(item.amount),minAmount:Number(integration?.minAmount||item.amount),maxAmount:Number(integration?.maxAmount||0),amountSelected:!!item.walletId,currency:item.currency,network:item.network,address:wallet?.address||'',walletLabel:wallet?.label||'',bankName:wallet?.bankName||null,accountHolder:wallet?.accountHolder||null,status:item.status,txHash:item.txHash||null,createdAt:item.createdAt,expiresAt:item.expiresAt,submittedAt:item.submittedAt||null,decidedAt:item.decidedAt||null,rejectionReason:item.rejectionReason||null};}
+function publicPartnerPayment(item,wallet,integration=null){
+  if (wallet?.approvalPending) wallet = null;
+  return {id:item.id,partnerReference:item.partnerReference,customerName:`${item.customerFirstName} ${item.customerLastName}`,amount:Number(item.amount),minAmount:Number(integration?.minAmount||item.amount),maxAmount:Number(integration?.maxAmount||0),amountSelected:!!item.walletId,currency:item.currency,network:item.network,address:wallet?.address||'',walletLabel:wallet?.label||'',bankName:wallet?.bankName||null,accountHolder:wallet?.accountHolder||null,status:item.status,txHash:item.txHash||null,createdAt:item.createdAt,expiresAt:item.expiresAt,submittedAt:item.submittedAt||null,decidedAt:item.decidedAt||null,rejectionReason:item.rejectionReason||null};}
 function teamCollateralMetrics(teamId,transactions,wallets,intents=[],capacityAdjustments=[],today=financeDateKey(),commissionPercent=0){
   const walletById=new Map(wallets.map(wallet=>[wallet.id,wallet]));
   const belongs=tx=>transactionTeamId(tx,transactions,walletById)===teamId;
@@ -1301,7 +1339,7 @@ async function route(req,res){
         const integrationsResult=await client.query('SELECT content FROM site_content WHERE id=$1',['partner-integrations']),integration=(integrationsResult.rows[0]?.content||[]).find(x=>x.id===session.integrationId),min=Number(integration?.minAmount||10),max=Number(integration?.maxAmount||0);if(!integration||!Number.isFinite(amount)||amount<min||(max>0&&amount>max)){await client.query('ROLLBACK');return json(res,400,{error:'amount_out_of_range',message:`Tutar ${min} ${session.currency} alt sınırı${max>0?` ve ${max} ${session.currency} üst sınırı`:''} içinde olmalı.`});}
         const distribution=await getInvestmentDistributionSettings(client);if(!distribution.enabled){await client.query('ROLLBACK');return json(res,409,{error:'investment_distribution_disabled',message:'Şu anda yatırım talebi alınmıyor.'});}const accounts=await getTeamAccounts(),wallets=await getWalletAddresses({activeOnly:true}),transactions=await getTransactions(client),intents=await getDepositIntents(client),usage=investmentDistributionUsage(transactions,wallets,intents),globalLimit=investmentLimitError(distribution,usage,null,amount,session.currency,{preparing:true});if(globalLimit?.scope==='global'){await client.query('ROLLBACK');return json(res,409,{...globalLimit,message:investmentLimitMessage(globalLimit,session.currency)});}
         const choices=wallets.filter(w=>w.teamId&&w.network===session.network&&w.active!==false&&accounts.some(a=>a.id===w.teamId&&a.active!==false&&a.currency===session.currency&&!a.depositsPaused));const capacityByTeam=new Map();for(const w of choices){if(!capacityByTeam.has(w.teamId)){const cap=await getTeamInvestmentCapacity(client,w.teamId,null,session.currency);capacityByTeam.set(w.teamId,cap.available);}}
-        applyPendingOverflowPriority(distribution,usage);const preferred=distribution.routingMode==='preferred'&&distribution.preferredTeamId?distribution.preferredTeamId:null;choices.sort((a,b)=>{if(preferred){const ap=a.teamId===preferred,bp=b.teamId===preferred;if(ap!==bp)return ap?-1:1;return Number(capacityByTeam.get(b.teamId)||0)-Number(capacityByTeam.get(a.teamId)||0);}const wa=Number(distribution.teamLimits?.[a.teamId]?.weight||1),wb=Number(distribution.teamLimits?.[b.teamId]?.weight||1),ua=usage.teams.get(String(a.teamId))?.dailyCount||0,ub=usage.teams.get(String(b.teamId))?.dailyCount||0,order=ua/wa-ub/wb;if(Math.abs(order)>1e-9)return order;return Number(b.useCount||0)-Number(a.useCount||0);});const locked=await client.query('SELECT id FROM wallet_addresses WHERE id=ANY($1::text[]) FOR UPDATE SKIP LOCKED',[choices.map(w=>w.id)]),lockedIds=new Set(locked.rows.map(w=>w.id));
+        applyPendingOverflowPriority(distribution,usage);const preferred=distribution.routingMode==='preferred'&&distribution.preferredTeamId?distribution.preferredTeamId:null;choices.sort((a,b)=>{if(preferred){const ap=a.teamId===preferred,bp=b.teamId===preferred;if(ap!==bp)return ap?-1:1;return Number(capacityByTeam.get(b.teamId)||0)-Number(capacityByTeam.get(a.teamId)||0);}const wa=Number(distribution.teamLimits?.[a.teamId]?.weight||1),wb=Number(distribution.teamLimits?.[b.teamId]?.weight||1),ua=usage.teams.get(String(a.teamId))?.dailyCount||0,ub=usage.teams.get(String(b.teamId))?.dailyCount||0,order=ua/wa-ub/wb;if(Math.abs(order)>1e-9)return order;return Number(b.useCount||0)-Number(a.useCount||0);});const locked=await client.query('SELECT id FROM wallet_addresses WHERE id=ANY($1::text[]) AND active AND NOT approval_pending FOR UPDATE SKIP LOCKED',[choices.map(w=>w.id)]),lockedIds=new Set(locked.rows.map(w=>w.id));
         for(const candidate of choices){if(!lockedIds.has(candidate.id))continue;const candidateTeam=accounts.find(x=>x.id===candidate.teamId);if(!candidateTeam)continue;const limit=investmentLimitError(distribution,usage,candidateTeam.id,amount,session.currency,{preparing:true});if(limit){blockedByLimit=blockedByLimit||limit;continue;}const exposure=await getTeamCollateralExposure(client,candidateTeam.id),total=Number(candidateTeam.collateralTotal||0),capacity=capacityByTeam.get(candidateTeam.id)||0,threshold=total*Number(candidateTeam.collateralPausePercent??80)/100;if(total<=0||exposure+amount>total+1e-8||amount>capacity+1e-8||candidateTeam.collateralPaused||candidateTeam.collateralAutoPause&&exposure>=threshold-1e-8){blockedByCollateral=true;continue;}if((candidate.minDepositAmount!=null&&amount<Number(candidate.minDepositAmount))||(candidate.maxDepositAmount!=null&&amount>Number(candidate.maxDepositAmount)))continue;assignedWallet=candidate;team=candidateTeam;break;}
         if(!assignedWallet){await client.query('ROLLBACK');return json(res,409,blockedByLimit?{...blockedByLimit,message:investmentLimitMessage(blockedByLimit,session.currency)}:{error:blockedByCollateral?'team_collateral_limit_exceeded':'wallet_unavailable',message:blockedByCollateral?'Bu tutarı güvenle karşılayacak teminatı ve kullanılabilir kapasitesi olan ekip yok. Hiçbir ekibin sınırı aşılmadı.':'Bu ödeme yöntemi için uygun aktif ekip cüzdanı bulunamadı.'});}
         session.amount=amount;session.walletId=assignedWallet.id;session.teamAccountId=assignedWallet.teamId;await client.query('UPDATE partner_payment_sessions SET amount=$2,wallet_id=$3,team_account_id=$4 WHERE id=$1',[session.id,amount,assignedWallet.id,assignedWallet.teamId]);await client.query('UPDATE wallet_addresses SET use_count=use_count+1,last_used_at=NOW(),updated_at=NOW() WHERE id=$1',[assignedWallet.id]);await client.query('COMMIT');
@@ -1312,13 +1350,15 @@ async function route(req,res){
     if(checkoutMatch&&req.method==='GET'){
       const hash=tokenHash(checkoutMatch[1]);let session;
       if(pool){const q=await pool.query('SELECT id,token_hash AS "tokenHash",integration_id AS "integrationId",partner_reference AS "partnerReference",customer_first_name AS "customerFirstName",customer_last_name AS "customerLastName",amount,currency,network,wallet_id AS "walletId",team_account_id AS "teamAccountId",status,tx_hash AS "txHash",created_at AS "createdAt",expires_at AS "expiresAt",submitted_at AS "submittedAt" FROM partner_payment_sessions WHERE token_hash=$1',[hash]);session=q.rows[0];}else session=(readDb().partnerPaymentSessions||[]).find(x=>x.tokenHash===hash);
-      if(!session)return json(res,404,{error:'payment_session_not_found'});const wallet=session.walletId?(await getWalletAddresses()).find(x=>x.id===session.walletId):null,integration=allIntegrations.find(x=>x.id===session.integrationId);return json(res,200,{payment:publicPartnerPayment(session,wallet,integration)});
+      if(!session)return json(res,404,{error:'payment_session_not_found'});const wallet=session.walletId?(await getWalletAddresses()).find(x=>x.id===session.walletId):null,integration=allIntegrations.find(x=>x.id===session.integrationId);
+      if (session.status==='created' && wallet?.approvalPending) return json(res,409,{error:'wallet_unavailable',message:'Ödeme hesabı incelemede. Yeni bir ödeme bağlantısı isteyin.'});
+      return json(res,200,{payment:publicPartnerPayment(session,wallet,integration)});
     }
     if(checkoutMatch&&req.method==='POST'){
       const hash=tokenHash(checkoutMatch[1]),b=await body(req),txHash=String(b.txHash||'').trim();let known;
       if(pool){const q=await pool.query('SELECT network,wallet_id AS "walletId" FROM partner_payment_sessions WHERE token_hash=$1',[hash]);known=q.rows[0];}else known=(readDb().partnerPaymentSessions||[]).find(x=>x.tokenHash===hash);
       if(!known)return json(res,404,{error:'payment_session_not_found'});if(!known.walletId)return json(res,409,{error:'payment_amount_not_selected',message:'Önce ödeme sayfasında tutarınızı seçip size atanan cüzdanı görüntüleyin.'});if(known.network!=='BANK'&&txHash.length<16)return json(res,400,{error:'transaction_id_required',message:'Zincir işlem kimliği zorunludur.'});let session;
-      if(pool){const result=await pool.query("UPDATE partner_payment_sessions SET status='pending',tx_hash=$2,submitted_at=NOW() WHERE token_hash=$1 AND status='created' AND wallet_id IS NOT NULL AND expires_at>NOW() RETURNING id,token_hash AS \"tokenHash\",integration_id AS \"integrationId\",partner_reference AS \"partnerReference\",customer_first_name AS \"customerFirstName\",customer_last_name AS \"customerLastName\",amount,currency,network,wallet_id AS \"walletId\",team_account_id AS \"teamAccountId\",status,tx_hash AS \"txHash\",created_at AS \"createdAt\",expires_at AS \"expiresAt\",submitted_at AS \"submittedAt\"",[hash,txHash||null]);session=result.rows[0];}else{const db=readDb();session=(db.partnerPaymentSessions||[]).find(x=>x.tokenHash===hash&&x.status==='created'&&x.walletId);if(session&&new Date(session.expiresAt).getTime()>Date.now()){session.txHash=txHash||null;session.status='pending';session.submittedAt=new Date().toISOString();writeDb(db);}else session=null;}
+      if(pool){const result=await pool.query("UPDATE partner_payment_sessions SET status='pending',tx_hash=$2,submitted_at=NOW() WHERE token_hash=$1 AND status='created' AND EXISTS (SELECT 1 FROM wallet_addresses w WHERE w.id=partner_payment_sessions.wallet_id AND NOT w.approval_pending) AND expires_at>NOW() RETURNING id,token_hash AS \"tokenHash\",integration_id AS \"integrationId\",partner_reference AS \"partnerReference\",customer_first_name AS \"customerFirstName\",customer_last_name AS \"customerLastName\",amount,currency,network,wallet_id AS \"walletId\",team_account_id AS \"teamAccountId\",status,tx_hash AS \"txHash\",created_at AS \"createdAt\",expires_at AS \"expiresAt\",submitted_at AS \"submittedAt\"",[hash,txHash||null]);session=result.rows[0];}else{const db=readDb();session=(db.partnerPaymentSessions||[]).find(x=>x.tokenHash===hash&&x.status==='created'&&x.walletId&&(db.walletAddresses||[]).some(w=>w.id===x.walletId&&!w.approvalPending));if(session&&new Date(session.expiresAt).getTime()>Date.now()){session.txHash=txHash||null;session.status='pending';session.submittedAt=new Date().toISOString();writeDb(db);}else session=null;}
       if(!session)return json(res,409,{error:'payment_session_not_available',message:'Ödeme oturumu süresi dolmuş veya daha önce gönderilmiş.'});
       addAudit('partner_payment_submitted',session.integrationId,{sessionId:session.id,reference:session.partnerReference});return json(res,200,{ok:true,status:'pending',message:'Ödeme bilgisi incelemeye gönderildi.'});
     }
@@ -2374,14 +2414,23 @@ async function route(req,res){
       // management forms instead of Number(), which turns that value into NaN.
       const minDepositAmount=walletLimitNumber(b.minDepositAmount),maxDepositAmount=walletLimitNumber(b.maxDepositAmount);
       if((minDepositAmount!==null&&(!Number.isFinite(minDepositAmount)||minDepositAmount<0))||(maxDepositAmount!==null&&(!Number.isFinite(maxDepositAmount)||maxDepositAmount<=0))||(minDepositAmount!==null&&maxDepositAmount!==null&&minDepositAmount>maxDepositAmount))return json(res,400,{error:'invalid_deposit_limits',message:'Alt ve üst yatırım sınırlarını kontrol edin; alt sınır üst sınırı geçemez.'});
-      const now=new Date().toISOString(),wallet={id:`WLT-${crypto.randomBytes(6).toString('hex').toUpperCase()}`,network,address,label,bankName:bank?.name||null,accountHolder:network==='BANK'?accountHolder:null,active:b.active!==false,teamId,createdBy:admin.email,createdAt:now,updatedAt:now,useCount:0,lastUsedAt:null,minDepositAmount,maxDepositAmount,minDepositOwnerSet:!!owner&&minDepositAmount!==null,maxDepositOwnerSet:!!owner&&maxDepositAmount!==null};
+      const now=new Date().toISOString(),wallet={id:`WLT-${crypto.randomBytes(6).toString('hex').toUpperCase()}`,network,address,label,bankName:bank?.name||null,accountHolder:network==='BANK'?accountHolder:null,approvalPending:!owner,active:!!owner&&b.active!==false,revision:0,teamId,createdBy:admin.email,createdAt:now,updatedAt:now,useCount:0,lastUsedAt:null,minDepositAmount,maxDepositAmount,minDepositOwnerSet:!!owner&&minDepositAmount!==null,maxDepositOwnerSet:!!owner&&maxDepositAmount!==null};
       await saveWalletAddress(wallet);addAudit('wallet_address_created',admin.email,{walletId:wallet.id,network,teamId});return json(res,201,{ok:true,wallet});
     }
     const id=String(b.id||''),wallets=await getWalletAddresses(),current=wallets.find(w=>w.id===id);if(!current)return json(res,404,{error:'wallet_not_found'});
     if(teamAdmin&&!owner&&current.teamId!==teamAdmin.adminId)return json(res,404,{error:'wallet_not_found'});
+    const revision = current.revision ?? 0;
+    if (action === 'approve') {
+      if (!owner) return json(res,403,{error:'owner_only'});
+      if (b.revision !== revision || !current.approvalPending) return walletChanged(res);
+      const approved = {...current, approvalPending:false, active:false, revision:revision+1, updatedAt:new Date().toISOString()};
+      if (!await saveWalletAddress(approved, revision)) return walletChanged(res);
+      addAudit('wallet_address_approved',owner.email,{walletId:id,teamId:current.teamId,revision:approved.revision});
+      return json(res,200,{ok:true,wallet:approved});
+    }
     if(action==='delete'){
       if((await getTransactions()).some(x=>x.walletId===id)){
-        if(pool)await pool.query('UPDATE wallet_addresses SET active=FALSE,updated_at=NOW() WHERE id=$1',[id]);else{const db=readDb();const w=(db.walletAddresses||[]).find(x=>x.id===id);w.active=false;w.updatedAt=new Date().toISOString();writeDb(db);}
+        if(pool)await pool.query('UPDATE wallet_addresses SET active=FALSE,revision=revision+1,updated_at=NOW() WHERE id=$1',[id]);else{const db=readDb();const w=(db.walletAddresses||[]).find(x=>x.id===id);w.active=false;w.revision=(w.revision??0)+1;w.updatedAt=new Date().toISOString();writeDb(db);}
         addAudit('wallet_address_deactivated',admin.email,{walletId:id});return json(res,200,{ok:true,deleted:false,active:false});
       }
       if(pool)await pool.query('DELETE FROM wallet_addresses WHERE id=$1',[id]);else{const db=readDb();db.walletAddresses=(db.walletAddresses||[]).filter(x=>x.id!==id);writeDb(db);}
@@ -2410,7 +2459,13 @@ async function route(req,res){
       const limitsChanged=(b.minDepositAmount!==undefined&&!sameLimit(minDepositAmount,current.minDepositAmount))||(b.maxDepositAmount!==undefined&&!sameLimit(maxDepositAmount,current.maxDepositAmount));
       if(teamAdmin&&!owner&&limitsChanged&&assignedTeam?.allowTeamWalletLimitChanges===false)return json(res,403,{error:'team_wallet_limits_disabled',message:'Owner bu ekip için yatırım alt/üst limit değiştirme yetkisini kapattı.'});
       if(teamAdmin&&!owner&&((current.minDepositOwnerSet&&b.minDepositAmount!==undefined&&minDepositAmount!==(current.minDepositAmount??null))||(current.maxDepositOwnerSet&&b.maxDepositAmount!==undefined&&maxDepositAmount!==(current.maxDepositAmount??null))))return json(res,403,{error:'wallet_deposit_limits_owner_managed',message:'Bu cüzdanın yatırım alt/üst sınırlarını Owner belirlemiştir. Lütfen limitlerinizi değiştirmek için yöneticinizle iletişime geçin.'});
-      const next={...current,network,address,label,bankName:bank?.name||null,accountHolder:network==='BANK'?accountHolder:null,teamId,active:b.active===undefined?current.active:!!b.active,minDepositAmount,maxDepositAmount,minDepositOwnerSet:owner?(b.minDepositAmount===undefined?!!current.minDepositOwnerSet:minDepositAmount!==null):!!current.minDepositOwnerSet,maxDepositOwnerSet:owner?(b.maxDepositAmount===undefined?!!current.maxDepositOwnerSet:maxDepositAmount!==null):!!current.maxDepositOwnerSet,updatedAt:new Date().toISOString()};await saveWalletAddress(next);addAudit('wallet_address_updated',admin.email,{walletId:id,network,active:next.active,teamId,minDepositAmount,maxDepositAmount,minDepositOwnerSet:next.minDepositOwnerSet,maxDepositOwnerSet:next.maxDepositOwnerSet});return json(res,200,{ok:true,wallet:next});
+      const destinationChanged = network !== current.network || address !== current.address ||
+        (network === 'BANK' && accountHolder !== (current.accountHolder || ''));
+      const approvalPending = !!current.approvalPending || (!owner && destinationChanged);
+      if (current.approvalPending && b.active) return walletNeedsApproval(res);
+      const next={...current,approvalPending,revision:revision+1,network,address,label,bankName:bank?.name||null,accountHolder:network==='BANK'?accountHolder:null,teamId,active:!approvalPending&&(b.active===undefined?current.active:!!b.active),minDepositAmount,maxDepositAmount,minDepositOwnerSet:owner?(b.minDepositAmount===undefined?!!current.minDepositOwnerSet:minDepositAmount!==null):!!current.minDepositOwnerSet,maxDepositOwnerSet:owner?(b.maxDepositAmount===undefined?!!current.maxDepositOwnerSet:maxDepositAmount!==null):!!current.maxDepositOwnerSet,updatedAt:new Date().toISOString()};
+      if (!await saveWalletAddress(next, revision)) return walletChanged(res);
+      addAudit('wallet_address_updated',admin.email,{walletId:id,network,active:next.active,teamId,minDepositAmount,maxDepositAmount,minDepositOwnerSet:next.minDepositOwnerSet,maxDepositOwnerSet:next.maxDepositOwnerSet});return json(res,200,{ok:true,wallet:next});
     }
     return json(res,400,{error:'invalid_action'});
   }
@@ -2506,7 +2561,10 @@ async function route(req,res){
     if(!supportAccount||supportAccount.active===false||!team||!supportPermissions.supportTeamIds.map(String).includes(teamId))return json(res,403,{error:'support_team_scope_denied'});
     const b=await body(req);if(typeof b.active!=='boolean')return json(res,400,{error:'invalid_wallet_state'});
     const wallet=(await getWalletAddresses()).find(item=>String(item.id)===walletId&&String(item.teamId||'')===teamId);if(!wallet)return json(res,404,{error:'wallet_not_found'});
-    const updated={...wallet,active:b.active,updatedAt:new Date().toISOString()};await saveWalletAddress(updated);addAudit('support_team_wallet_toggled',supportAccount.email,{teamAccountId:teamId,walletId,active:b.active});return json(res,200,{ok:true,walletId,active:b.active});
+    if (wallet.approvalPending && b.active) return walletNeedsApproval(res);
+    const updated={...wallet,active:b.active,updatedAt:new Date().toISOString()};
+    if (!await saveWalletAddress(updated, wallet.revision ?? 0)) return walletChanged(res);
+    addAudit('support_team_wallet_toggled',supportAccount.email,{teamAccountId:teamId,walletId,active:b.active});return json(res,200,{ok:true,walletId,active:b.active});
   }
   const supportWithdrawalRouteMatch=adminPath.match(/^\/api\/admin\/support\/transactions\/([^/]+)\/route-withdrawal$/);
   if(supportWithdrawalRouteMatch&&req.method==='POST'){
@@ -2547,7 +2605,7 @@ async function route(req,res){
     const accounts=(await getTeamAccounts()).filter(account=>assignedIds.has(String(account.id))&&cleanTeamRole(account.accessRole)==='team_admin'&&account.active!==false&&!account.deletedAt);
     const [allTransactions,allWallets,users,metrics]=await Promise.all([getTransactions(),getWalletAddresses(),getUsers(),getTeamMetrics(accounts)]);
     const walletById=new Map(allWallets.map(wallet=>[String(wallet.id),wallet])),teamById=new Map(accounts.map(account=>[String(account.id),account])),userById=new Map(users.map(user=>[String(user.id),user]));
-    const teams=accounts.map(account=>{const teamMetrics=metrics.get(account.id)||{},collateralTotal=Number(teamMetrics.collateralTotal??account.collateralTotal??0),collateralExposure=Number(teamMetrics.collateralExposure||0);return {id:account.id,name:account.displayName||account.id,email:account.email,currency:account.currency==='TRY'?'TRY':'USDT',active:account.active!==false,depositsPaused:!!account.depositsPaused,collateralPaused:!!account.collateralPaused,acceptingDeposits:account.active!==false&&!account.depositsPaused&&!account.collateralPaused,wallets:allWallets.filter(wallet=>String(wallet.teamId||'')===String(account.id)).map(wallet=>({id:wallet.id,label:wallet.label,network:wallet.network,address:wallet.address,bankName:wallet.bankName||null,accountHolder:wallet.accountHolder||null,active:wallet.active!==false,minDepositAmount:wallet.minDepositAmount??null,maxDepositAmount:wallet.maxDepositAmount??null,createdAt:wallet.createdAt||null})),summary:{cashBalance:Number(teamMetrics.cashBalance||0),collateralTotal,collateralExposure,collateralAvailable:Math.max(0,collateralTotal-collateralExposure),investmentCapacityAvailable:Number(teamMetrics.investmentCapacityAvailable||0),investmentsReceived:Number(teamMetrics.investmentsReceived||0),pendingInvestments:Number(teamMetrics.pendingInvestments||0),paidChecks:Number(teamMetrics.paidChecks||0)}};});
+    const teams=accounts.map(account=>{const teamMetrics=metrics.get(account.id)||{},collateralTotal=Number(teamMetrics.collateralTotal??account.collateralTotal??0),collateralExposure=Number(teamMetrics.collateralExposure||0);return {id:account.id,name:account.displayName||account.id,email:account.email,currency:account.currency==='TRY'?'TRY':'USDT',active:account.active!==false,depositsPaused:!!account.depositsPaused,collateralPaused:!!account.collateralPaused,acceptingDeposits:account.active!==false&&!account.depositsPaused&&!account.collateralPaused,wallets:allWallets.filter(wallet=>String(wallet.teamId||'')===String(account.id)).map(wallet=>({id:wallet.id,label:wallet.label,network:wallet.network,address:wallet.address,bankName:wallet.bankName||null,accountHolder:wallet.accountHolder||null,active:wallet.active!==false,approvalPending:!!wallet.approvalPending,minDepositAmount:wallet.minDepositAmount??null,maxDepositAmount:wallet.maxDepositAmount??null,createdAt:wallet.createdAt||null})),summary:{cashBalance:Number(teamMetrics.cashBalance||0),collateralTotal,collateralExposure,collateralAvailable:Math.max(0,collateralTotal-collateralExposure),investmentCapacityAvailable:Number(teamMetrics.investmentCapacityAvailable||0),investmentsReceived:Number(teamMetrics.investmentsReceived||0),pendingInvestments:Number(teamMetrics.pendingInvestments||0),paidChecks:Number(teamMetrics.paidChecks||0)}};});
     const transactions=allTransactions.filter(tx=>!tx.isSynthetic&&isProductionTransaction(tx)).map(tx=>{
       const claimed=String(tx.claimedByTeamId||tx.teamAccountId||''),ownerHeld=tx.type==='withdrawal'&&String(tx.claimedByTeamId||'').startsWith('OWNER:'),originTeamId=ownerHeld?withdrawalOriginTeamId(tx,allTransactions,walletById):transactionTeamId(tx,allTransactions,walletById),resolved=originTeamId||null,holderTeam=teamById.get(String(tx.claimedByTeamId||tx.teamAccountId||'')),holderLabel=tx.status!=='pending'?'Sonuçlandı':ownerHeld?'Owner üzerinde':claimed?holderTeam?.displayName||holderTeam?.email||'Bir ekip üzerinde':'Havuzda';
       return {...tx,supportTeamId:resolved,sourceTeamId:resolved,holderLabel};
@@ -3027,6 +3085,8 @@ async function route(req,res){
     }else{
       const db=readDb(),walletById=new Map((db.walletAddresses||[]).map(item=>[item.id,item])),remainingByTeam=new Map();for(const candidate of available){if(candidate.teamId&&!remainingByTeam.has(String(candidate.teamId))){const metrics=teamCollateralMetrics(candidate.teamId,db.transactions||[],db.walletAddresses||[],db.depositIntents||[],db.teamCapacityAdjustments||[]);remainingByTeam.set(String(candidate.teamId),Math.max(0,metrics.investmentCapacityAvailableRaw));}}const candidates=available.sort((a,b)=>{if(distribution.routingMode==='preferred'&&distribution.preferredTeamId){const ap=String(a.teamId||'')===distribution.preferredTeamId,bp=String(b.teamId||'')===distribution.preferredTeamId;if(ap!==bp)return ap?-1:1;return (remainingByTeam.get(String(b.teamId||''))||0)-(remainingByTeam.get(String(a.teamId||''))||0)||Number(a.useCount||0)-Number(b.useCount||0);}const wa=distribution.teamLimits?.[String(a.teamId)]?.weight||1,wb=distribution.teamLimits?.[String(b.teamId)]?.weight||1,ua=distributionUsage.teams.get(String(a.teamId))?.dailyCount||0,ub=distributionUsage.teams.get(String(b.teamId))?.dailyCount||0;return ua/wa-ub/wb||Number(a.useCount||0)-Number(b.useCount||0)||new Date(a.lastUsedAt||0)-new Date(b.lastUsedAt||0);});let distributionBlocked=null;
       for(const candidate of candidates){
+        const latest = walletById.get(candidate.id);
+        if (!latest || !latest.active || latest.approvalPending || (latest.revision ?? 0) !== (candidate.revision ?? 0)) continue;
         if((candidate.minDepositAmount!==null&&candidate.minDepositAmount!==undefined&&amount<Number(candidate.minDepositAmount))||(candidate.maxDepositAmount!==null&&candidate.maxDepositAmount!==undefined&&amount>Number(candidate.maxDepositAmount))){amountLimitBlocked=true;continue;}
         if(candidate.teamId){
           const candidateLimit=investmentLimitError(distribution,distributionUsage,candidate.teamId,amount,currency,{preparing:true});if(candidateLimit){distributionBlocked=distributionBlocked||candidateLimit;continue;}
@@ -3060,7 +3120,7 @@ async function route(req,res){
     if(!hasDepositAmountPrecision(amount,currency))return json(res,400,{error:'invalid_amount_precision',message:currency==='TRY'?'TRY tutarı en fazla 2 ondalık basamak içerebilir.':'USDT tutarı en fazla 8 ondalık basamak içerebilir.'});
     if(network!=='BANK'&&(depositSettings.requireTxId||txHash)&&txHash.length<16)return json(res,400,{error:'invalid_tx_hash'});
     if(txHash&&txHash.length<16)return json(res,400,{error:'invalid_tx_hash'});
-    const wallet=(await getWalletAddresses()).find(w=>w.id===intent.walletId);if(!wallet||wallet.network!==network||depositCurrencyForNetwork(wallet.network)!==currency)return json(res,400,{error:'wallet_unavailable'});
+    const wallet=(await getWalletAddresses()).find(w=>w.id===intent.walletId);if(!wallet||wallet.approvalPending||wallet.network!==network||depositCurrencyForNetwork(wallet.network)!==currency)return json(res,400,{error:'wallet_unavailable'});
     if(wallet.teamId){const assignedTeam=(await getTeamAccounts()).find(team=>team.id===wallet.teamId);if(!assignedTeam||assignedTeam.active===false||assignedTeam.depositsPaused||assignedTeam.collateralPaused||assignedTeam.currency!==currency)return json(res,409,{error:'wallet_unavailable',message:`${currency} için atanan ekip artık uygun değil. Yeni bir yatırım adresi alın.`});}
     const existing=txHash?(await getTransactions()).find(x=>x.txHash&&x.txHash.toLowerCase()===txHash.toLowerCase()):null;
     if(existing)return json(res,409,{error:'duplicate_tx_hash',transactionId:existing.id});
@@ -3073,14 +3133,14 @@ async function route(req,res){
         await client.query('BEGIN');
         const adopted=await adoptUserCurrencyForFirstTransaction(uid,currency,{client});
         if(!adopted){await client.query('ROLLBACK');return json(res,409,{error:'user_currency_mismatch',message:`Bu üye hesabı ${currentUser?.balanceCurrency||'USDT'} para birimine bağlı. Farklı para biriminde işlem açılamaz.`});}
-        const claimed=await client.query('UPDATE deposit_intents SET used_at=NOW() WHERE id=$1 AND user_id=$2 AND used_at IS NULL AND expires_at>NOW() RETURNING id',[intent.id,uid]);
+        const claimed=await client.query('UPDATE deposit_intents SET used_at=NOW() WHERE id=$1 AND user_id=$2 AND used_at IS NULL AND expires_at>NOW() AND EXISTS (SELECT 1 FROM wallet_addresses w WHERE w.id=deposit_intents.wallet_id AND NOT w.approval_pending) RETURNING id',[intent.id,uid]);
         if(!claimed.rows[0]){await client.query('ROLLBACK');return json(res,400,{error:'invalid_deposit_intent'});}
         await insertTransaction(tx,client);
         await client.query('COMMIT');
       }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
     }else{
       const db=readDb(),row=(db.depositIntents||[]).find(x=>x.id===intent.id&&x.userId===uid);
-      if(!row||row.usedAt||new Date(row.expiresAt).getTime()<=Date.now())return json(res,400,{error:'invalid_deposit_intent'});
+      if(!row||row.usedAt||!(db.walletAddresses||[]).some(w=>w.id===row.walletId&&!w.approvalPending)||new Date(row.expiresAt).getTime()<=Date.now())return json(res,400,{error:'invalid_deposit_intent'});
       if(!await adoptUserCurrencyForFirstTransaction(uid,currency,{dbState:db}))return json(res,409,{error:'user_currency_mismatch',message:`Bu üye hesabı ${currentUser?.balanceCurrency||'USDT'} para birimine bağlı. Farklı para biriminde işlem açılamaz.`});
       row.usedAt=new Date().toISOString();db.transactions.unshift(tx);writeDb(db);
     }
