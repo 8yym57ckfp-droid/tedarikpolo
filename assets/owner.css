@@ -632,3 +632,51 @@ body.admin-body.owner-page .deposit-setting-note{margin-left:28px!important}
   #ownerOverviewHead .owner-counts { width: 100%; }
   #ownerOverviewHead .owner-counts a { min-width: 0; }
 }
+/* Escalated deposit amount increases are clearly separated as Owner's third approval. */
+.owner-page .owner-third-approval-row{background:rgba(170,120,24,.13)!important;box-shadow:inset 3px 0 #d8aa45}
+.owner-page .owner-third-approval-row:hover{background:rgba(170,120,24,.2)!important}
+.owner-page .owner-third-approval-row .owner-third-amount{background:rgba(103,73,13,.22)!important}
+.owner-page .owner-third-approval-row .receipt-risk.pending{display:block;width:max-content;max-width:100%;box-sizing:border-box;margin-top:7px;padding:6px 9px;border:1px solid #916e21;border-radius:8px;background:#3c3014;color:#ffe49a;font-size:10px;font-weight:800;line-height:1.45;white-space:normal}
+.owner-page .owner-third-status{border-color:#a37b2d;background:#493912;color:#ffe49a}
+.owner-page .quick-btn.owner-third-approve{border-color:#987025;background:linear-gradient(110deg,#6a4e13,#9a761f);color:#fff2c9}
+
+/* Owner's common pages use a lighter purple surface and consistent title cards. */
+body.admin-body.owner-page{--owner-bg:#0b0812;--owner-panel:#171221;--owner-panel2:#211a2c;--owner-border:#4a3962;--owner-muted:#b8a9ca;--owner-blue:#9c74d0;--owner-purple:#b78be8;background:#0b0812!important;color:#f5effa!important}
+body.admin-body.owner-page .admin-main{background:radial-gradient(ellipse at 88% 0%,rgba(151,106,198,.12),transparent 34%),#0b0812!important;color:#f5effa!important}
+body.admin-body.owner-page .admin-main>.admin-head,
+body.admin-body.owner-page .admin-main>header.admin-head,
+body.admin-body.owner-page .admin-main>.owner-top,
+body.admin-body.owner-page .admin-main>.page-header{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:80px;margin:0 0 20px;padding:18px 22px;border:1px solid #5b4474;border-radius:16px;background:linear-gradient(110deg,#251a32,#191222 72%,#21172d)!important;box-shadow:0 12px 28px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.035)!important;color:#f6effb!important}
+body.admin-body.owner-page .admin-main>.admin-head h1,
+body.admin-body.owner-page .admin-main>.owner-top h1,
+body.admin-body.owner-page .admin-main>.page-header h1{margin:0;color:#fff8ff!important;font-size:clamp(22px,2vw,30px);line-height:1.2;letter-spacing:-.025em}
+body.admin-body.owner-page .admin-main>.admin-head .admin-muted,
+body.admin-body.owner-page .admin-main>.owner-top .owner-sub,
+body.admin-body.owner-page .admin-main>.page-header .admin-muted{color:#c5b3d8!important;font-size:12px;line-height:1.5}
+body.admin-body.owner-page .admin-main .admin-card,
+body.admin-body.owner-page .admin-main .owner-section,
+body.admin-body.owner-page .admin-main .owner-card,
+body.admin-body.owner-page .admin-main .qstat{border-color:#433451!important;background:linear-gradient(145deg,#191321,#110d18)!important;color:#f3eafa!important;box-shadow:0 9px 22px rgba(0,0,0,.16)!important}
+body.admin-body.owner-page .admin-main .admin-card h2,
+body.admin-body.owner-page .admin-main .admin-card h3,
+body.admin-body.owner-page .admin-main .owner-section h2{color:#f7effd!important}
+body.admin-body.owner-page .admin-main .admin-muted,
+body.admin-body.owner-page .admin-main .owner-sub,
+body.admin-body.owner-page .admin-main .note{color:#b9a9c9!important}
+body.admin-body.owner-page .admin-main input,
+body.admin-body.owner-page .admin-main select,
+body.admin-body.owner-page .admin-main textarea{border-color:#514064!important;background:#100c17!important;color:#f7f1fb!important}
+body.admin-body.owner-page .admin-main input::placeholder,
+body.admin-body.owner-page .admin-main textarea::placeholder{color:#a493b5!important;opacity:1}
+body.admin-body.owner-page .admin-main table thead th{background:#21182d!important;color:#d4c0e8!important;border-color:#4b3a60!important}
+body.admin-body.owner-page .admin-main table tbody td{color:#f0e8f6!important;border-color:#382b48!important}
+body.admin-body.owner-page .admin-main table tbody tr:nth-child(odd) td{background:rgba(42,31,55,.42)}
+body.admin-body.owner-page .admin-main table tbody tr:hover td{background:rgba(112,76,147,.2)!important}
+body.admin-body.owner-page .admin-main .admin-btn,
+body.admin-body.owner-page .admin-main .owner-btn.primary{border-color:#9770bb!important;background:linear-gradient(110deg,#6b4b87,#8d66ac)!important;color:#fff!important}
+body.admin-body.owner-page .admin-main .mini.view,
+body.admin-body.owner-page .admin-main .copy-info{border-color:#66507d!important;background:#30243e!important;color:#ead8fa!important}
+html.owner-portal .sp-modal-icon.info,html.owner-portal .sp-modal-icon.deposit,html.owner-portal .sp-modal-icon.withdrawal{background:linear-gradient(145deg,#a579d2,#67448c)!important;box-shadow:0 14px 34px rgba(151,106,198,.24)!important}
+html.owner-portal .sp-modal-action.info,html.owner-portal .sp-modal-action.deposit,html.owner-portal .sp-modal-action.withdrawal{background:linear-gradient(100deg,#9767c2,#68458b)!important;box-shadow:0 10px 25px rgba(151,106,198,.2)!important}
+html.owner-portal .sp-modal-kicker{color:#c99de8!important}
+@media(max-width:760px){body.admin-body.owner-page .admin-main>.admin-head,body.admin-body.owner-page .admin-main>header.admin-head,body.admin-body.owner-page .admin-main>.owner-top,body.admin-body.owner-page .admin-main>.page-header{align-items:flex-start;flex-direction:column;padding:16px}}

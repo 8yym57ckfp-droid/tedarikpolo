@@ -224,7 +224,15 @@ function setupSharedProfile(){
     refresh();window.addEventListener('team-investment-capacity-refresh',refresh);if(!window.__teamCashSharedTimer)window.__teamCashSharedTimer=setInterval(()=>{if(document.visibilityState==='visible')refresh();},3000);
   }
 
-  if(!isOwner&&!isSupport){
+  if(!isOwner&&!isSupport&&!document.getElementById('teamWalletShared')){
+    const wallet=document.createElement('section');wallet.id='teamWalletShared';wallet.className='team-wallet-shared';wallet.setAttribute('aria-label','Etkin cüzdan sayısı');
+    wallet.innerHTML='<span class="team-wallet-shared-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5A1.5 1.5 0 0 1 20 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-11Z"/><path d="M4 7.5V6a2 2 0 0 1 2-2h11"/><path d="M15.5 14h.01"/></svg></span><span><small>Aktif cüzdan</small><b id="teamWalletSharedCount">—</b></span>';
+    const cash=document.getElementById('teamCashShared'),tools=document.getElementById('adminToolsShared');if(cash)cash.after(wallet);else if(tools)head.insertBefore(wallet,tools);else head.appendChild(wallet);
+    const refreshWalletCount=async()=>{try{const response=await fetch('../api/admin/wallet-addresses',{credentials:'include',cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error('wallet_count_unavailable');const count=(data.wallets||[]).filter(item=>item.active!==false).length;document.getElementById('teamWalletSharedCount').textContent=String(count);wallet.dataset.state='ready';}catch(_){wallet.dataset.state='stale';document.getElementById('teamWalletSharedCount').textContent='—';}};
+    refreshWalletCount();if(!window.__teamWalletSharedTimer)window.__teamWalletSharedTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshWalletCount();},10000);
+  }
+
+  if(!isOwner){
     let control=document.getElementById('teamInvestmentControlShared');
     if(!control){
       control=document.createElement('div');control.id='teamInvestmentControlShared';control.className='team-investment-control-shared';control.innerHTML='<span>Yatırım alımı</span><button id="teamInvestmentToggleShared" class="team-investment-toggle-shared" type="button" role="switch" aria-checked="false" aria-label="Yatırım alımını aç veya kapat"><i></i></button>';
@@ -298,8 +306,8 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       if(!r.ok) return false;
       const d=await r.json();
       const identity=ownerPortal?d.owner:d.admin,support=!ownerPortal&&identity?.role==='support_staff';
-      document.documentElement.classList.toggle('support-portal',support);
       if(ownerPortal?identity?.role!=='owner':(!support&&identity?.role!=='team_admin'))return false;
+      document.documentElement.classList.toggle('support-portal',support);
       if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':support?'Support Staff':'Team Admin',name:ownerPortal?'Super Admin':support?'Destek Ekibi':identity.displayName||'Admin Ekibi',permissions:identity.permissions});
       return true;
     }catch(e){ return false; }
@@ -341,7 +349,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       back:'<path d="M10 6 4 12l6 6"/><path d="M4 12h16"/>'
     };return `<span class="nav-icon nav-icon-${name}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg></span>`};
     const staffItems=[
-      ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Profilim'],['profile.html#security','settings','Ayarlar']
+      ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Hesap ve Güvenlik']
     ];
     const supportItems=[['support-teams.html','team','Atanmış Ekipleri İzle'],['support.html','news','Destek Talepleri'],['support-history.html','check','İşlem Geçmişi']];
     const ownerItems=[
@@ -376,7 +384,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
         const file=url.pathname.split('/').pop()||'';
         if(file==='requests.html')return `requests:${url.searchParams.get('type')==='withdrawal'?'withdrawal':'deposit'}`;
         if(file==='history.html')return `history:${url.searchParams.get('status')||'approved'}`;
-        if(file==='profile.html')return url.hash==='#security'?'profile:security':'profile:main';
+        if(file==='profile.html')return 'profile';
         return file;
       };
       nav.querySelectorAll('a').forEach(el=>{const target=new URL(el.href,location.href),active=routeKey(target)===routeKey(currentUrl);el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});

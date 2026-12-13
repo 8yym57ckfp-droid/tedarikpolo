@@ -597,44 +597,132 @@ html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) 
 html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .team-overview-card,
 html.team-blue-subpage.admin-portal.dark-theme body.admin-body:not(.owner-page) .recon-summary .card{background:#000!important;background-image:none!important;border-color:#1b3853!important;color:#e8f0fa!important;box-shadow:none!important}
 
-/* Burgundy theme for Support Staff only. */
-html.support-portal{--support-burgundy:#bd536f;--support-wine:#7d243f;--support-wine-rgb:145,35,66}
-html.support-portal.admin-portal body.admin-body:not(.owner-page){background:radial-gradient(ellipse at 16% 0%,rgba(139,31,62,.2),transparent 38%),radial-gradient(ellipse at 92% 18%,rgba(112,26,49,.12),transparent 34%),#150c11!important;color:#f0e9ec!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side{background:linear-gradient(180deg,#32121e 0%,#190d12 82%)!important;border-color:#4c2632!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side .logo{border-color:#4c2632!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side .logo .admin-brand-wordmark{background:linear-gradient(105deg,#f4f7fb 0%,#f4f7fb 36%,#edbdca 49%,#fff 53%,#bd536f 68%,#bd536f 100%);background-size:220% 100%;background-position:100% 50%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 12px rgba(189,83,111,.18)}
+/* Khaki-green theme for Support Staff only. */
+html.support-portal{--support-khaki:#a6ad70;--support-olive:#74804a;--support-olive-rgb:142,153,91}
+html.support-portal.admin-portal body.admin-body:not(.owner-page){background:radial-gradient(ellipse at 16% 0%,rgba(130,145,78,.2),transparent 38%),radial-gradient(ellipse at 92% 18%,rgba(105,122,66,.12),transparent 34%),#10160f!important;color:#e8ebdc!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side{background:linear-gradient(180deg,#22291a 0%,#12170f 82%)!important;border-color:#3a442e!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side .logo{border-color:#3a442e!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side .logo .admin-brand-wordmark{background:linear-gradient(105deg,#f4f7fb 0%,#f4f7fb 36%,#d7dda8 49%,#fff 53%,#a6ad70 68%,#a6ad70 100%);background-size:220% 100%;background-position:100% 50%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 12px rgba(166,173,112,.18)}
 html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side .logo .admin-brand-wordmark>span{-webkit-text-fill-color:transparent}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav-group-title{color:#cb8396!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a{color:#dfcbd1!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a .nav-icon{border-color:#512b37!important;background:linear-gradient(145deg,#3c1b26,#2a111a)!important;color:#e3a5b5!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a:hover .nav-icon,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a.active .nav-icon{border-color:#a84360!important;background:linear-gradient(145deg,#84304d,#591e35)!important;color:#f4d9e0!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a:hover{background:rgba(145,36,67,.18)!important;border-color:#592936!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a.active{background:linear-gradient(100deg,rgba(157,39,72,.28),rgba(61,20,32,.72))!important;border-color:#963852!important;color:#f3f4e7!important;box-shadow:inset 3px 0 #e7a8b7,0 8px 20px rgba(0,0,0,.2)!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-main{color:#f0e9ec!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-grid .card,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-panel,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-stat,html.support-portal.admin-portal body.admin-body:not(.owner-page) .finance-panel,html.support-portal.admin-portal body.admin-body:not(.owner-page) .finance-kpi{background:linear-gradient(145deg,rgba(47,20,29,.98),rgba(26,12,16,.99))!important;border-color:#4c2732!important;color:#f0e9ec!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card h2,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card h3,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-head h1{color:#f7eef1!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-muted,html.support-portal.admin-portal body.admin-body:not(.owner-page) .metric-sub,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-stat-note{color:#c4a6af!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-shared-head,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-cash-shared,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-investment-control-shared{background:linear-gradient(120deg,#35141f,#210e15)!important;border-color:#465437!important;color:#e5d6db!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-btn.primary,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-btn:not(.red):not(.green),html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-refresh,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-copy,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-refresh,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-pager button{background:linear-gradient(110deg,#7b203d,#bd536f)!important;border-color:#d0738b!important;color:#fff!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-approve{background:linear-gradient(110deg,#7b203d,#bd536f)!important;border-color:#d0738b!important;color:#fff!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card input,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card select,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card textarea,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-tools input,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-tools select,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-toolbar input,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-toolbar select{background:#1e1117!important;border-color:#58303c!important;color:#f1e9ed!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card input:focus,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card select:focus,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card textarea:focus{border-color:#bd536f!important;box-shadow:0 0 0 3px rgba(189,83,111,.16)!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-table th,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-table td,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-table th,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-table td,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-table th,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-table td{border-color:#482631!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-table-wrap,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-table-wrap{border-color:#4c2732!important;background:#1a0e13!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-team-card,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-wallet{background:#201118!important;border-color:#4c2732!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-team-card h3,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-wallet strong{color:#f1e9ed!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-scope-note,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-note{background:rgba(142,35,66,.18)!important;border-color:#854056!important;color:#ecd0d8!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-readonly-tag{background:rgba(139,31,62,.2)!important;color:#efcbd5!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .ticket-list,html.support-portal.admin-portal body.admin-body:not(.owner-page) .ticket-thread,html.support-portal.admin-portal body.admin-body:not(.owner-page) .ticket-item{background:#201118!important;border-color:#4c2732!important;color:#f0e9ec!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .ticket-item.active{background:rgba(142,35,66,.22)!important;border-color:#a84663!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .thread-message.admin{background:rgba(142,35,66,.24)!important;color:#f3e7eb!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login{background:radial-gradient(ellipse at 20% 22%,rgba(139,31,62,.22),transparent 35%),radial-gradient(ellipse at 82% 76%,rgba(112,26,49,.15),transparent 30%),#150c11!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login:before{border-color:rgba(189,83,111,.2)!important;box-shadow:0 0 0 30px rgba(189,83,111,.035),0 0 0 70px rgba(189,83,111,.025),inset 0 0 70px rgba(139,31,62,.08)!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card{border-color:#542a37!important;background:linear-gradient(145deg,rgba(47,18,29,.98),rgba(25,11,16,.99))!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card input{background:#1e1117!important;border-color:#58303c!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card input:focus{border-color:#bd536f!important;box-shadow:0 0 0 4px rgba(189,83,111,.16)!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .admin-btn.primary{background:linear-gradient(110deg,#7b203d,#bd536f)!important;border-color:#d0738b!important;box-shadow:0 10px 24px rgba(123,32,61,.28)!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-login-note{border-color:#4c2732!important;background:rgba(47,18,29,.82)!important;color:#c5a9b1!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login a{color:#e1a2b1!important}
-html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-menu-toggle{border-color:#592936!important;background:#35141f!important;color:#f0dce2!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav-group-title{color:#a4ad78!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a{color:#c3c9b2!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a .nav-icon{border-color:#3b4930!important;background:linear-gradient(145deg,#303a27,#202a1c)!important;color:#bdc88a!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a:hover .nav-icon,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a.active .nav-icon{border-color:#89965a!important;background:linear-gradient(145deg,#5b6940,#3b482d)!important;color:#e2e8bd!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a:hover{background:rgba(124,141,73,.16)!important;border-color:#465337!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-nav a.active{background:linear-gradient(100deg,rgba(145,158,91,.28),rgba(47,59,34,.7))!important;border-color:#687747!important;color:#f3f4e7!important;box-shadow:inset 3px 0 #c0ca7e,0 8px 20px rgba(0,0,0,.2)!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-main{color:#e8ebdc!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-grid .card,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-panel,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-stat,html.support-portal.admin-portal body.admin-body:not(.owner-page) .finance-panel,html.support-portal.admin-portal body.admin-body:not(.owner-page) .finance-kpi{background:linear-gradient(145deg,rgba(32,40,27,.98),rgba(19,25,17,.99))!important;border-color:#3a4630!important;color:#e8ebdc!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card h2,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card h3,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-head h1{color:#f0f1e5!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-muted,html.support-portal.admin-portal body.admin-body:not(.owner-page) .metric-sub,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-stat-note{color:#aeb89b!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-shared-head,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-cash-shared,html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-investment-control-shared{background:linear-gradient(120deg,#202a1a,#151e13)!important;border-color:#465437!important;color:#d9dec6!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-btn.primary,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-btn:not(.red):not(.green),html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-refresh,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-copy,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-refresh,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-pager button{background:linear-gradient(110deg,#687844,#92965c)!important;border-color:#99a36a!important;color:#fff!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-approve{background:linear-gradient(110deg,#687844,#92965c)!important;border-color:#99a36a!important;color:#fff!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card input,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card select,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card textarea,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-tools input,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-tools select,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-toolbar input,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-toolbar select{background:#161e13!important;border-color:#475338!important;color:#edf0df!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card input:focus,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card select:focus,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card textarea:focus{border-color:#a6ad70!important;box-shadow:0 0 0 3px rgba(166,173,112,.16)!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-table th,html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-table td,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-table th,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-table td,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-table th,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-table td{border-color:#35412d!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-table-wrap,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-table-wrap{border-color:#3a4630!important;background:#12190f!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-team-card,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-wallet{background:#192116!important;border-color:#3a4630!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-team-card h3,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-wallet strong{color:#edf0df!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-scope-note,html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-note{background:rgba(111,128,67,.18)!important;border-color:#667546!important;color:#d6ddb0!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-readonly-tag{background:rgba(130,145,78,.2)!important;color:#d7dfaa!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .ticket-list,html.support-portal.admin-portal body.admin-body:not(.owner-page) .ticket-thread,html.support-portal.admin-portal body.admin-body:not(.owner-page) .ticket-item{background:#192116!important;border-color:#3a4630!important;color:#e8ebdc!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .ticket-item.active{background:rgba(111,128,67,.2)!important;border-color:#87945b!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .thread-message.admin{background:rgba(111,128,67,.22)!important;color:#eef0df!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login{background:radial-gradient(ellipse at 20% 22%,rgba(130,145,78,.22),transparent 35%),radial-gradient(ellipse at 82% 76%,rgba(105,122,66,.15),transparent 30%),#10160f!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login:before{border-color:rgba(166,173,112,.2)!important;box-shadow:0 0 0 30px rgba(166,173,112,.035),0 0 0 70px rgba(166,173,112,.025),inset 0 0 70px rgba(130,145,78,.08)!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card{border-color:#455238!important;background:linear-gradient(145deg,rgba(31,40,26,.98),rgba(16,23,15,.99))!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card input{background:#161e13!important;border-color:#475338!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card input:focus{border-color:#a6ad70!important;box-shadow:0 0 0 4px rgba(166,173,112,.16)!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-card .admin-btn.primary{background:linear-gradient(110deg,#687844,#92965c)!important;border-color:#99a36a!important;box-shadow:0 10px 24px rgba(103,120,68,.26)!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login .admin-login-note{border-color:#3a4630!important;background:rgba(31,40,26,.8)!important;color:#b7c09e!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-login a{color:#c4ce88!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-menu-toggle{border-color:#465437!important;background:#202a1a!important;color:#e3e8d1!important}
 
+/* Team account page: one account menu and a calm two-column settings layout. */
+.team-settings-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:16px}
+.team-settings-page>.admin-head,.team-settings-page>.team-settings-card:last-child{grid-column:1/-1}
+.team-settings-page>.admin-head{width:100%;box-sizing:border-box;margin:0 0 2px}
+.team-settings-card{min-width:0;margin:0!important;padding:22px!important;border:1px solid #29445f!important;border-radius:16px!important;background:linear-gradient(145deg,#102137,#0b1726)!important;box-shadow:0 12px 28px rgba(0,0,0,.2)!important;overflow:hidden}
+.team-settings-card h2{margin:0 0 10px;color:#f2f6fb;font-size:18px;letter-spacing:-.02em}
+.team-settings-card>p{margin:7px 0 12px;color:#adbed0;font-size:12px;line-height:1.6}
+.team-settings-card #adminIdentity{display:inline-flex;align-items:center;min-height:39px;margin:2px 0 8px;padding:0 12px;border:1px solid #34516e;border-radius:10px;background:#0a1725;color:#f2f6fb;font-weight:800}
+.team-settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:14px}
+.team-settings-form>label{display:grid;align-content:start;gap:7px;min-width:0;color:#dce7f2;font-size:12px;font-weight:800}
+.team-settings-form>label:has(textarea),.team-settings-form>label:has(select),.team-settings-form>label:has(input[type="file"]),.team-settings-form>button,.team-settings-form>.team-settings-message{grid-column:1/-1}
+.team-settings-form input,.team-settings-form select,.team-settings-form textarea{width:100%;min-width:0;box-sizing:border-box;min-height:43px;padding:10px 12px;border:1px solid #34516e;border-radius:10px;background:#081625;color:#f0f5fa;font:inherit;line-height:1.45}
+.team-settings-form textarea{min-height:112px;resize:vertical}
+.team-settings-form input::placeholder,.team-settings-form textarea::placeholder{color:#91a4b9;opacity:1}
+.team-settings-form small{color:#9caec1;font-size:11px;font-weight:500;line-height:1.45}
+.team-settings-form input:focus,.team-settings-form select:focus,.team-settings-form textarea:focus{outline:none;border-color:#4da6e8;box-shadow:0 0 0 3px rgba(65,158,226,.14)}
+.team-settings-form .admin-btn,.team-settings-card>.admin-btn{min-height:43px;padding:0 16px;border:1px solid #2f80b5;border-radius:10px;background:linear-gradient(110deg,#155b83,#1e739c);color:#fff;font-size:12px;font-weight:850;cursor:pointer}
+.team-settings-card>.admin-btn.dark{border-color:#71343d;background:#3b2027;color:#ffdbe0}
+.team-settings-form .admin-btn.secondary{border-color:#514d8c;background:linear-gradient(110deg,#37336e,#4f4994)}
+.team-settings-message{min-height:19px;margin:0;color:#89dcb3;font-size:12px;line-height:1.5}
+.team-issue-history{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.team-issue-history-item{min-width:0;padding:15px;border:1px solid #29445f;border-radius:12px;background:#0a1725;color:#eaf1f8}
+.team-issue-history-item header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.team-issue-history-item header b{color:#f5f8fc;font-size:13px}
+.team-issue-history-item header small,.team-issue-history-item>p{color:#aebed0;font-size:11px;line-height:1.5}
+.team-issue-history-item>p{overflow-wrap:anywhere}
+@media(max-width:900px){.team-settings-page{grid-template-columns:1fr}.team-settings-page>.admin-head,.team-settings-page>.team-settings-card:last-child{grid-column:1}.team-issue-history{grid-template-columns:1fr}}
+@media(max-width:560px){.team-settings-card{padding:16px!important}.team-settings-form{grid-template-columns:1fr}.team-settings-form>label,.team-settings-form>label:has(textarea),.team-settings-form>label:has(select),.team-settings-form>label:has(input[type="file"]),.team-settings-form>button,.team-settings-form>.team-settings-message{grid-column:1}.team-issue-history-item header{flex-direction:column}}
+
+/* The normal team portal stays blue and shows its current active wallet count. */
+.team-wallet-shared{display:flex;align-items:center;gap:10px;flex:0 0 auto;min-width:118px;padding:8px 12px;border:1px solid #214666;border-radius:13px;background:linear-gradient(125deg,#0b2238,#091a2b);color:#e7f2fb}
+.team-wallet-shared-icon{display:grid;place-items:center;width:34px;height:34px;border:1px solid #2b6085;border-radius:10px;background:#102f49;color:#7dc8f7}
+.team-wallet-shared-icon svg{width:19px;height:19px}
+.team-wallet-shared small{display:block;color:#a8bdd1;font-size:10px;line-height:1.2}
+.team-wallet-shared b{display:block;margin-top:3px;color:#f3f8fc;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.2}
+.team-wallet-shared[data-state="stale"] b{color:#ff9aa4}
+@media(max-width:650px){.team-wallet-shared{order:4;flex:1 1 auto;min-width:105px;padding:7px 9px}.team-wallet-shared-icon{width:30px;height:30px}.team-wallet-shared b{font-size:13px}}
+
+/* Support uses burgundy throughout, including the shared account header and mini dialogs. */
+html.support-portal.admin-portal body.admin-body:not(.owner-page){--portal-accent:#9e3855;--portal-accent-strong:#bd4e6b;--portal-accent-soft:#f1b1c0}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side .logo span,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-brand-wordmark,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-profile-label b{color:#f1dce2!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-brand-mark,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-profile-avatar svg{filter:hue-rotate(135deg) saturate(.82)}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-profile-chip,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-profile-avatar,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-menu-toggle{border-color:#784051!important;background:#321b23!important;color:#f3dce2!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-profile-avatar{box-shadow:inset 0 0 0 1px rgba(220,145,164,.2)!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-shared-head,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-cash-shared,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .team-investment-control-shared{background:linear-gradient(120deg,#301722,#1b1016)!important;border-color:#613443!important;color:#f1dce2!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side .admin-nav a.active,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-side .admin-nav a:hover{border-color:#824356!important;background:linear-gradient(100deg,rgba(135,48,73,.36),rgba(71,25,39,.36))!important;color:#fff1f4!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-btn.primary,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-btn:not(.red):not(.green),
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-refresh,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-copy,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-refresh,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-pager button{background:linear-gradient(110deg,#762b43,#a6405c)!important;border-color:#bd6178!important;color:#fff!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-approve{background:linear-gradient(110deg,#762b43,#a6405c)!important;border-color:#bd6178!important;color:#fff!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card input,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card select,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .admin-card textarea,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-tools input,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-tools select,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-toolbar input,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-history-toolbar select{background:#1d1016!important;border-color:#603344!important;color:#faedf1!important}
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-console .admin-head,
+html.support-portal.admin-portal body.admin-body:not(.owner-page) .support-console .support-header{background:linear-gradient(110deg,#351924,#1b1016)!important;border-color:#6f3e4d!important;color:#f9edf0!important}
+html.support-portal.admin-portal dialog.sp-modal-backdrop .sp-modal,
+html.support-portal.admin-portal dialog.sp-confirm-backdrop .sp-confirm,
+html.support-portal.admin-portal .team-dialog,
+html.support-portal.admin-portal .wallet-editor{border-color:#704052!important;background:linear-gradient(150deg,#29151e,#160d12)!important;color:#f7eaf0!important;box-shadow:0 28px 90px rgba(0,0,0,.72),0 0 34px rgba(158,56,85,.14)!important}
+html.support-portal.admin-portal .sp-modal-close{border-color:#704052!important;background:#301923!important;color:#f0dce3!important}
+html.support-portal.admin-portal .sp-modal-kicker{color:#e18ba2!important}
+html.support-portal.admin-portal .sp-modal p{color:#cfb7bf!important}
+html.support-portal.admin-portal .sp-modal-icon.info,
+html.support-portal.admin-portal .sp-modal-icon.withdrawal,
+html.support-portal.admin-portal .sp-modal-icon.deposit,
+html.support-portal.admin-portal .sp-modal-icon.security{background:linear-gradient(145deg,#a94362,#65263d)!important;box-shadow:0 14px 34px rgba(169,67,98,.26)!important}
+html.support-portal.admin-portal .sp-modal-icon.info img{filter:hue-rotate(135deg) saturate(.82)}
+html.support-portal.admin-portal .sp-modal-action.info,
+html.support-portal.admin-portal .sp-modal-action.withdrawal,
+html.support-portal.admin-portal .sp-modal-action.deposit,
+html.support-portal.admin-portal .team-dialog-primary{background:linear-gradient(100deg,#9e3855,#6f263e)!important;border-color:#bd6178!important;color:#fff!important;box-shadow:0 10px 25px rgba(158,56,85,.22)!important}
+html.support-portal.admin-portal dialog.sp-confirm-backdrop .sp-confirm .sp-confirm-actions{background:linear-gradient(180deg,rgba(22,13,18,.92),#160d12 35%)!important}
+html.support-portal.admin-portal dialog.sp-confirm-backdrop .sp-confirm .sp-payout-details{border-color:#704052!important;background:#1d1016!important}
