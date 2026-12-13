@@ -7,33 +7,111 @@
   <link rel="stylesheet" href="../assets/styles.css?v=20261212.2"><link rel="stylesheet" href="admin.css?v=20261213.1"><link rel="stylesheet" href="../assets/dark-theme.css?v=20261212.2"><link rel="stylesheet" href="../assets/panel-tables.css?v=20261212.1">
   <script src="admin.js?v=20261213.1"></script><script src="admin-store.js?v=20261005.5"></script><script src="admin-api.js?v=20261130.1"></script><script src="../assets/app.js?v=20261212.2"></script>
   <style>
-    .support-scope-note{padding:14px 16px;border:1px solid #28503f;border-radius:12px;background:#0c2119;color:#a8e5c1;font-size:12px;line-height:1.5;margin-bottom:14px}
-    .support-team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:11px;margin:0 0 16px}
-    .support-team-card{padding:15px;border:1px solid #1b344d;border-radius:13px;background:#07131f;min-width:0}
-    .support-team-card h3{font-size:14px;margin:0 0 4px;color:#eef6ff}.support-team-card p{margin:0 0 12px;color:#8ea5ba;font-size:10px;overflow-wrap:anywhere}
-    .support-team-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.support-team-metrics span{padding:8px;border-radius:8px;background:#0b1b2b;color:#90a8be;font-size:9px}.support-team-metrics b{display:block;margin-top:4px;color:#e5f1ff;font-size:11px}
-    .support-tools{display:grid;grid-template-columns:minmax(190px,1fr) 180px 170px 170px auto;gap:9px;margin:14px 0}.support-tools input,.support-tools select{height:40px;padding:0 10px;border:1px solid #263d55;border-radius:9px;background:#081522;color:#edf6ff}
-    .support-readonly-tag{display:inline-flex;padding:5px 8px;border-radius:999px;background:#122b40;color:#a9d8ff;font-size:9px;font-weight:800;white-space:nowrap}
-    .support-stage{display:block;margin-top:5px;color:#ffd879;font-size:10px;line-height:1.4}.support-copy,.support-approve,.support-refresh{border:1px solid #294967;border-radius:8px;background:#0d2134;color:#dcecff;padding:7px 9px;font-size:10px;font-weight:800;cursor:pointer}.support-approve{border-color:#245e46;background:#103326;color:#8ee4b9}.support-approve:disabled{opacity:.55;cursor:wait}
-    .support-wallets{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.support-wallet{padding:13px;border:1px solid #1b344d;border-radius:11px;background:#06111c;min-width:0}.support-wallet strong{display:block;color:#e8f2ff;font-size:11px}.support-wallet small{display:block;margin-top:5px;color:#94a9bd;font-size:10px;overflow-wrap:anywhere}.support-wallet-address{display:flex;align-items:flex-start;gap:8px;margin-top:8px}.support-wallet-address code{flex:1;min-width:0;overflow-wrap:anywhere;color:#b7d7f5;font-size:10px;line-height:1.5}
-    .support-table-wrap{overflow:auto;border:1px solid #1a324a;border-radius:12px}.support-table{width:100%;min-width:1050px;border-collapse:collapse}.support-table th,.support-table td{padding:10px 9px;border-bottom:1px solid #172a3e;text-align:left;vertical-align:top;font-size:11px}.support-table th{color:#91a8be;font-size:9px;letter-spacing:.05em;text-transform:uppercase}.support-table td{color:#dce8f4}.support-status{display:inline-flex;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:850;background:#223249;color:#c5d5e6;white-space:nowrap}.support-status.pending{background:#3a2f13;color:#ffdb7c}.support-status.approved{background:#123526;color:#81e0b0}.support-status.rejected,.support-status.auto-rejected{background:#3a1b22;color:#ff9aa5}.support-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;color:#97abc0;font-size:10px}.support-empty{padding:26px;text-align:center;color:#96aabd}
-    @media(max-width:800px){.support-tools{grid-template-columns:1fr 1fr}.support-tools input{grid-column:1/-1}.support-scope-note{font-size:11px}}
+    :root{color-scheme:dark;--support-bg:#10090d;--support-surface:#1a1015;--support-raised:#24151c;--support-border:#40232f;--support-muted:#b29ca5;--support-text:#f8eef2;--support-burgundy:#842b45;--support-burgundy-bright:#b94e69;--support-green:#37b885;--support-gold:#e3b65b;--support-blue:#75a9e7}
+    body.support-console{margin:0!important;background:var(--support-bg)!important;color:var(--support-text)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+    .support-console .admin-layout{min-height:100vh;background:var(--support-bg)}
+    .support-console .admin-side{background:#170d12!important;border-color:#3a202a!important}
+    .support-console .admin-side .logo{border-color:#3a202a!important}
+    .support-console .admin-side .logo .admin-brand-wordmark{background:linear-gradient(105deg,#fff 0%,#fff 35%,#f2adbb 49%,#fff 54%,#c65d76 72%,#c65d76 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text}
+    .support-console .admin-side .logo .admin-brand-wordmark>span{color:#e29aaa;-webkit-text-fill-color:transparent}
+    .support-console .admin-nav a{color:#c4aeb7!important}
+    .support-console .admin-nav a:hover,.support-console .admin-nav a.active{background:#3a1d29!important;color:#fff!important}
+    .support-console .admin-nav .nav-icon{color:#ce8498!important}
+    .support-console .admin-main{margin-left:235px;width:calc(100% - 235px);min-height:100vh;padding:28px clamp(18px,3vw,40px) 42px!important;background:radial-gradient(ellipse at 90% 0%,rgba(126,38,64,.2),transparent 38%),#10090d!important;color:var(--support-text)!important}
+    .support-console .support-header{position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;margin:0 0 16px;padding:25px 27px;border:1px solid #562b3b;border-radius:20px;background:linear-gradient(120deg,#301520 0%,#211119 55%,#1a1015 100%);box-shadow:0 15px 40px rgba(0,0,0,.18)}
+    .support-console .support-header:after{content:"";position:absolute;width:210px;height:210px;right:10%;top:-130px;border:1px solid rgba(227,182,91,.16);border-radius:50%;box-shadow:0 0 0 24px rgba(227,182,91,.035),0 0 0 50px rgba(227,182,91,.025);pointer-events:none}
+    .support-console .support-header>div{position:relative;z-index:1}
+    .support-console .support-header .admin-muted:first-child{margin-bottom:7px;color:#e2a0af!important;font-size:10px;font-weight:850;letter-spacing:.15em}
+    .support-console .support-header h1{margin:0 0 8px!important;color:#fff!important;font-size:clamp(23px,2.4vw,32px)!important;letter-spacing:-.04em!important;line-height:1.12}
+    .support-console .support-header .admin-muted:last-child{max-width:700px;color:#d3bbc4!important;font-size:13px;line-height:1.5}
+    .support-console .support-refresh,.support-console .support-copy,.support-console .support-approve{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:9px 13px;border:1px solid transparent;border-radius:10px;font:inherit;font-size:12px;font-weight:750;line-height:1.1;cursor:pointer;transition:transform .16s ease,filter .16s ease,background .16s ease}
+    .support-console .support-refresh:hover,.support-console .support-copy:hover,.support-console .support-approve:hover{filter:brightness(1.12);transform:translateY(-1px)}
+    .support-console #supportRefresh{position:relative;z-index:1;margin-left:auto;flex:0 0 auto;background:#6e263b;color:#fff;border-color:#a44d65}
+    .support-console .support-scope-note{position:relative;margin:0 0 23px;padding:13px 16px 13px 44px;border:1px solid #593143;border-radius:13px;background:#21121a;color:#e5c7d0;font-size:12px;line-height:1.55}
+    .support-console .support-scope-note:before{content:"i";position:absolute;left:15px;top:13px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#6c2a40;color:#ffe4eb;font-size:12px;font-weight:900}
+    .support-console .support-block{margin:0 0 24px}
+    .support-console .support-section-heading{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:0 0 12px}
+    .support-console .support-section-heading h2{margin:2px 0 4px!important;color:#fff!important;font-size:19px!important;letter-spacing:-.02em}
+    .support-console .support-section-heading p{margin:0;color:var(--support-muted)!important;font-size:12px;line-height:1.45}
+    .support-console .support-kicker{color:#d07b91;font-size:9px;font-weight:900;letter-spacing:.16em}
+    .support-console .support-count-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #573041;border-radius:999px;background:#23131b;color:#eac9d2;font-size:10px;font-weight:800;white-space:nowrap}
+    .support-console .support-team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:13px}
+    .support-console .support-team-card{position:relative;overflow:hidden;min-width:0;padding:17px;border:1px solid #452632;border-radius:16px;background:linear-gradient(145deg,#21141a,#181015);box-shadow:0 10px 28px rgba(0,0,0,.16)}
+    .support-console .support-team-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#b44a66,#e4b462,#6c3952)}
+    .support-console .support-team-card h3{margin:0 0 8px;color:#fff!important;font-size:14px;letter-spacing:.035em}
+    .support-console .support-team-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin:0 0 13px;color:#bdaab1;font-size:10px}
+    .support-console .support-state-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid #324836;border-radius:999px;background:#14271d;color:#9ad6b5;font-size:9px;font-weight:800;white-space:nowrap}
+    .support-console .support-state-pill.paused{border-color:#57462e;background:#2b2115;color:#e6c37e}
+    .support-console .support-team-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+    .support-console .support-team-metrics span{min-width:0;padding:9px 8px;border:1px solid #38242c;border-radius:10px;background:#1a1116;color:#aa98a0;font-size:9px;line-height:1.3}
+    .support-console .support-team-metrics b{display:block;margin-top:6px;color:#f7edf1;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+    .support-console .support-team-metrics span:nth-child(1){border-color:#27543f;background:#12251c}.support-console .support-team-metrics span:nth-child(1) b{color:#8fe0b5}
+    .support-console .support-team-metrics span:nth-child(2){border-color:#49375b;background:#211729}.support-console .support-team-metrics span:nth-child(2) b{color:#c9a9eb}
+    .support-console .support-team-metrics span:nth-child(3){border-color:#2b425e;background:#131d2a}.support-console .support-team-metrics span:nth-child(3) b{color:#a2c9fb}
+    .support-console .support-team-metrics span:nth-child(4){border-color:#66512c;background:#282014}.support-console .support-team-metrics span:nth-child(4) b{color:#f0ce7d}
+    .support-console .support-team-metrics span:nth-child(5){border-color:#34505a;background:#142126}.support-console .support-team-metrics span:nth-child(5) b{color:#98d5dc}
+    .support-console .support-section{margin:0 0 24px;padding:18px;border:1px solid #38232c;border-radius:16px;background:linear-gradient(145deg,#1b1116,#160e12);box-shadow:0 12px 30px rgba(0,0,0,.14)}
+    .support-console .support-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+    .support-console .support-section-head h2{margin:2px 0 4px!important;color:#fff!important;font-size:18px!important}
+    .support-console .support-section-head .admin-muted{color:#b6a0a9!important;font-size:11px;line-height:1.4}
+    .support-console .support-wallets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:11px}
+    .support-console .support-wallet{min-width:0;padding:14px;border:1px solid #3a2730;border-radius:13px;background:#1d1318}
+    .support-console .support-wallet-top{display:flex;align-items:start;justify-content:space-between;gap:10px}
+    .support-console .support-wallet strong{display:block;color:#f9eff2;font-size:12px;line-height:1.4}
+    .support-console .support-wallet small{display:block;margin-top:6px;color:#b29da6;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+    .support-console .support-wallet-address{display:flex;align-items:center;gap:8px;margin-top:11px;padding:9px;border:1px solid #35232b;border-radius:10px;background:#130d11}
+    .support-console .support-wallet-address code{flex:1;min-width:0;overflow-wrap:anywhere;color:#f0c8d2;font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+    .support-console .support-readonly-tag{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #2b6048;border-radius:999px;background:#12271c;color:#91dfb3;font-size:9px;font-weight:850;white-space:nowrap}
+    .support-console .support-readonly-tag.inactive{border-color:#624c31;background:#2b2115;color:#e2c17e}
+    .support-console .support-copy{min-height:31px;padding:7px 9px;border-color:#345071;background:#1a2a3b;color:#bfd9f5;font-size:10px;white-space:nowrap}
+    .support-console .support-wallet-address .support-copy{flex:0 0 auto}
+    .support-console .support-tools{display:grid;grid-template-columns:minmax(220px,1.6fr) minmax(145px,1fr) minmax(135px,.9fr) minmax(150px,1fr) auto;gap:9px;margin:15px 0;padding:13px;border:1px solid #3c2630;border-radius:13px;background:#21141a}
+    .support-console .support-tools input,.support-console .support-tools select{box-sizing:border-box;width:100%;min-width:0;height:42px;padding:0 12px;border:1px solid #50303c;border-radius:10px;outline:none;background:#130d11!important;color:#f5eaf0!important;font:inherit;font-size:12px}
+    .support-console .support-tools input::placeholder{color:#917b84}
+    .support-console .support-tools input:focus,.support-console .support-tools select:focus{border-color:#ad536b;box-shadow:0 0 0 3px rgba(173,83,107,.17)}
+    .support-console #supportFilter{min-height:42px;padding:9px 15px;border-color:#9d405c;background:#81314b;color:#fff;font-size:11px}
+    .support-console .support-table-wrap{overflow:auto;border:1px solid #402a33;border-radius:13px;background:#130d11}
+    .support-console .support-table{width:100%;min-width:1100px;border-collapse:separate;border-spacing:0}
+    .support-console .support-table th,.support-console .support-table td{padding:12px 10px;border-bottom:1px solid #30212a;text-align:left;vertical-align:top;font-size:11px}
+    .support-console .support-table th{position:sticky;top:0;z-index:1;background:#25151c;color:#d2a3b0;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+    .support-console .support-table td{color:#e6dbe0;line-height:1.45}
+    .support-console .support-table tbody tr{transition:background .15s ease}
+    .support-console .support-table tbody tr:hover{background:#22151b}
+    .support-console .support-table tbody tr:last-child td{border-bottom:0}
+    .support-console .support-table td b{color:#fbf2f5}
+    .support-console .support-table td small{display:block;margin-top:4px;color:#ae9ba3;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+    .support-console .support-type-chip,.support-console .support-status{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #49333c;border-radius:999px;background:#282027;color:#ded0d6;font-size:9px;font-weight:850;white-space:nowrap}
+    .support-console .support-type-chip.deposit{border-color:#285741;background:#14281d;color:#91dfb3}
+    .support-console .support-type-chip.withdrawal{border-color:#603143;background:#2c1720;color:#e8a2b2}
+    .support-console .support-status.pending{border-color:#70552a;background:#302413;color:#f1cf7c}
+    .support-console .support-status.approved{border-color:#285741;background:#14281d;color:#91dfb3}
+    .support-console .support-status.rejected,.support-console .support-status.auto-rejected{border-color:#633243;background:#2c1720;color:#eca2b1}
+    .support-console .support-stage{display:block;margin-top:6px;color:#f0c86f!important;font-size:10px!important;line-height:1.4}
+    .support-console .support-row-actions{display:flex;flex-wrap:wrap;gap:6px;min-width:120px}
+    .support-console .support-approve{min-height:31px;padding:7px 9px;border-color:#347454;background:#17382a;color:#9de3ba;font-size:10px}
+    .support-console .support-approve:disabled{opacity:.55;cursor:wait}
+    .support-console .support-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;color:#b29da6;font-size:10px}
+    .support-console .support-empty{padding:24px;text-align:center;color:#b39da6}
+    .support-console .support-empty-card{grid-column:1/-1;border:1px dashed #593342;border-radius:13px;background:#1a1015}
+    @media(max-width:1050px){.support-console .admin-main{padding-left:18px!important;padding-right:18px!important}.support-console .support-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.support-console .support-tools input{grid-column:1/-1}.support-console #supportFilter{justify-self:start;min-width:130px}}
+    @media(max-width:700px){.support-console .admin-main{padding:72px 12px 28px!important}.support-console .support-header{align-items:flex-start;flex-direction:column;padding:20px}.support-console #supportRefresh{margin-left:0}.support-console .support-section-heading,.support-console .support-section-head{align-items:flex-start;flex-direction:column}.support-console .support-section{padding:14px}.support-console .support-team-grid{grid-template-columns:1fr}.support-console .support-team-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.support-console .support-team-metrics span:last-child{grid-column:1/-1}.support-console .support-tools{grid-template-columns:1fr}.support-console .support-tools input{grid-column:auto}.support-console #supportFilter{width:100%}.support-console .support-wallet-address{align-items:stretch;flex-direction:column}.support-console .support-wallet-address .support-copy{width:100%}.support-console .support-pager{align-items:flex-start;flex-direction:column}.support-console .support-table{min-width:1000px}}
+    @media(prefers-reduced-motion:reduce){.support-console *{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
-<body class="admin-body dark-theme">
+<body class="admin-body dark-theme support-console">
   <div class="admin-layout"><aside class="admin-side"><a class="logo" href="support-teams.html"><img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.3" alt=""><span class="admin-brand-wordmark">EC <span>PAYS</span></span></a><nav class="admin-nav" aria-label="Destek yönetim menüsü"></nav></aside>
     <main class="admin-main">
-      <header class="admin-head"><div><div class="admin-muted">DESTEK EKİBİ · SALT OKUNUR</div><h1>Atanmış Ekipleri İzle</h1><div class="admin-muted">Cüzdanları ve yatırım/çekim işlemlerinin durumlarını inceleyin, ayrıntıları kopyalayın.</div></div><button class="support-refresh" id="supportRefresh" type="button">Yenile</button></header>
+      <header class="admin-head support-header"><div><div class="admin-muted">DESTEK EKİBİ · SALT OKUNUR</div><h1>Atanmış ekipleri izle</h1><div class="admin-muted">Ekiplerin cüzdanlarını ve para hareketlerini tek ekrandan takip edin.</div></div><button class="support-refresh" id="supportRefresh" type="button">⟳ <span>Yenile</span></button></header>
       <div class="support-scope-note">Bu ekranda yalnızca Owner’ın hesabınıza atadığı admin ekipleri görünür. Normal ekip işlemleri için karar veya düzenleme düğmesi yoktur. İkinci onay düğmesi yalnızca Owner izin verdiyse ve bekleyen yatırım tutarı artışı varsa görünür.</div>
-      <section id="supportTeams" class="support-team-grid"><div class="support-empty">Atanmış ekipler yükleniyor…</div></section>
-      <section class="admin-card" style="margin-bottom:14px"><div class="admin-head" style="margin:0 0 8px"><div><h2 style="margin:0">Ekip cüzdanları</h2><div class="admin-muted">Yalnızca görüntüleme ve kopyalama</div></div></div><div id="supportWallets" class="support-wallets"><div class="support-empty">Cüzdanlar yükleniyor…</div></div></section>
-      <section class="admin-card"><div class="admin-head" style="margin:0"><div><h2 style="margin:0">Yatırım ve çekim işlemleri</h2><div id="supportResultCount" class="admin-muted">İşlemler yükleniyor…</div></div></div>
-        <div class="support-tools"><input id="supportSearch" type="search" placeholder="İşlem, üye, ekip, cüzdan veya TX Hash ara"><select id="supportTeamFilter"><option value="">Atanmış tüm ekipler</option></select><select id="supportStatusFilter"><option value="">Tüm durumlar</option><option value="pending">Bekliyor</option><option value="approved">Onaylandı</option><option value="rejected">Reddedildi</option><option value="auto-rejected">Süresi doldu</option></select><select id="supportTypeFilter"><option value="">Yatırım ve çekim</option><option value="deposit">Yatırım</option><option value="withdrawal">Çekim</option></select><button id="supportFilter" class="support-refresh" type="button">Filtrele</button></div>
+      <section class="support-block" aria-labelledby="supportTeamsHeading"><div class="support-section-heading"><div><span class="support-kicker">EKİP GÖRÜNÜMÜ</span><h2 id="supportTeamsHeading">Atanmış ekipler</h2><p>Ekip durumları ve günlük finansal özet</p></div><span class="support-count-chip">◉ <span>Canlı özet</span></span></div><div id="supportTeams" class="support-team-grid"><div class="support-empty support-empty-card">Atanmış ekipler yükleniyor…</div></div></section>
+      <section class="admin-card support-section" aria-labelledby="supportWalletsHeading"><div class="support-section-head"><div><span class="support-kicker">CÜZDANLAR</span><h2 id="supportWalletsHeading">Ekip cüzdanları</h2><div class="admin-muted">Adresleri görüntüleyin ve kopyalayın</div></div><span class="support-count-chip">Salt okunur</span></div><div id="supportWallets" class="support-wallets"><div class="support-empty support-empty-card">Cüzdanlar yükleniyor…</div></div></section>
+      <section class="admin-card support-section support-transactions" aria-labelledby="supportTransactionsHeading"><div class="support-section-head"><div><span class="support-kicker">HAREKET MERKEZİ</span><h2 id="supportTransactionsHeading">Yatırım ve çekim işlemleri</h2><div id="supportResultCount" class="admin-muted">İşlemler yükleniyor…</div></div><span class="support-count-chip">İncele · kopyala · yetki varsa ikinci onay</span></div>
+        <div class="support-tools" role="search" aria-label="İşlem filtreleri"><input id="supportSearch" type="search" aria-label="İşlem ara" placeholder="İşlem, üye, ekip veya TX Hash ara"><select id="supportTeamFilter" aria-label="Ekibe göre filtrele"><option value="">Atanmış tüm ekipler</option></select><select id="supportStatusFilter" aria-label="Duruma göre filtrele"><option value="">Tüm durumlar</option><option value="pending">Bekliyor</option><option value="approved">Onaylandı</option><option value="rejected">Reddedildi</option><option value="auto-rejected">Süresi doldu</option></select><select id="supportTypeFilter" aria-label="İşlem türüne göre filtrele"><option value="">Yatırım ve çekim</option><option value="deposit">Yatırım</option><option value="withdrawal">Çekim</option></select><button id="supportFilter" class="support-refresh" type="button">Filtrele</button></div>
         <div class="support-table-wrap"><table class="support-table"><thead><tr><th>İşlem</th><th>Ekip / üye</th><th>Tür</th><th>Tutar</th><th>Adres / TX Hash</th><th>Tarih</th><th>Durum / inceleme</th><th>Yetki</th></tr></thead><tbody id="supportRows"><tr><td class="support-empty" colspan="8">İşlemler yükleniyor…</td></tr></tbody></table></div>
         <div class="support-pager"><span id="supportPagerText"></span><div><button id="supportPrev" class="support-refresh" type="button">Önceki</button> <button id="supportNext" class="support-refresh" type="button">Sonraki</button></div></div>
       </section>
     </main>
   </div>
-  <script src="support-teams.js?v=20261212.2"></script>
+  <script src="support-teams.js?v=20261213.1"></script>
 </body>
 </html>
