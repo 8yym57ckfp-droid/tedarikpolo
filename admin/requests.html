@@ -355,7 +355,7 @@ function stats(){
   $('sDeposit').textContent=split('deposit');$('sWithdraw').textContent=split('withdrawal');
   const commissionPercent=Number(admin?.commissionPercent);
   if(isTeamStaff()&&Number.isFinite(commissionPercent)){
-    const byCurrency=currency=>{const dep=todayApproved.filter(x=>x.type==='deposit'&&(x.currency||'USDT')===currency).reduce((sum,x)=>sum+Number(x.amount||0),0),wd=todayApproved.filter(x=>x.type==='withdrawal'&&(x.currency||'USDT')===currency).reduce((sum,x)=>sum+Number(x.amount||0),0),commission=dep*commissionPercent/100;return {commission,receivable:dep-wd-commission};};
+    const byCurrency=currency=>{const deposits=todayApproved.filter(x=>x.type==='deposit'&&(x.currency||'USDT')===currency),dep=deposits.reduce((sum,x)=>sum+Number(x.amount||0),0),wd=todayApproved.filter(x=>x.type==='withdrawal'&&(x.currency||'USDT')===currency).reduce((sum,x)=>sum+Number(x.amount||0),0),commission=deposits.reduce((sum,x)=>{const savedRate=x.teamCommissionPercent,rate=savedRate!==null&&savedRate!==undefined&&Number.isFinite(Number(savedRate))?Number(savedRate):commissionPercent;return sum+Number(x.amount||0)*rate/100;},0);return {commission,receivable:dep-wd-commission};};
     const totals=currencies.map(currency=>({currency,...byCurrency(currency)}));
     $('sReceivable').textContent=totals.map(x=>money(isTeamStaff()?Math.abs(x.receivable):x.receivable,x.currency)).join(' · ');
     if(isTeamStaff()){const label=$('sReceivable').parentElement?.querySelector('small');if(label)label.textContent=totals.some(x=>x.receivable<0)?'EC PAYS size borçlu':'EC PAYS alacağı';}
