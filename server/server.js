@@ -1553,7 +1553,7 @@ async function route(req,res){
     catch(error){return json(res,400,{error:'invalid_public_stats_display',message:error.message});}
   }
   const adminPath=new URL(req.url,'http://localhost').pathname;
-  if(teamAdmin?.role==='support_staff'){
+  if(teamAdmin?.role==='support_staff'&&adminPath.startsWith('/api/admin/')){
     const safeRead=req.method==='GET'&&(adminPath==='/api/admin/support/tickets'||adminPath==='/api/admin/support-history'||adminPath==='/api/admin/support/teams');
     const safeWrite=req.method==='POST'&&(adminPath==='/api/admin/logout'||adminPath==='/api/admin/team/change-password'||adminPath==='/api/admin/verify-2fa'||/^\/api\/admin\/support\/(?:team-issues|tickets)\/[^/]+\/messages$/.test(adminPath)||/^\/api\/admin\/support\/transactions\/[^/]+\/approve-deposit-increase$/.test(adminPath));
     if(!safeRead&&!safeWrite)return json(res,403,{error:'support_role_forbidden',message:'Destek ekibi yalnızca atanmış ekip verilerini görüntüleyebilir ve Owner’ın izin verdiği ikinci onayı verebilir.'});
