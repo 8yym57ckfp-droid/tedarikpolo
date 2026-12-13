@@ -224,7 +224,7 @@ function setupSharedProfile(){
     refresh();window.addEventListener('team-investment-capacity-refresh',refresh);if(!window.__teamCashSharedTimer)window.__teamCashSharedTimer=setInterval(()=>{if(document.visibilityState==='visible')refresh();},3000);
   }
 
-  if(!isOwner){
+  if(!isOwner&&!isSupport){
     let control=document.getElementById('teamInvestmentControlShared');
     if(!control){
       control=document.createElement('div');control.id='teamInvestmentControlShared';control.className='team-investment-control-shared';control.innerHTML='<span>Yatırım alımı</span><button id="teamInvestmentToggleShared" class="team-investment-toggle-shared" type="button" role="switch" aria-checked="false" aria-label="Yatırım alımını aç veya kapat"><i></i></button>';
