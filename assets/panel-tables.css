@@ -167,9 +167,20 @@ html body.admin-body .admin-main .queue-wrap .queue-table td.actions .action-gro
 }
 body:has(#spConfirm[open]) { overflow: hidden; }
 
-.owner-page .queue-wrap > table.owner-requests-table {
-  min-width: 72rem !important;
+/* Pending and completed requests use the same eight columns even when one table is empty. */
+html body.owner-page .admin-main .queue-wrap > table.owner-requests-table {
+  width: 100%;
+  min-width: 82rem !important;
+  table-layout: fixed !important;
 }
+.request-columns .request-id-col      { width: 10%; }
+.request-columns .request-person-col  { width: 12%; }
+.request-columns .request-team-col    { width: 13%; }
+.request-columns .request-amount-col  { width: 13%; }
+.request-columns .request-account-col { width: 17%; }
+.request-columns .request-date-col    { width: 12%; }
+.request-columns .request-state-col   { width: 9%; }
+.request-columns .request-actions-col { width: 14%; }
 .owner-page .owner-requests-table .request-account-lines,
 .owner-page .owner-requests-table .request-state {
   display: grid;
@@ -178,8 +189,8 @@ body:has(#spConfirm[open]) { overflow: hidden; }
   gap: 6px;
 }
 .owner-page .owner-requests-table .request-account-lines {
-  min-width: 14rem;
-  max-width: 21rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 .owner-page .owner-requests-table .request-account-lines .request-bank-iban {
   font: 600 13px/1.5 ui-monospace, monospace;
@@ -204,22 +215,46 @@ body:has(#spConfirm[open]) { overflow: hidden; }
   justify-items: start;
   gap: 6px;
 }
-.owner-page .request-owner-controls select { margin: 0; }
-html body.owner-page .admin-main .queue-wrap .owner-requests-table td.actions .request-row-actions {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(4.5rem, 1fr));
-  width: max-content;
-  min-width: 0;
-  gap: 6px;
-}
-html body.owner-page .admin-main .queue-wrap .owner-requests-table td.actions .request-row-actions > button {
-  justify-content: center;
+.owner-page .admin-main .owner-requests-table .request-owner-controls select {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.owner-page .owner-requests-table .request-row-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-width: 12rem;
+}
+.owner-page .owner-requests-table .request-row-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 8px;
   font-size: 12px;
+  white-space: nowrap;
 }
 html body.owner-page .admin-main .queue-wrap .owner-requests-table :is(th,td):nth-child(4) {
   text-align: end !important;
-  white-space: nowrap;
+  white-space: normal;
+}
+.owner-page .admin-main .owner-requests-table td :is(.amount, .receipt-risk) {
+  display: block;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline-start: auto;
+  text-align: end;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Team tables share one navy surface, including their empty and paging states. */
