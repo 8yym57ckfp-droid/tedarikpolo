@@ -67,7 +67,8 @@
         const timestamp=tx.decisionAt||tx.approvedAt||tx.createdAt;
         const date=timestamp?new Date(timestamp).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';
         const color=type==='deposit'?'deposit':'withdraw';
-        return `<tr><td><strong data-transaction-id="${escapeHtml(tx.id||'')}">#${escapeHtml(String(tx.id||'—').slice(0,16))}</strong></td><td class="finance-table-amount ${color}">${amount(tx.amount,tx.currency||selectedCurrency)}</td><td>${escapeHtml(tx.network||'—')}</td><td>${escapeHtml(date)}</td><td><span class="finance-table-status">${statusText[tx.status]||'Onaylandı'}</span></td><td><button class="finance-copy-transaction" type="button" onclick="copyFinanceSupportTransaction('${escapeHtml(tx.id)}')">Kopyala</button></td></tr>`;
+        const id=String(tx.id||'—'),displayId=owner?id.slice(0,16).padEnd(16,'\u00a0'):id.slice(0,16);
+        return `<tr><td class="finance-transaction-id-cell"><strong class="finance-transaction-id" title="${escapeHtml(id)}" data-transaction-id="${escapeHtml(id)}">#${escapeHtml(displayId)}</strong></td><td class="finance-table-amount ${color}">${amount(tx.amount,tx.currency||selectedCurrency)}</td><td>${escapeHtml(tx.network||'—')}</td><td>${escapeHtml(date)}</td><td><span class="finance-table-status">${statusText[tx.status]||'Onaylandı'}</span></td><td class="finance-copy-cell"><button class="finance-copy-transaction" type="button" onclick="copyFinanceSupportTransaction('${escapeHtml(tx.id)}')">Kopyala</button></td></tr>`;
       }).join('')||'<tr><td class="finance-empty" colspan="6">Seçilen dönemde onaylı kayıt yok.</td></tr>';
     }
   }

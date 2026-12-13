@@ -41,6 +41,16 @@
 .finance-empty{text-align:center!important;padding:22px!important;color:#8399b2!important}
 .finance-table-amount.deposit{color:#58b4ff;font-weight:900}.finance-table-amount.withdraw{color:#ff8893;font-weight:900}
 .finance-table-status{display:inline-flex;padding:4px 7px;border-radius:999px;background:#0c2a20;color:#5ee3aa;font-size:9px;font-weight:800}
+.owner-page .finance-table{min-width:572px;table-layout:fixed}
+.owner-page .finance-table th:nth-child(1),.owner-page .finance-table td.finance-transaction-id-cell{width:124px}
+.owner-page .finance-table th:nth-child(2),.owner-page .finance-table td:nth-child(2){width:105px}
+.owner-page .finance-table th:nth-child(3),.owner-page .finance-table td:nth-child(3){width:70px}
+.owner-page .finance-table th:nth-child(4),.owner-page .finance-table td:nth-child(4){width:105px}
+.owner-page .finance-table th:nth-child(5),.owner-page .finance-table td:nth-child(5){width:88px}
+.owner-page .finance-table th:nth-child(6),.owner-page .finance-table td.finance-copy-cell{width:80px}
+.owner-page .finance-transaction-id{display:inline-block;width:17ch;overflow:hidden;text-overflow:clip;white-space:pre;font:700 10px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
+.owner-page .finance-table td.finance-copy-cell{padding-left:4px;padding-right:4px;text-align:center}
+.owner-page .finance-copy-cell .finance-copy-transaction{box-sizing:border-box;width:66px;min-width:66px;justify-content:center;padding:6px 0}
 .finance-updated{margin-top:8px;color:#8399b2;font-size:9px;text-align:right}
 .finance-updated button{border:0;padding:0;background:transparent;color:#58b4ff;font:inherit;font-weight:800;cursor:pointer}
 @media(max-width:1050px){.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-main-grid{grid-template-columns:1fr}}
