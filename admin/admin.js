@@ -298,6 +298,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       if(!r.ok) return false;
       const d=await r.json();
       const identity=ownerPortal?d.owner:d.admin,support=!ownerPortal&&identity?.role==='support_staff';
+      document.documentElement.classList.toggle('support-portal',support);
       if(ownerPortal?identity?.role!=='owner':(!support&&identity?.role!=='team_admin'))return false;
       if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':support?'Support Staff':'Team Admin',name:ownerPortal?'Super Admin':support?'Destek Ekibi':identity.displayName||'Admin Ekibi',permissions:identity.permissions});
       return true;
