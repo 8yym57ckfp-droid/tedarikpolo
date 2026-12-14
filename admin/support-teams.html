@@ -19,8 +19,13 @@
     .support-console .admin-nav a:hover,.support-console .admin-nav a.active{background:#3a1d29!important;color:#fff!important}
     .support-console .admin-nav .nav-icon{color:#ce8498!important}
     .support-console .admin-main{margin-left:235px;width:calc(100% - 235px);min-height:100vh;padding:28px clamp(18px,3vw,40px) 42px!important;background-color:#10090d!important;background-image:radial-gradient(ellipse at 90% 0%,rgba(126,38,64,.2),transparent 38%)!important;color:var(--support-text)!important}
-    .support-console .support-header{position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;margin:0 0 16px;padding:25px 27px;border:1px solid #562b3b;border-radius:20px;background:linear-gradient(120deg,#301520 0%,#211119 55%,#1a1015 100%);box-shadow:0 15px 40px rgba(0,0,0,.18)}
-    .support-console .support-header:after{content:"";position:absolute;width:210px;height:210px;right:10%;top:-130px;border:1px solid rgba(227,182,91,.16);border-radius:50%;box-shadow:0 0 0 24px rgba(227,182,91,.035),0 0 0 50px rgba(227,182,91,.025);pointer-events:none}
+    .support-console .support-header{position:relative;display:flex;align-items:center;gap:18px;margin:0 0 16px;padding:25px 27px;border:1px solid #562b3b;border-radius:20px;background:linear-gradient(120deg,#301520 0%,#211119 55%,#1a1015 100%);box-shadow:0 15px 40px rgba(0,0,0,.18)}
+    .support-console .support-header::after{
+      content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+      background:radial-gradient(circle at calc(90% - 105px) -25px,
+        transparent 104px,rgba(227,182,91,.16) 105px,rgba(227,182,91,.035) 106px 129px,
+        rgba(227,182,91,.025) 130px 155px,transparent 156px);
+    }
     .support-console .support-header>div{position:relative;z-index:1}
     .support-console .support-header .admin-muted:first-child{margin-bottom:7px;color:#e2a0af!important;font-size:10px;font-weight:850;letter-spacing:.15em}
     .support-console .support-header h1{margin:0 0 8px!important;color:#fff!important;font-size:clamp(23px,2.4vw,32px)!important;letter-spacing:-.04em!important;line-height:1.12}

@@ -356,7 +356,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
     const supportItems=[['/support/login.html','team','Atanmış Ekipleri İzle'],
       ['/support/login.html?view=pending','clock','Bekleyen İşlemler'],
       ['/support/login.html?view=pool','wallet','Çekim Havuzu'],
-      ['/support/login.html?view=deposits','reports','Yatırımlar'],
+      ['/support/login.html?view=deposits','coins','Yatırımlar'],
       ['/support/login.html?view=inbox','team','Bana Atanan Çekimler'],['support.html','news','Destek Talepleri'],['support-history.html','check','İşlem Geçmişi']];
     const ownerItems=[
       ['member-operations.html','user','Kullanıcılar'],
