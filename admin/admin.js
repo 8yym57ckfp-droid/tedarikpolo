@@ -1,5 +1,5 @@
 // Admin UI is intentionally dark-only. Lock this before the page body renders.
-const isAdminPage=location.pathname.includes('/admin/')||location.pathname==='/support';
+const isAdminPage=location.pathname.includes('/admin/')||location.pathname==='/support/login.html';
 if(isAdminPage){document.documentElement.classList.add('admin-portal','dark-theme');try{localStorage.setItem('safepays-admin-theme','dark');}catch(_){}}
 else if(location.pathname.includes('/owner/'))document.documentElement.classList.add('owner-portal');
 if(isAdminPage&&!/\/(?:team-dashboard|login)\.html$/i.test(location.pathname))document.documentElement.classList.add('team-blue-subpage');
@@ -184,6 +184,7 @@ function setupSharedProfile(){
   if(!a) return;
   const isOwner=a.role==='Super Admin';
   const isSupport=a.role==='Support Staff';
+  if(document.documentElement.classList.contains('support-portal')&&!isSupport)return;
   let head=document.querySelector('.admin-head') || document.querySelector('.team-head');
   if(!head){head=document.createElement('div');head.className='admin-head admin-shared-head';document.querySelector('.admin-main')?.prepend(head);}
   if(!head) return;
@@ -233,7 +234,7 @@ function setupSharedProfile(){
     refreshWalletCount();if(!window.__teamWalletSharedTimer)window.__teamWalletSharedTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshWalletCount();},10000);
   }
 
-  if(!isOwner){
+  if(!isOwner&&!isSupport){
     let control=document.getElementById('teamInvestmentControlShared');
     if(!control){
       control=document.createElement('div');control.id='teamInvestmentControlShared';control.className='team-investment-control-shared';control.innerHTML='<span>Yatırım alımı</span><button id="teamInvestmentToggleShared" class="team-investment-toggle-shared" type="button" role="switch" aria-checked="false" aria-label="Yatırım alımını aç veya kapat"><i></i></button>';
@@ -286,7 +287,7 @@ function setupSharedProfile(){
         try{await fetch(ownerPortal?'../api/owner/logout':'../api/admin/logout',{method:'POST',credentials:'include'});}catch(_){}
         if(window.SafeAdmin?.clearSessionProfile)SafeAdmin.clearSessionProfile();
         localStorage.removeItem('safepays_portal');
-        location.href=ownerPortal?'../owner/login.html':supportPortal?'/support':'login.html';
+        location.href=ownerPortal?'../owner/login.html':supportPortal?'/support/login.html':'login.html';
       });
     }
   }
@@ -315,12 +316,12 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
   }
   async function guard(){
     const path=location.pathname.split('/').pop()||'dashboard.html';
-    if(path==='login.html'||path==='support-login.html')return true;
+    if(path==='login.html'&&location.pathname!=='/support/login.html')return true;
     const serverOk=await verifyPortalSession();
     if(!serverOk){
       localStorage.removeItem('safepays_portal');
       if(window.SafeAdmin?.clearSessionProfile)SafeAdmin.clearSessionProfile();
-      location.replace((!ownerPortal&&path.startsWith('support')?'/support':'login.html')+'?denied=1');return false;
+      location.replace((!ownerPortal&&(path.startsWith('support')||location.pathname==='/support/login.html')?'/support/login.html':'login.html')+'?denied=1');return false;
     }
     window.dispatchEvent(new Event('safepays:portal-ready'));
     return true;
@@ -329,7 +330,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
     let a=current();
     if(!ownerPortal){
       const brand=document.querySelector('.admin-side .logo');
-      if(brand){brand.href=location.pathname==='/support'||location.pathname.startsWith('/admin/support')?'/support':'team-dashboard.html';brand.innerHTML='<img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.4" alt=""><span class="admin-brand-wordmark">EC <span>PAYS</span></span>';}
+      if(brand){brand.href=location.pathname==='/support/login.html'||location.pathname.startsWith('/admin/support')?'/support/login.html':'team-dashboard.html';brand.innerHTML='<img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.4" alt=""><span class="admin-brand-wordmark">EC <span>PAYS</span></span>';}
     }
     const icon=(name)=>{const paths={
       home:'<path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 10v10h13V10"/><path d="M9.5 20v-6h5v6"/>',
@@ -352,7 +353,11 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
     const staffItems=[
       ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Hesap ve Güvenlik']
     ];
-    const supportItems=[['/support','team','Atanmış Ekipleri İzle'],['support.html','news','Destek Talepleri'],['support-history.html','check','İşlem Geçmişi']];
+    const supportItems=[['/support/login.html','team','Atanmış Ekipleri İzle'],
+      ['/support/login.html?view=pending','clock','Bekleyen İşlemler'],
+      ['/support/login.html?view=pool','wallet','Çekim Havuzu'],
+      ['/support/login.html?view=deposits','reports','Yatırımlar'],
+      ['/support/login.html?view=inbox','team','Bana Atanan Çekimler'],['support.html','news','Destek Talepleri'],['support-history.html','check','İşlem Geçmişi']];
     const ownerItems=[
       ['member-operations.html','user','Kullanıcılar'],
       ['dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['withdrawal-pool.html','clock','Çekim Talepleri'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['support.html','news','Destek Talepleri'],['content.html','news','Site İçeriği'],['audit.html','shield','Audit Logları'],['settings.html','settings','Ayarlar'],['profile.html','user','Profilim']
@@ -383,6 +388,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       const currentUrl=new URL(location.href);
       const routeKey=url=>{
         const file=url.pathname.split('/').pop()||'';
+        if(url.pathname==='/support/login.html')return 'support:'+ (url.searchParams.get('view')||'all');
         if(file==='requests.html')return `requests:${url.searchParams.get('type')==='withdrawal'?'withdrawal':'deposit'}`;
         if(file==='history.html')return `history:${url.searchParams.get('status')||'approved'}`;
         if(file==='profile.html')return 'profile';
@@ -390,7 +396,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       };
       nav.querySelectorAll('a').forEach(el=>{const target=new URL(el.href,location.href),active=routeKey(target)===routeKey(currentUrl);el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
     });};
-    renderStaffNav(a);
+    if(!document.documentElement.classList.contains('support-portal')||a?.role==='Support Staff')renderStaffNav(a);
     if(!window.__safeProfileNavHashBound){window.__safeProfileNavHashBound=true;window.addEventListener('hashchange',()=>renderStaffNav(current()));}
     const side=document.querySelector('.admin-side');
     if(side && !document.getElementById('adminMenuToggle')){
