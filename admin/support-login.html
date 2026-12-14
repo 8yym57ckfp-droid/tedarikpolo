@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="tr">
 <head>
+  <base href="/admin/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>EC PAYS Destek Ekibi Girişi</title>
@@ -10,11 +11,11 @@
   <link rel="stylesheet" href="admin.css?v=20261213.4">
   <link rel="stylesheet" href="../assets/dark-theme.css?v=20261212.2">
   <link rel="stylesheet" href="../assets/login-otp.css?v=20261202.2">
-  <script src="../assets/app.js?v=20261212.2"></script>
+  <script src="../assets/app.js?v=20261214.2"></script>
   <script src="admin-store.js?v=20261005.5"></script>
-  <script src="admin-api.js?v=20261130.1"></script>
+  <script src="admin-api.js?v=20261214.2"></script>
   <script defer src="../assets/login-otp.js?v=20261202.2"></script>
-  <script src="../assets/maintenance.js?v=20261203.3"></script>
+  <script src="../assets/maintenance.js?v=20261214.2"></script>
 </head>
 <body class="admin-body dark-theme">
   <main class="admin-login">
@@ -55,7 +56,7 @@
         const result=await supportAdminLogin(document.getElementById('email').value,document.getElementById('password').value,document.getElementById('code').value);
         if(result.admin?.role!=='support_staff')throw new Error('support_role_required');
         if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({id:result.admin.id,email:result.admin.email,role:'Support Staff',name:'Destek Ekibi',permissions:result.admin.permissions});
-        localStorage.setItem('safepays_portal','admin');location.replace('/admin/support-teams.html');
+        localStorage.setItem('safepays_portal','admin');location.replace('/support');
       }catch(error){
         const messages={invalid_2fa_code:'2FA kodu hatalı.',team_2fa_setup_pending:'2FA kurulumu tamamlanmamış. Owner ile iletişime geçin.',team_account_inactive:'Hesabınız pasife alınmış. Owner ile iletişime geçin.',invalid_team_credentials:'E-posta veya şifre hatalı.',support_role_required:'Bu sayfaya yalnızca destek ekibi hesapları giriş yapabilir.',team_credentials_not_separate:'Destek giriş bilgileri Owner giriş bilgilerinden farklı olmalı.'};
         errorBox.textContent=messages[error.message]||error.message||'Destek ekibi girişi başarısız.';

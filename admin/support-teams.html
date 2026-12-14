@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="tr">
 <head>
+  <base href="/admin/">
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>EC PAYS — Atanmış Ekipleri İzle</title>
   <link rel="icon" type="image/svg+xml" href="../assets/ecpay-mark-admin.svg?v=20261210.3">
   <link rel="stylesheet" href="../assets/styles.css?v=20261212.2"><link rel="stylesheet" href="admin.css?v=20261213.4"><link rel="stylesheet" href="../assets/dark-theme.css?v=20261212.2"><link rel="stylesheet" href="../assets/panel-tables.css?v=20261212.1">
-  <script src="admin.js?v=20261213.4"></script><script src="admin-store.js?v=20261005.5"></script><script src="admin-api.js?v=20261130.1"></script><script src="../assets/app.js?v=20261212.2"></script>
+  <script src="admin.js?v=20261214.2"></script><script src="admin-store.js?v=20261005.5"></script><script src="admin-api.js?v=20261214.2"></script><script src="../assets/app.js?v=20261214.2"></script>
   <style>
     :root{color-scheme:dark;--support-bg:#10090d;--support-surface:#1a1015;--support-raised:#24151c;--support-border:#40232f;--support-muted:#b29ca5;--support-text:#f8eef2;--support-burgundy:#842b45;--support-burgundy-bright:#b94e69;--support-green:#37b885;--support-gold:#e3b65b;--support-blue:#75a9e7}
     body.support-console{margin:0!important;background:var(--support-bg)!important;color:var(--support-text)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
@@ -122,7 +123,7 @@
   </style>
 </head>
 <body class="admin-body dark-theme support-console">
-  <div class="admin-layout"><aside class="admin-side"><a class="logo" href="support-teams.html"><img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.3" alt=""><span class="admin-brand-wordmark">EC <span>PAYS</span></span></a><nav class="admin-nav" aria-label="Destek yönetim menüsü"></nav></aside>
+  <div class="admin-layout"><aside class="admin-side"><a class="logo" href="/support"><img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.3" alt=""><span class="admin-brand-wordmark">EC <span>PAYS</span></span></a><nav class="admin-nav" aria-label="Destek yönetim menüsü"></nav></aside>
     <main class="admin-main">
       <header class="admin-head support-header"><div><div class="admin-muted">DESTEK EKİBİ · ATANAN EKİPLER</div><h1>Atanmış ekipleri izle</h1><div class="admin-muted">Cüzdan, teminat, yatırım ve çekim durumlarını canlı izleyin; yetkiniz varsa ekip alımını ve yönlendirmeyi yönetin.</div></div><button class="support-refresh" id="supportRefresh" type="button" aria-label="Verileri yenile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.8 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.2-1"/></svg><span>Yenile</span></button></header>
       <div class="support-scope-note">Listede yalnızca hesabınıza atanmış ekipler ve o ekiplerle ilişkili işlemler görünür. Bekleyen çekimi inceleyip bir ekibe yönlendirebilir; ekip yatırımlarını ve cüzdanlarını duraklatabilirsiniz. Yatırım tutarı artışına ikinci onay da yalnızca Owner yetki verdiyse açılır.</div>

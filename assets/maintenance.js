@@ -1,5 +1,5 @@
 (function(){
-  function scope(){const p=location.pathname;return p.includes('/admin/')?'panel':(p.includes('/owner/')?'owner':'site')}
+  function scope(){const p=location.pathname;return (p.includes('/admin/')||p==='/support')?'panel':(p.includes('/owner/')?'owner':'site')}
   function bypass(){return scope()==='owner'||location.pathname.endsWith('/maintenance.html')}
   async function get(){
     const r=await fetch('/api/system/maintenance',{cache:'no-store'});if(!r.ok)throw Error('Bakım ayarları alınamadı.');const d=await r.json();return d.maintenance;

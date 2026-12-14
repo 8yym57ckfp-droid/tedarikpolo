@@ -757,8 +757,9 @@ async function readStaffSession(req,cookieName,portal){
 function adminSessionCookieName(req){
   const path=new URL(req.url,'http://localhost').pathname,referer=String(req.headers?.referer||'');
   let refererPath='';try{refererPath=new URL(referer,'http://localhost').pathname;}catch(_){}
-  const supportPath=path==='/api/admin/support-login'||path==='/api/admin/support-history'||path.startsWith('/api/admin/support/')||path.startsWith('/admin/support-')||path==='/admin/support.html';
-  const supportPageReferer=['/api/admin/me','/api/admin/logout','/api/admin/verify-2fa','/api/admin/team/change-password'].includes(path)&&(/^\/admin\/support-/.test(refererPath)||refererPath==='/admin/support.html');
+  const supportPage=path==='/support'||path==='/admin/support.html'||(path.startsWith('/admin/support-')&&path.endsWith('.html'));
+  const supportPath=supportPage||path==='/api/admin/support-login'||path==='/api/admin/support-history'||path.startsWith('/api/admin/support/');
+  const supportPageReferer=['/api/admin/me','/api/admin/logout','/api/admin/verify-2fa','/api/admin/team/change-password'].includes(path)&&(/^\/admin\/support-/.test(refererPath)||refererPath==='/admin/support.html'||refererPath==='/support');
   return supportPath||supportPageReferer?SUPPORT_COOKIE:ADMIN_COOKIE;
 }
 async function adminAuth(req){return readStaffSession(req,adminSessionCookieName(req),'admin');}
@@ -790,8 +791,8 @@ function auth(req){
 function normalizePhone(p){let v=String(p||'').replace(/[\s().-]/g,''); if(v.startsWith('00')) v='+'+v.slice(2); if(/^0?5\d{9}$/.test(v)) v='+90'+v.replace(/^0/,''); else if(/^5\d{9}$/.test(v)) v='+90'+v; return v;}
 function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
 function validPhone(v){return /^\+90\d{10}$/.test(normalizePhone(v));}
-function sendFile(req,res){
-  let url=decodeURIComponent(req.url.split('?')[0]); if(url==='/') url='/index.html'; if(url==='/api-test'||url==='/api-test/') url='/api-test/index.html';
+function sendFile(req,res,servedPath){
+  let url=servedPath??decodeURIComponent(req.url.split('?')[0]); if(url==='/') url='/index.html'; if(url==='/api-test'||url==='/api-test/') url='/api-test/index.html';
   if(url.includes('..')) return json(res,400,{error:'bad_path'});
   const file=path.join(ROOT,url);
   fs.stat(file,(err,st)=>{if(err||!st.isFile())return json(res,404,{error:'not_found'});const ext=path.extname(file).toLowerCase();const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(file).pipe(res);});
@@ -1412,8 +1413,8 @@ async function route(req,res){
     const c=parseCookies(req)[OWNER_COOKIE]||'';if(c)await deleteStaffSession(c,'owner');return json(res,200,{ok:true},{'Set-Cookie':clearCookie(OWNER_COOKIE)});
   }
   let owner=await ownerAuth(req);const teamAdmin=await adminAuth(req);
-  const telegramUrl=new URL(req.url,'http://localhost');
-  if(telegramUrl.pathname==='/api/owner/support/telegram'&&['GET','POST'].includes(req.method)){
+  const requestUrl=new URL(req.url,'http://localhost');
+  if(requestUrl.pathname==='/api/owner/support/telegram'&&['GET','POST'].includes(req.method)){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
     if(req.method==='GET'){const config=await getSupportTelegramConfig();return json(res,200,{telegram:publicSupportTelegramConfig(config)});}
     const b=await body(req),current=await getSupportTelegramConfig(),candidate=String(b.botToken||'').trim()||current.botToken||'';
@@ -1429,15 +1430,31 @@ async function route(req,res){
     addAudit('support_telegram_updated',owner.email,{configured:!!candidate,chatCount:chatIds.length,webhookConfigured:webhook.configured});
     return json(res,200,{ok:true,telegram:publicSupportTelegramConfig(config),webhook});
   }
-  const staticPath=new URL(req.url,'http://localhost').pathname;
-  if(req.method==='GET'&&staticPath.startsWith('/admin/')&&!owner){
+  const requestedPage=requestUrl.pathname;
+  const supportHome=requestedPage==='/support';
+  if ((req.method==='GET'||req.method==='HEAD') &&
+      ['/support/','/admin/support-login.html','/admin/support-teams.html'].includes(requestedPage)) {
+    return redirect(res,'/support'+requestUrl.search);
+  }
+  if (supportHome && req.method!=='GET' && req.method!=='HEAD') return json(res,405,{error:'method_not_allowed'},{Allow:'GET, HEAD'});
+  const pageRead=req.method==='GET'||(supportHome&&req.method==='HEAD');
+  let staticPath=requestedPage;
+  if (supportHome) {
+    const showDashboard=teamAdmin?.role==='support_staff' && !requestUrl.searchParams.has('denied');
+    staticPath=showDashboard?'/admin/support-teams.html':'/admin/support-login.html';
+  }
+  if(pageRead&&staticPath.startsWith('/admin/')&&!owner){
     const panelMaintenance=(await getMaintenance()).panel||{};
     const maintenanceUntil=panelMaintenance.until?new Date(panelMaintenance.until).getTime():null;
     const maintenanceActive=!!panelMaintenance.enabled&&(maintenanceUntil===null||!Number.isFinite(maintenanceUntil)||maintenanceUntil>Date.now());
     if(maintenanceActive){const returnTo=req.url.startsWith('/')&&!req.url.startsWith('//')?req.url:staticPath;return redirect(res,`/maintenance.html?scope=panel&return=${encodeURIComponent(returnTo)}`);}
   }
+  // Shared frontend assets are public, including when several staff sessions are open.
+  if ((req.method==='GET'||req.method==='HEAD') && /^\/(?:admin|assets)\/[\w.-]+\.(?:js|css|svg|png|jpe?g|webp|woff2?)$/i.test(requestedPage)) {
+    return sendFile(req,res);
+  }
   if(req.method==='GET'&&(staticPath==='/'||/\.html?$/i.test(staticPath))&&!staticPath.startsWith('/owner/')&&!staticPath.startsWith('/admin/')&&staticPath!=='/pay.html'&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
-  if(req.method==='GET'&&staticPath.endsWith('.html')){
+  if(pageRead&&staticPath.endsWith('.html')){
     if(staticPath.startsWith('/owner/')){
       if(owner&&staticPath==='/owner/login.html')return redirect(res,'/owner/dashboard.html');
       if(!owner&&staticPath!=='/owner/login.html')return redirect(res,'/owner/login.html?session=owner');
@@ -1449,12 +1466,11 @@ async function route(req,res){
       }
     }
     if(staticPath.startsWith('/admin/')){
-      if(teamAdmin?.role==='support_staff'&&['/admin/dashboard.html','/admin/login.html','/admin/team-dashboard.html','/admin/support-login.html'].includes(staticPath))return redirect(res,'/admin/support-teams.html');
+      if(teamAdmin?.role==='support_staff'&&['/admin/dashboard.html','/admin/login.html','/admin/team-dashboard.html'].includes(staticPath))return redirect(res,'/support');
       if(teamAdmin&&staticPath==='/admin/dashboard.html')return redirect(res,'/admin/team-dashboard.html');
       if(teamAdmin&&staticPath==='/admin/login.html')return redirect(res,'/admin/team-dashboard.html');
-      if(teamAdmin&&staticPath==='/admin/support-login.html')return redirect(res,teamAdmin.role==='support_staff'?'/admin/support-teams.html':'/admin/team-dashboard.html?access=denied');
       if(teamAdmin&&staticPath==='/admin/settings.html')return redirect(res,'/admin/profile.html#security');
-      if(!teamAdmin&&!['/admin/login.html','/admin/support-login.html'].includes(staticPath))return redirect(res,'/admin/login.html?session=team');
+      if(!teamAdmin&&!['/admin/login.html','/admin/support-login.html'].includes(staticPath))return redirect(res,['/admin/support.html','/admin/support-history.html'].includes(staticPath)?'/support?denied=1':'/admin/login.html?session=team');
       if(teamAdmin&&/^\/admin\/(?:users?|members?|user-center|user-detail|audit)\.html$/.test(staticPath))return redirect(res,'/admin/team-dashboard.html?access=denied');
       if(teamAdmin){
       if(teamAdmin&&staticPath==='/admin/support.html'&&teamAdmin.role!=='support_staff')return redirect(res,'/admin/team-dashboard.html?access=denied');
@@ -1464,13 +1480,13 @@ async function route(req,res){
           '/admin/reports.html':'reports','/admin/reconciliation.html':'reports','/admin/wallet-addresses.html':'wallets','/admin/support.html':'support'
         }[staticPath];
         if(pagePermission&&!teamAdmin.permissions?.[pagePermission])return redirect(res,'/admin/team-dashboard.html?access=denied');
-      if(!pagePermission&&!['/admin/login.html','/admin/team-dashboard.html','/admin/dashboard.html','/admin/profile.html','/admin/settings.html'].includes(staticPath))return redirect(res,teamAdmin.role==='support_staff'?'/admin/support-teams.html?access=denied':'/admin/team-dashboard.html?access=denied');
+      if(!pagePermission&&!['/admin/login.html','/admin/support-login.html','/admin/team-dashboard.html','/admin/dashboard.html','/admin/profile.html','/admin/settings.html'].includes(staticPath))return redirect(res,teamAdmin.role==='support_staff'?'/support?access=denied':'/admin/team-dashboard.html?access=denied');
       }
       if(teamAdmin&&staticPath==='/admin/withdrawal-pool.html'){
         return redirect(res,'/admin/requests.html?type=withdrawal');
       }
     }
-    return sendFile(req,res);
+    return sendFile(req,res,supportHome?staticPath:undefined);
   }
   if(req.url==='/api/owner/me' && req.method==='GET'){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});return json(res,200,{owner:{id:owner.ownerId,email:owner.email,role:owner.role},securitySettings:await getOwnerSecuritySettings()},{'Set-Cookie':sessionCookie(OWNER_COOKIE,parseCookies(req)[OWNER_COOKIE],STAFF_TTL)});

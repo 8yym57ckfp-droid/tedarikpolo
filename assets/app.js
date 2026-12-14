@@ -4,7 +4,7 @@
   // member pages opened in another tab on the same origin.
   function themeScope(){
     const p=location.pathname||'';
-    if(p.includes('/admin/')) return 'admin';
+    if(p.includes('/admin/')||p==='/support') return 'admin';
     if(p.includes('/owner/')) return 'owner';
     return 'member';
   }
