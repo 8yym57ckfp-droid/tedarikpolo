@@ -52,7 +52,9 @@
 @media (max-width: 650px) { .wallet-page .add-grid { grid-template-columns: 1fr; } .wallet-page .add-grid .bank-address-field { grid-column: auto; } .wallet-page .section-head { align-items: flex-start; flex-direction: column; } }
 
 
-.wallet-page .wallet-table :is(.wallet-number, td.money) { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wallet-page .wallet-table :is(.wallet-number, td.money) { text-align: right !important; vertical-align: middle; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wallet-page .wallet-table th.wallet-number { min-width: 8.25rem; padding-right: 11px; }
+.wallet-page .wallet-table td.money { min-width: 8.25rem; padding-right: 11px; }
 .wallet-page .wallet-table .wallet-last-used, .wallet-page .badge { white-space: nowrap; }
 .wallet-page .wallet-table .wallet-limit-note { max-width: 28ch; }
 .wallet-page .wallet-table tr > :first-child:not([colspan]) { min-width: 10rem; }

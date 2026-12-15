@@ -2877,7 +2877,7 @@ async function route(req,res){
     }
     const payoutWalletId=tx.type==='withdrawal'&&decision==='approved'&&!tx.isSynthetic&&resolvedTeamAccountId?String(b.payoutWalletId||''):null,payoutWallet=payoutWalletId?approvalWalletById.get(payoutWalletId):null;
     if(payoutWalletId&&(!payoutWallet||payoutWallet.active===false||String(payoutWallet.teamId||'')!==String(resolvedTeamAccountId)))return json(res,400,{error:'invalid_payout_wallet',message:'Yalnızca bu ekibe ait etkin bir ödeme cüzdanı seçebilirsiniz.'});
-     if(tx.type==='withdrawal'&&decision==='approved'&&!tx.isSynthetic&&!bankTransfer&&resolvedTeamAccountId&&!payoutWalletId)return json(res,400,{error:'payout_wallet_required',message:'Çekimi ödediğiniz ekibe ait cüzdanı seçin.'});
+     if(tx.type==='withdrawal'&&decision==='approved'&&!tx.isSynthetic&&resolvedTeamAccountId&&!payoutWalletId)return json(res,400,{error:'payout_wallet_required',message:'Çekimi ödediğiniz ekibe ait cüzdanı seçin. Banka çekimlerinde de ödeme hesabını belirtin.'});
     let payoutReceiptData=null,payoutReceiptMime=null,payoutReceiptName=null;
     if(tx.type==='withdrawal'&&decision==='approved'&&!tx.isSynthetic&&b.payoutReceiptData){const raw=String(b.payoutReceiptData),match=raw.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);if(!match||match[2].length>900000)return json(res,400,{error:'invalid_payout_receipt',message:'Dekont PNG, JPG veya WEBP olmalı ve 650 KB sınırını aşmamalı.'});payoutReceiptMime=match[1];payoutReceiptData=raw;payoutReceiptName=String(b.payoutReceiptName||'dekont').replace(/[\\/\0\r\n]/g,'_').slice(0,120);}
     if(payoutTxHashRequired&&!payoutTxHash)return json(res,400,{error:'payout_tx_hash_required',message:'Çekim onayı için gönderim TX hash zorunludur.'});

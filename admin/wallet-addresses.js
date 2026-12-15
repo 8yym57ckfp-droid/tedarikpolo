@@ -30,6 +30,7 @@ async function loadWalletData(){
   if(!ownerView&&teams?.status==='rejected')throw teams.reason;
   wallets=w.value.wallets||[];
   transactions=t.status==='fulfilled'?(t.value.transactions||[]):[];
+  transactions=transactions.map(item=>({...item,walletId:item.walletId==null?null:String(item.walletId),payoutWalletId:item.payoutWalletId==null?null:String(item.payoutWalletId)}));
   teamAccounts=ownerView&&teams?.status==='fulfilled'?(teams.value.accounts||[]):[];
   teamSettings=!ownerView&&teams?.status==='fulfilled'?(teams.value.admin||{}):{};
   if(!ownerView&&teamSettings.currency==='TRY'){wallets=wallets.filter(wallet=>wallet.network==='BANK');transactions=transactions.filter(item=>(item.currency||'USDT')==='TRY');}
@@ -57,7 +58,7 @@ function renderWalletData(){
   const visibleWallets=wallets.filter(walletMatchesSearch);
   const searchCount=$('walletSearchCount');if(searchCount)searchCount.textContent=walletSearchTerm?`${visibleWallets.length} / ${wallets.length} cüzdan gösteriliyor`:`${wallets.length} cüzdan`;
   $('walletRows').innerHTML=visibleWallets.map(w=>{
-    const tx=transactions.filter(x=>x.walletId===w.id),currency=walletCurrency(w),ins=tx.filter(x=>x.type==='deposit'&&x.status==='approved').reduce((s,x)=>s+Number(x.amount||0),0),outs=tx.filter(x=>x.type==='withdrawal'&&x.status==='approved').reduce((s,x)=>s+Number(x.amount||0),0),net=ins-outs;
+    const tx=transactions.filter(x=>x.walletId===w.id||(x.type==='withdrawal'&&x.payoutWalletId===w.id)),currency=walletCurrency(w),ins=tx.filter(x=>x.type==='deposit'&&x.status==='approved').reduce((s,x)=>s+Number(x.amount||0),0),outs=tx.filter(x=>x.type==='withdrawal'&&x.status==='approved').reduce((s,x)=>s+Number(x.amount||0),0),net=ins-outs;
     const walletTeams=teamAccounts.filter(team=>w.network!=='BANK'||team.currency==='TRY'||String(team.id)===String(w.teamId));
     const currentTeam=teamAccounts.find(team=>String(team.id)===String(w.teamId)),currentTeamEmail=w.teamId?(currentTeam?.displayName||currentTeam?.email||'Ekip hesabı'):'Ortak rotasyon';
     const teamCell=ownerView?(w.isSynthetic?esc(currentTeam?.displayName||currentTeam?.email||'Batman ekip hesabı'):`<div class="wallet-team-assignment"><span class="wallet-team-email" title="${esc(currentTeamEmail)}">${esc(currentTeamEmail)}</span><button class="wallet-team-edit" type="button" aria-label="${esc(currentTeamEmail)} ekibini değiştir" title="Ekip atamasını değiştir" onclick="openWalletTeamPicker(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><select class="wallet-team-select" aria-label="${esc(w.label)} ekibini seç" hidden onchange="assignWalletTeam('${esc(w.id)}',this.value)"><option value="" ${w.teamId?'':'selected'}>Ortak rotasyon</option>${walletTeams.map(team=>`<option value="${esc(team.id)}" ${String(team.id)===String(w.teamId)?'selected':''}>${esc(team.displayName||team.email)} · ${team.currency==='TRY'?'TRY':'USDT'}</option>`).join('')}</select></div>`):'';

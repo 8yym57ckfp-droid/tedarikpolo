@@ -145,7 +145,7 @@ html.dark-theme .queue-table .amount{background:#000!important;border-color:#000
     <div class="sp-confirm-icon" id="spConfirmIcon">⚠️</div>
     <h3 id="spConfirmTitle">İşlemi reddetmek üzeresiniz</h3>
     <p id="spConfirmText">Bu karar işlem durumunu değiştirecek. Devam etmek istediğinize emin misiniz?</p>
-    <div class="sp-confirm-id" id="spConfirmId">—</div><div class="sp-confirm-amount" id="spConfirmAmount">—</div><div class="sp-payout-details" id="teamPayoutDetails" hidden><label for="decisionTeamSelect">Çekimin yazılacağı ekip</label><select id="decisionTeamSelect"><option value="">Ekip seçin</option></select><small>Çekim, seçtiğiniz ekibin ödeme ve bakiye kayıtlarına işlenir.</small><label for="payoutWalletSelect" style="display:block;margin-top:12px">Ödeme cüzdanı (kripto çekimlerinde gerekli)</label><select id="payoutWalletSelect"><option value="">Cüzdan seçin</option></select><small>Listede yalnızca seçili ekibe ait etkin cüzdanlar görünür. Banka çekiminde seçim isteğe bağlıdır.</small></div>
+    <div class="sp-confirm-id" id="spConfirmId">—</div><div class="sp-confirm-amount" id="spConfirmAmount">—</div><div class="sp-payout-details" id="teamPayoutDetails" hidden><label for="decisionTeamSelect">Çekimin yazılacağı ekip</label><select id="decisionTeamSelect"><option value="">Ekip seçin</option></select><small>Çekim, seçtiğiniz ekibin ödeme ve bakiye kayıtlarına işlenir.</small><label for="payoutWalletSelect" style="display:block;margin-top:12px">Ödeme cüzdanı (banka ve kripto çekimlerinde gerekli)</label><select id="payoutWalletSelect"><option value="">Cüzdan seçin</option></select><small>Listede yalnızca seçili ekibe ait etkin cüzdanlar görünür; onaylanan ödeme bu cüzdanın ödenen çekim toplamına yazılır.</small></div>
     <div class="sp-confirm-actions">
       <button class="sp-confirm-cancel" type="button" onclick="closeDecisionConfirm()">Vazgeç</button>
       <button class="sp-confirm-ok reject" id="spConfirmOk" type="button" onclick="confirmDecision()">Reddet</button>
@@ -353,8 +353,8 @@ async function confirmDecision(){
   if(decision==='approved'&&(!Number.isFinite(approvedAmount)||approvedAmount<=0)){alert('Onaylanacak miktarı kontrol edin.');$('decisionAmount').focus();return;}
   const needsTeamAttribution=decision==='approved'&&current.type==='withdrawal'&&!current.isSynthetic,teamAccountId=needsTeamAttribution?String($('decisionTeamSelect')?.value||''):undefined;
   if(needsTeamAttribution&&!teamAccountId){alert('Çekimi hangi ekibin adına onaylayacağınızı seçin.');$('decisionTeamSelect').focus();return;}
-  const selectedWalletId=String($('payoutWalletSelect')?.value||''),needsPayoutWallet=needsTeamAttribution&&current.network!=='BANK',payoutWalletId=needsTeamAttribution&&selectedWalletId?selectedWalletId:undefined;
-  if(needsPayoutWallet&&!payoutWalletId){alert('Kripto çekimini ödediğiniz ekibin etkin cüzdanını seçin.');$('payoutWalletSelect').focus();return;}
+  const selectedWalletId=String($('payoutWalletSelect')?.value||''),needsPayoutWallet=needsTeamAttribution,payoutWalletId=needsTeamAttribution&&selectedWalletId?selectedWalletId:undefined;
+  if(needsPayoutWallet&&!payoutWalletId){alert('Çekimi ödediğiniz ekibin etkin cüzdanını seçin.');$('payoutWalletSelect').focus();return;}
   closeDecisionConfirm();
   try{
     let payoutTxHash;
