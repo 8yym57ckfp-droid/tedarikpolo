@@ -82,3 +82,59 @@ body.admin-body.owner-page.wallet-page .wallet-table .badge.off{background:#4b20
 .wallet-page .wallet-table-wrap:focus-visible { outline: 2px solid #81b9ff; outline-offset: 2px; }
 .wallet-page #walletActionMessage:not(:empty) { margin-top: 10px; color: #d4e4f5; font-size: 13px; }
 @media (max-width: 650px) { .wallet-page .wallet-search-row { grid-template-columns: 1fr; align-items: stretch; gap: 6px; } .wallet-page .wallet-search-count { text-align: left; } }
+
+/* Wallet summary and add-account redesign */
+.wallet-page .admin-grid { gap: 14px; margin-bottom: 16px; }
+.wallet-page .admin-grid > .card {
+  min-height: 94px;
+  padding: 18px 20px;
+  box-sizing: border-box;
+  border: 1px solid #2b4d70 !important;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #142d49 0%, #0b1b2f 100%) !important;
+  box-shadow: 0 10px 24px rgba(2, 10, 23, .24), inset 0 1px 0 rgba(157, 202, 243, .06);
+}
+.wallet-page .admin-grid > .card .admin-muted { color: #a9bfd6; font-size: 11px; letter-spacing: .01em; }
+.wallet-page .admin-grid > .card .admin-value { margin-top: 8px; color: #f0f6fd; font-size: 24px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.wallet-page .admin-grid > .card .admin-value.amount-deposit { color: #65e0aa !important; }
+.wallet-page .admin-grid > .card .admin-value.amount-withdrawal { color: #ff7e8a !important; }
+.wallet-page .admin-card:has(.add-grid) {
+  margin-top: 0 !important;
+  padding: 20px 22px 18px;
+  border: 1px solid #2b4d70 !important;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #102842 0%, #0a1a2d 72%) !important;
+  box-shadow: 0 12px 28px rgba(2, 10, 23, .22), inset 0 1px 0 rgba(157, 202, 243, .05);
+}
+.wallet-page .admin-card:has(.add-grid) .section-head { margin-bottom: 16px; }
+.wallet-page .admin-card:has(.add-grid) .section-head h3 { color: #f3f8fe; font-size: 18px; }
+.wallet-page .admin-card:has(.add-grid) .section-head .admin-muted { max-width: 850px; color: #a9bfd6; font-size: 11px; line-height: 1.5; }
+.wallet-page .add-grid,
+body.admin-body.owner-page.wallet-page .owner-wallet-add-grid {
+  align-items: stretch;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid #294866;
+  border-radius: 12px;
+  background: rgba(5, 17, 31, .58);
+}
+.wallet-page .add-grid input,
+.wallet-page .add-grid select,
+.wallet-page .add-grid .bank-address-field { min-height: 44px; }
+.wallet-page .add-grid input,
+.wallet-page .add-grid select { border-color: #385878; border-radius: 9px; background: #081a2e; color: #edf6ff; }
+.wallet-page .add-grid input:focus,
+.wallet-page .add-grid select:focus { outline: 2px solid rgba(101, 178, 239, .25); outline-offset: 1px; border-color: #69b6ed; }
+.wallet-page .add-grid input::placeholder { color: #8fa9c1; }
+.wallet-page .add-grid .bank-address-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.wallet-page .add-grid .bank-preview { border-color: #315574; border-radius: 9px; background: #0b2138; }
+.wallet-page .add-grid .check { align-self: center; color: #c9d9e9; }
+.wallet-page .add-grid > button.admin-btn { min-height: 44px; border: 1px solid #4d9ad0; border-radius: 9px; background: linear-gradient(180deg, #2479ad, #15547d); box-shadow: 0 6px 14px rgba(8, 65, 105, .28); }
+.wallet-page .add-grid > button.admin-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.wallet-page .wallet-team-note { margin: 11px 2px 0; color: #a9bfd6; }
+body.admin-body.owner-page.wallet-page .owner-wallet-add-grid { grid-template-columns: minmax(145px,1.05fr) minmax(145px,1.2fr) minmax(230px,2fr) minmax(165px,1.35fr) minmax(135px,1fr) minmax(135px,1fr) auto auto; }
+@media (max-width: 1100px) {
+  body.admin-body.owner-page.wallet-page .owner-wallet-add-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.admin-body.owner-page.wallet-page .owner-wallet-add-grid .bank-address-field,
+  body.admin-body.owner-page.wallet-page .owner-wallet-add-grid .wallet-team-field { grid-column: 1 / -1; }
+}

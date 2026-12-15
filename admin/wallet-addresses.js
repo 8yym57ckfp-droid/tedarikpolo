@@ -29,8 +29,9 @@ async function loadWalletData(){
   if(w.status==='rejected')throw w.reason;
   if(!ownerView&&teams?.status==='rejected')throw teams.reason;
   wallets=w.value.wallets||[];
+  wallets=wallets.map(wallet=>({...wallet,id:String(wallet.id)}));
   transactions=t.status==='fulfilled'?(t.value.transactions||[]):[];
-  transactions=transactions.map(item=>({...item,walletId:item.walletId==null?null:String(item.walletId),payoutWalletId:item.payoutWalletId==null?null:String(item.payoutWalletId)}));
+  transactions=transactions.map(item=>({...item,walletId:item.walletId==null?null:String(item.walletId),payoutWalletId:item.payoutWalletId==null?(item.payout_wallet_id==null?null:String(item.payout_wallet_id)):String(item.payoutWalletId)}));
   teamAccounts=ownerView&&teams?.status==='fulfilled'?(teams.value.accounts||[]):[];
   teamSettings=!ownerView&&teams?.status==='fulfilled'?(teams.value.admin||{}):{};
   if(!ownerView&&teamSettings.currency==='TRY'){wallets=wallets.filter(wallet=>wallet.network==='BANK');transactions=transactions.filter(item=>(item.currency||'USDT')==='TRY');}

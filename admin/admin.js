@@ -1,4 +1,11 @@
 // Admin UI is intentionally dark-only. Lock this before the page body renders.
+// Reuse the already verified session profile immediately so navigation between
+// staff pages does not briefly show the generic "Team Admin" label. The server
+// guard still verifies the profile and replaces it with the authoritative value.
+try{
+  const cachedProfile=JSON.parse(sessionStorage.getItem('safepays_admin_session_profile')||'null');
+  if(cachedProfile?.displayName)document.documentElement.classList.add('admin-profile-ready');
+}catch(_){ }
 const isAdminPage=location.pathname.includes('/admin/')||location.pathname==='/support/login.html';
 if(isAdminPage){document.documentElement.classList.add('admin-portal','dark-theme');try{localStorage.setItem('safepays-admin-theme','dark');}catch(_){}}
 else if(location.pathname.includes('/owner/'))document.documentElement.classList.add('owner-portal');
@@ -310,7 +317,8 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       const identity=ownerPortal?d.owner:d.admin,support=!ownerPortal&&identity?.role==='support_staff';
       if(ownerPortal?identity?.role!=='owner':(!support&&identity?.role!=='team_admin'))return false;
       document.documentElement.classList.toggle('support-portal',support);
-      if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':support?'Support Staff':'Team Admin',name:ownerPortal?'Super Admin':support?'Destek Ekibi':identity.displayName||'Admin Ekibi',permissions:identity.permissions});
+      if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':support?'Support Staff':'Team Admin',name:ownerPortal?'Super Admin':support?'Destek Ekibi':identity.displayName||'Admin Ekibi',displayName:identity.displayName||'',permissions:identity.permissions});
+      document.documentElement.classList.add('admin-profile-ready');
       return true;
     }catch(e){ return false; }
   }

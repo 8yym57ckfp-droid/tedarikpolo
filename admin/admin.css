@@ -726,3 +726,4 @@ html.support-portal.admin-portal .sp-modal-action.deposit,
 html.support-portal.admin-portal .team-dialog-primary{background:linear-gradient(100deg,#9e3855,#6f263e)!important;border-color:#bd6178!important;color:#fff!important;box-shadow:0 10px 25px rgba(158,56,85,.22)!important}
 html.support-portal.admin-portal dialog.sp-confirm-backdrop .sp-confirm .sp-confirm-actions{background:linear-gradient(180deg,rgba(22,13,18,.92),#160d12 35%)!important}
 html.support-portal.admin-portal dialog.sp-confirm-backdrop .sp-confirm .sp-payout-details{border-color:#704052!important;background:#1d1016!important}
+html:not(.admin-profile-ready) .admin-head > .admin-user,html:not(.admin-profile-ready) #adminToolsShared{visibility:hidden!important}
