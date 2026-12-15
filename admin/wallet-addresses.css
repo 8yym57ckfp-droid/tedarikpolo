@@ -63,6 +63,20 @@
 .wallet-page .wallet-table .wallet-team-assignment { max-width: 12rem; }
 .wallet-page .wallet-table .wallet-team-email { min-width: 0; }
 .wallet-page .wallet-table .badge.pending { border: 1px solid #82662d; background: #342c1b; color: #ffda8a; }
+.wallet-page .wallet-table .badge.on { background:#123f2b!important; border:1px solid #2f9b69!important; color:#79efad!important; box-shadow:0 0 10px rgba(47,155,105,.2)!important; }
+.wallet-page .wallet-table .badge.off { background:#4b2029!important; border:1px solid #b94a5b!important; color:#ff9aa4!important; box-shadow:0 0 10px rgba(185,74,91,.2)!important; }
+.wallet-page .wallet-search-row{display:grid;grid-template-columns:auto minmax(260px,520px) 1fr;align-items:center;gap:10px;margin:14px 0;padding:10px 12px;border:1px solid #3a5068;border-radius:11px;background:#0e1d2e}
+.wallet-page .wallet-search-row>label{color:#dbe7f4;font-size:11px;font-weight:850;white-space:nowrap}
+.wallet-page .wallet-search-control{display:flex;align-items:center;gap:7px;min-width:0}
+.wallet-page .wallet-search-control input{width:100%;min-width:0;height:38px;box-sizing:border-box;padding:0 11px;border:1px solid #38516d;border-radius:9px;background:#081624;color:#f0f5fb;font:inherit;font-size:12px}
+.wallet-page .wallet-search-control input::placeholder{color:#91a7be;opacity:1}
+.wallet-page .wallet-search-control input:focus{outline:2px solid rgba(129,185,255,.3);outline-offset:1px;border-color:#81b9ff}
+.wallet-page .wallet-search-control button{height:34px;padding:0 10px;border:1px solid #4b6076;border-radius:8px;background:#1a2d42;color:#dce8f5;font-size:10px;font-weight:850;cursor:pointer;white-space:nowrap}
+.wallet-page .wallet-search-control button:hover{background:#243b56}
+.wallet-page .wallet-search-count{color:#9fb3c8;font-size:10px;font-weight:750;text-align:right}
+body.admin-body.owner-page.wallet-page .wallet-table .badge.on{background:#123f2b!important;border-color:#2f9b69!important;color:#79efad!important}
+body.admin-body.owner-page.wallet-page .wallet-table .badge.off{background:#4b2029!important;border-color:#b94a5b!important;color:#ff9aa4!important}
 .wallet-page .dot.pending { background: #e5b661; }
 .wallet-page .wallet-table-wrap:focus-visible { outline: 2px solid #81b9ff; outline-offset: 2px; }
 .wallet-page #walletActionMessage:not(:empty) { margin-top: 10px; color: #d4e4f5; font-size: 13px; }
+@media (max-width: 650px) { .wallet-page .wallet-search-row { grid-template-columns: 1fr; align-items: stretch; gap: 6px; } .wallet-page .wallet-search-count { text-align: left; } }

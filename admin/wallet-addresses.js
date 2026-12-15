@@ -3,7 +3,7 @@ const fmt=(n,currency='USDT')=>Number(n||0).toLocaleString('tr-TR',{minimumFract
 const date=v=>v?new Date(v).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const formatAccountHolder=value=>String(value??'').trim().toLocaleLowerCase('tr-TR').replace(/(^|[\s-])([a-zçğıöşü])/giu,(_,space,letter)=>space+letter.toLocaleUpperCase('tr-TR'));
-let wallets=[],transactions=[],teamAccounts=[],teamSettings={};
+let wallets=[],transactions=[],teamAccounts=[],teamSettings={},walletSearchTerm='';
 const ownerView=location.pathname.includes('/owner/');
 const testRunId=new URLSearchParams(location.search).get('testRunId');
 const bankDirectory=window.SafePaysBankDirectory;
@@ -54,7 +54,9 @@ function renderWalletData(){
   if(teamTry){$('totalIn').textContent=fmt(total('deposit','TRY'),'TRY');$('totalOut').textContent=fmt(total('withdrawal','TRY'),'TRY');}
   else{window.SafePaysCurrencyPair?.set($('totalIn'),{TRY:total('deposit','TRY'),USDT:total('deposit','USDT')});window.SafePaysCurrencyPair?.set($('totalOut'),{TRY:total('withdrawal','TRY'),USDT:total('withdrawal','USDT')});}
   if(teamTry){document.querySelectorAll('.admin-grid>.card:nth-child(-n+2)').forEach(card=>card.hidden=true);const intro=document.querySelector('.admin-head>div>.admin-muted:last-child');if(intro)intro.textContent='TRY yatırım hesaplarını ve IBAN kullanımını yönetin.';const select=$('newNetwork');if(select){select.querySelectorAll('option[value="TRC20"],option[value="ERC20"]').forEach(option=>option.remove());select.value='BANK';}}
-  $('walletRows').innerHTML=wallets.map(w=>{
+  const visibleWallets=wallets.filter(walletMatchesSearch);
+  const searchCount=$('walletSearchCount');if(searchCount)searchCount.textContent=walletSearchTerm?`${visibleWallets.length} / ${wallets.length} cüzdan gösteriliyor`:`${wallets.length} cüzdan`;
+  $('walletRows').innerHTML=visibleWallets.map(w=>{
     const tx=transactions.filter(x=>x.walletId===w.id),currency=walletCurrency(w),ins=tx.filter(x=>x.type==='deposit'&&x.status==='approved').reduce((s,x)=>s+Number(x.amount||0),0),outs=tx.filter(x=>x.type==='withdrawal'&&x.status==='approved').reduce((s,x)=>s+Number(x.amount||0),0),net=ins-outs;
     const walletTeams=teamAccounts.filter(team=>w.network!=='BANK'||team.currency==='TRY'||String(team.id)===String(w.teamId));
     const currentTeam=teamAccounts.find(team=>String(team.id)===String(w.teamId)),currentTeamEmail=w.teamId?(currentTeam?.displayName||currentTeam?.email||'Ekip hesabı'):'Ortak rotasyon';
@@ -73,8 +75,21 @@ function renderWalletData(){
     const networkCell=bank?bankDirectory.logoMarkup(bank,'../assets/bank-logos/'):w.network==='BANK'?'<span class="bank-brand bank-brand-unknown" role="img" title="Banka IBAN" aria-label="Banka IBAN"><span class="bank-brand-name">Banka IBAN</span></span>':`<span class="network-inline ${w.network==='TRC20'?'trc':'erc'}">${w.network==='TRC20'?'TRC-20':'ERC-20'}</span>`;
     const displayAddress=w.network==='BANK'?(bankDirectory?.formatIban(w.address)||w.address):w.address;
     return `<tr><td><span class="label">${esc(w.label)}${w.isSynthetic?'<span class="synthetic-test-chip">ÇALIŞTIRMA</span>':''}</span><span class="sub">${esc(w.id)}</span><span class="wallet-limit-note">${esc(limit)}</span></td><td>${networkCell}</td><td><div class="address">${esc(displayAddress)}</div></td><td><span class="wallet-account-holder">${esc(w.accountHolder?formatAccountHolder(w.accountHolder):'Hesap sahibi belirtilmedi')}</span></td>${ownerView?`<td>${teamCell}</td>`:''}<td><span class="badge ${badge}">● ${status}</span></td><td class="wallet-number"><b>${Number(w.useCount||0)}</b></td><td class="money amount-deposit">${fmt(ins,currency)}</td><td class="money amount-withdrawal">${fmt(outs,currency)}</td><td class="money amount-cash ${net>=0?'netpos':'netneg'}">${fmt(net,currency)}</td><td class="wallet-last-used">${date(w.lastUsedAt)}</td><td class="actions wallet-actions-cell"><div class="wallet-actions">${actions}</div></td></tr>`;
-  }).join('')||`<tr><td colspan="${ownerView?12:11}" class="empty">Henüz yatırım hesabı eklenmedi.</td></tr>`;
+  }).join('')||`<tr><td colspan="${ownerView?12:11}" class="empty">${walletSearchTerm?'Aramanızla eşleşen cüzdan bulunamadı.':'Henüz yatırım hesabı eklenmedi.'}</td></tr>`;
   bankDirectory?.attachLogoFallback($('walletRows'));
+}
+function walletMatchesSearch(wallet){
+  if(!walletSearchTerm)return true;
+  const team=teamAccounts.find(account=>String(account.id)===String(wallet.teamId)),bank=wallet.network==='BANK'?bankDirectory?.getBank(wallet.address):null;
+  const haystack=[wallet.label,wallet.id,wallet.address,wallet.accountHolder,wallet.network,wallet.bankName,bank?.name,team?.displayName,team?.email].filter(Boolean).join(' ').toLocaleLowerCase('tr-TR');
+  return haystack.includes(walletSearchTerm);
+}
+function ensureWalletSearch(){
+  if(!ownerView||$('walletSearch'))return;
+  const wrap=document.querySelector('.wallet-table-wrap');if(!wrap?.parentElement)return;
+  const row=document.createElement('div');row.className='wallet-search-row';row.innerHTML='<label for="walletSearch">Cüzdan ara</label><div class="wallet-search-control"><input id="walletSearch" type="search" placeholder="Etiket, adres, IBAN, banka veya ekip ara" autocomplete="off"><button id="walletSearchClear" type="button" aria-label="Cüzdan aramasını temizle">Temizle</button></div><span id="walletSearchCount" class="wallet-search-count" aria-live="polite"></span>';
+  wrap.parentElement.insertBefore(row,wrap);
+  const input=$('walletSearch'),clear=$('walletSearchClear');input.addEventListener('input',event=>{walletSearchTerm=String(event.target.value||'').trim().toLocaleLowerCase('tr-TR');renderWalletData();});clear.addEventListener('click',()=>{input.value='';walletSearchTerm='';input.focus();renderWalletData();});
 }
 function walletLimitText(wallet){
   const currency=walletCurrency(wallet);
@@ -199,5 +214,6 @@ document.getElementById('newAccountHolder')?.addEventListener('blur',event=>{eve
 document.getElementById('teamAssign')?.addEventListener('change',updateWalletForm);
 document.getElementById('newLabel')?.addEventListener('input',event=>{if(event.target.value)delete event.target.dataset.autoBankLabel;});
 updateWalletForm();
+ensureWalletSearch();
 loadWalletData().catch(e=>{const msg=$('msg');if(msg){msg.textContent='Sunucu verileri yüklenemedi: '+e.message;msg.style.color='#d74754';}});
 setInterval(()=>loadWalletData().catch(()=>{}),15000);
