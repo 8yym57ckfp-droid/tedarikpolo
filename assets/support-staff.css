@@ -14,3 +14,64 @@ html.admin-portal .thread-message{background:#14263b!important;color:#eaf3ff!imp
 html.admin-portal .thread-message.admin{background:#12375b!important}
 html.owner-portal .reply-box textarea{background:#0b0613!important;border-color:#4b2670!important;color:#f4ecff!important}
 html.admin-portal .reply-box textarea{background:#081625!important;border-color:#2a4868!important;color:#eaf3ff!important}
+
+/* All support surfaces share the burgundy first-paint theme. Keep this block last so
+   legacy blue/olive support rules cannot flash before the page finishes loading. */
+html.support-portal,
+html.support-portal body{background:#10090d!important;color:#f7eaf0!important}
+html.support-portal body.admin-body{background:linear-gradient(180deg,#10090d 0%,#160c12 100%)!important}
+html.support-portal.admin-portal .admin-side{background:linear-gradient(180deg,#1d0e15,#130b10)!important;border-color:#4a2633!important}
+html.support-portal.admin-portal .admin-main{background:transparent!important}
+html.support-portal .admin-head,
+html.support-portal .support-header{background:linear-gradient(110deg,#351924,#1b1016)!important;border-color:#6f3e4d!important;color:#f9edf0!important}
+html.support-portal .admin-card,
+html.support-portal .ticket-list,
+html.support-portal .ticket-thread{background:linear-gradient(145deg,#21131a,#170e13)!important;border-color:#704052!important;color:#f7eaf0!important;box-shadow:0 12px 30px rgba(0,0,0,.2)!important}
+html.support-portal .ticket-list h3,html.support-portal .ticket-thread h3{color:#f8eef2!important}
+html.support-portal .ticket-item-wrap{margin:8px 0}
+html.support-portal .ticket-item{margin:0!important;background:#1b1116!important;border-color:#704052!important;color:#f7eaf0!important}
+html.support-portal .ticket-item.active{background:#2b1722!important;border-color:#bd6178!important}
+html.support-portal .ticket-item small,html.support-portal .thread-meta,html.support-portal .empty{color:#cfb7bf!important}
+html.support-portal .thread-message{background:#2a1720!important;color:#f7eaf0!important}
+html.support-portal .thread-message.admin{background:#3a1d2b!important}
+html.support-portal .reply-box textarea,
+html.support-portal input,html.support-portal select{background:#160d12!important;border-color:#704052!important;color:#f8eef2!important}
+html.support-portal .admin-btn,
+html.support-portal button.support-history-refresh{background:linear-gradient(100deg,#9e3855,#6f263e)!important;border-color:#bd6178!important;color:#fff!important}
+html.support-portal .ticket-assignment{display:grid;gap:4px;margin:5px 2px 0;color:#d9b9c3;font-size:10px;font-weight:800}
+html.support-portal .ticket-assignment select{height:32px;width:100%;padding:0 8px;border-radius:8px;font:inherit;font-size:10px}
+html.support-portal .support-history-note{background:#2b1722!important;border-color:#704052!important;color:#f0c7d2!important}
+html.support-portal .support-history-table-wrap{background:#170e13!important;border-color:#704052!important}
+html.support-portal .support-history-table th{background:#301923!important;color:#e2b2bf!important;border-color:#704052!important}
+html.support-portal .support-history-table td{background:#1b1116!important;color:#e6dbe0!important;border-color:#4b2936!important}
+html.support-portal .support-history-pager button{background:#2a1720!important;border-color:#704052!important;color:#f3dce3!important}
+
+/* The legacy team-blue-subpage selectors are intentionally more specific. Match
+   that specificity here so the burgundy palette wins without a delayed repaint. */
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page){background:linear-gradient(180deg,#10090d 0%,#160c12 100%)!important;background-image:none!important;color:#f7eaf0!important}
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .admin-side{background:linear-gradient(180deg,#1d0e15,#130b10)!important;border-color:#4a2633!important}
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .admin-card,
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .ticket-list,
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .ticket-thread{background:linear-gradient(145deg,#21131a,#170e13)!important;border-color:#704052!important;color:#f7eaf0!important}
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .support-history-note{background:#2b1722!important;border-color:#704052!important;color:#f0c7d2!important}
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .support-history-table-wrap{background:#170e13!important;border-color:#704052!important}
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .support-history-table th{background:#301923!important;color:#e2b2bf!important;border-color:#704052!important}
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .support-history-table td{background:#1b1116!important;color:#e6dbe0!important;border-color:#4b2936!important}
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .support-history-toolbar input,
+html.team-blue-subpage.support-portal.admin-portal.dark-theme body.admin-body:not(.owner-page) .support-history-toolbar select{background:#160d12!important;border-color:#704052!important;color:#f8eef2!important}
+
+html.support-portal body.admin-body.owner-page{background:linear-gradient(180deg,#10090d,#160c12)!important;background-image:none!important;color:#f7eaf0!important}
+html.support-portal body.admin-body.owner-page .admin-side{background:linear-gradient(180deg,#1d0e15,#130b10)!important;border-color:#4a2633!important}
+html.support-portal body.admin-body.owner-page .admin-side .admin-nav>a.active,
+html.support-portal body.admin-body.owner-page .admin-side .admin-nav>a:hover{background:linear-gradient(100deg,rgba(135,48,73,.36),rgba(71,25,39,.36))!important;border-color:#824356!important;color:#fff1f4!important}
+html.support-portal body.admin-body.owner-page .admin-main>.admin-head,
+html.support-portal body.admin-body.owner-page .admin-main>header.admin-head{background:linear-gradient(110deg,#351924,#1b1016)!important;border-color:#6f3e4d!important;color:#f9edf0!important}
+html.support-portal body.admin-body.owner-page .admin-main .admin-card,
+html.support-portal body.admin-body.owner-page .admin-main .ticket-list,
+html.support-portal body.admin-body.owner-page .admin-main .ticket-thread{background:linear-gradient(145deg,#21131a,#170e13)!important;border-color:#704052!important;color:#f7eaf0!important}
+html.support-portal body.admin-body.owner-page .admin-main .admin-btn{background:linear-gradient(100deg,#9e3855,#6f263e)!important;border-color:#bd6178!important;color:#fff!important}
+html.support-portal body.admin-body.owner-page .admin-main input,
+html.support-portal body.admin-body.owner-page .admin-main select,
+html.support-portal body.admin-body.owner-page .admin-main textarea{background:#160d12!important;border-color:#704052!important;color:#f8eef2!important}
+html.support-portal body.admin-body.owner-page .telegram-config{background:linear-gradient(145deg,#21131a,#170e13)!important;border-color:#704052!important;color:#f7eaf0!important}
+html.support-portal body.admin-body.owner-page .telegram-config .admin-btn{background:linear-gradient(100deg,#9e3855,#6f263e)!important;border-color:#bd6178!important;color:#fff!important}
