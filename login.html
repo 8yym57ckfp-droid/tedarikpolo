@@ -52,6 +52,10 @@
           <label for="loginPassword">Şifre</label>
           <input id="loginPassword" type="password" required placeholder="Şifrenizi girin" autocomplete="current-password">
         </div>
+        <div class="field" id="loginCodeField" style="display:none">
+          <label for="loginCode">Doğrulama kodu (2FA)</label>
+          <input id="loginCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 haneli kod">
+        </div>
         <div class="auth-row">
           <label class="hint auth-remember"><input type="checkbox"> Beni hatırla</label>
           <a class="hint auth-forgot" href="#" onclick="openForgotPassword(event)">Şifremi Unuttum</a>
@@ -67,8 +71,9 @@ async function testLogin(e){
   e.preventDefault();const raw=document.getElementById('loginEmail').value.trim(),password=document.getElementById('loginPassword').value;
   const digits=String(raw).replace(/\D/g,'');let phone=null;if(digits.startsWith('90')){if(digits.slice(2).startsWith('5')&&digits.length===12)phone='+90'+digits.slice(2);}else if(digits.startsWith('0')){if(digits.slice(1).startsWith('5')&&digits.length===11)phone='+90'+digits.slice(1);}else if(digits.startsWith('5')&&digits.length===10)phone='+90'+digits;
   try{
-    const payload={password};if(phone)payload.phone=phone;else payload.email=raw.toLowerCase();
+    const payload={password};if(phone)payload.phone=phone;else payload.email=raw.toLowerCase();const codeEl=document.getElementById('loginCode');if(codeEl&&codeEl.value.trim())payload.code=codeEl.value.trim();
     const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));
+    if(data&&data.error==='2fa_required'){const f=document.getElementById('loginCodeField');if(f){f.style.display='';document.getElementById('loginCode').focus();}throw new Error('Hesabınızda iki adımlı doğrulama açık. Doğrulama kodunu girip tekrar “Giriş Yap”a basın.');}
     if(!response.ok||!data.token||!data.user)throw new Error(data.error==='invalid_credentials'?'Giriş bilgileri hatalı. E-posta, kullanıcı adı veya telefon ile şifrenizi kontrol edin.':data.message||'Giriş yapılamadı.');
     localStorage.setItem('safepays_api_token',data.token);localStorage.setItem('safepays_current_user',JSON.stringify(data.user));location.href='dashboard.html';
   }catch(error){showErrorModal('Giriş yapılamadı',error.message==='Failed to fetch'?'Sunucuya bağlanılamadı. Biraz sonra tekrar deneyin.':error.message||'Bağlantı hatası. Lütfen tekrar deneyin.');}

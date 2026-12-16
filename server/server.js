@@ -584,17 +584,30 @@ async function pgInit(){
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS idx_staff_sessions_expiry ON staff_sessions(expires_at)');
   await pool.query(`CREATE TABLE IF NOT EXISTS auth_login_throttles (throttle_key TEXT PRIMARY KEY, window_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), failures INTEGER NOT NULL DEFAULT 0, blocked_until TIMESTAMPTZ)`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS member_sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_member_sessions_user ON member_sessions(user_id)');
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_member_sessions_expires ON member_sessions(expires_at)');
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email))');
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_transactions_user_created ON transactions (user_id, created_at DESC)').catch(e=>console.error('index_failed',e.message));
+  await pool.query("CREATE INDEX IF NOT EXISTS idx_transactions_pending_expiry ON transactions (expires_at) WHERE status='pending'").catch(e=>console.error('index_failed',e.message));
   await pool.query(`CREATE TABLE IF NOT EXISTS staff_totp_replay (scope_key TEXT PRIMARY KEY, counter BIGINT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
   await bootstrapTeamAccounts();
 }
+const USER_SELECT_SQL='SELECT id, first_name AS "firstName", last_name AS "lastName", email, username, phone, password_hash AS "passwordHash", role, balance, balance_currency AS "balanceCurrency", referral_earnings AS "referralEarnings", referral_code AS "referralCode", referred_by AS "referredBy", two_factor_enabled AS "twoFactorEnabled", phone_verified AS "phoneVerified", email_verified AS "emailVerified", totp_secret AS "totpSecret", kyc_status AS "kycStatus", kyc_name AS "kycName", kyc_submitted_at AS "kycSubmittedAt", created_at AS "createdAt", security_status AS "securityStatus", withdrawal_frozen AS "withdrawalFrozen", deposit_frozen AS "depositFrozen", security_reason AS "securityReason", security_updated_at AS "securityUpdatedAt", is_test_account AS "isTestAccount", is_synthetic AS "isSynthetic", test_run_id AS "testRunId" FROM users';
 async function getUsers(){
   if(!pool) return readDb().users.map(user=>({...user,balanceCurrency:user.balanceCurrency==='TRY'?'TRY':'USDT'}));
-  const r=await pool.query('SELECT id, first_name AS "firstName", last_name AS "lastName", email, username, phone, password_hash AS "passwordHash", role, balance, balance_currency AS "balanceCurrency", referral_earnings AS "referralEarnings", referral_code AS "referralCode", referred_by AS "referredBy", two_factor_enabled AS "twoFactorEnabled", phone_verified AS "phoneVerified", email_verified AS "emailVerified", totp_secret AS "totpSecret", kyc_status AS "kycStatus", kyc_name AS "kycName", kyc_submitted_at AS "kycSubmittedAt", created_at AS "createdAt", security_status AS "securityStatus", withdrawal_frozen AS "withdrawalFrozen", deposit_frozen AS "depositFrozen", security_reason AS "securityReason", security_updated_at AS "securityUpdatedAt", is_test_account AS "isTestAccount", is_synthetic AS "isSynthetic", test_run_id AS "testRunId" FROM users');
+  const r=await pool.query(USER_SELECT_SQL);
+  return r.rows;
+}
+const TX_SELECT_SQL='SELECT id, user_id AS "userId", type, amount, requested_amount AS "requestedAmount", received_amount AS "receivedAmount", team_commission_percent AS "teamCommissionPercent", secondary_approval AS "secondaryApproval", currency, network, status, created_at AS "createdAt", tx_hash AS "txHash", address, company_name AS "companyName", rejection_reason AS "rejectionReason", wallet_id AS "walletId", team_account_id AS "teamAccountId", claimed_by_team_id AS "claimedByTeamId", claimed_at AS "claimedAt", support_routing_id AS "supportRoutingId", request_key AS "requestKey", locked_by AS "lockedBy", locked_at AS "lockedAt", decision_by AS "decisionBy", decision_at AS "decisionAt", expires_at AS "expiresAt", transfer_amount_try AS "transferAmountTry", payment_amount_usdt AS "paymentAmountUsdt", exchange_rate AS "exchangeRate", payout_wallet_id AS "payoutWalletId", payout_receipt_mime AS "payoutReceiptMime", payout_receipt_name AS "payoutReceiptName", is_synthetic AS "isSynthetic", test_run_id AS "testRunId" FROM transactions';
+async function getTransactionsByUser(userId,client=null){
+  if(!pool)return readDb().transactions.filter(x=>x.userId===userId);
+  const r=await (client||pool).query(TX_SELECT_SQL+' WHERE user_id=$1 ORDER BY created_at DESC',[userId]);
   return r.rows;
 }
 async function getTransactions(client=null){
   if(!pool) return readDb().transactions;
-  const r=await (client||pool).query('SELECT id, user_id AS "userId", type, amount, requested_amount AS "requestedAmount", received_amount AS "receivedAmount", team_commission_percent AS "teamCommissionPercent", secondary_approval AS "secondaryApproval", currency, network, status, created_at AS "createdAt", tx_hash AS "txHash", address, company_name AS "companyName", rejection_reason AS "rejectionReason", wallet_id AS "walletId", team_account_id AS "teamAccountId", claimed_by_team_id AS "claimedByTeamId", claimed_at AS "claimedAt", support_routing_id AS "supportRoutingId", request_key AS "requestKey", locked_by AS "lockedBy", locked_at AS "lockedAt", decision_by AS "decisionBy", decision_at AS "decisionAt", expires_at AS "expiresAt", transfer_amount_try AS "transferAmountTry", payment_amount_usdt AS "paymentAmountUsdt", exchange_rate AS "exchangeRate", payout_wallet_id AS "payoutWalletId", payout_receipt_mime AS "payoutReceiptMime", payout_receipt_name AS "payoutReceiptName", is_synthetic AS "isSynthetic", test_run_id AS "testRunId" FROM transactions ORDER BY created_at DESC');
+  const r=await (client||pool).query(TX_SELECT_SQL+' ORDER BY created_at DESC');
   return r.rows;
 }
 async function getLedger(userId){
@@ -639,9 +652,9 @@ async function insertUser(user, client=null){
   if(!pool){const db=readDb();db.users.push(user);writeDb(db);return;}
   await (client||pool).query('INSERT INTO users (id,first_name,last_name,email,username,phone,password_hash,role,balance,balance_currency,referral_earnings,referral_code,referred_by,two_factor_enabled,phone_verified,email_verified,created_at,is_test_account,is_synthetic,test_run_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)',[user.id,user.firstName,user.lastName,user.email,user.username,user.phone,user.passwordHash,user.role,user.balance,user.balanceCurrency,user.referralEarnings,user.referralCode,user.referredBy||null,user.twoFactorEnabled,user.phoneVerified,user.emailVerified,user.createdAt,!!user.isTestAccount,!!user.isSynthetic,user.testRunId||null]);
 }
-async function findUserByEmail(email){const users=await getUsers();return users.find(u=>u.email.toLowerCase()===email.toLowerCase());}
+async function findUserByEmail(email){if(pool){const r=await pool.query(USER_SELECT_SQL+' WHERE LOWER(email)=LOWER($1) LIMIT 1',[String(email||'')]);return r.rows[0];}const users=await getUsers();return users.find(u=>u.email.toLowerCase()===email.toLowerCase());}
 async function findUserByPhone(phone){const users=await getUsers();return users.find(u=>normalizePhone(u.phone)===phone);} 
-async function findUserById(id){const users=await getUsers();return users.find(u=>u.id===id);} 
+async function findUserById(id){if(pool){const r=await pool.query(USER_SELECT_SQL+' WHERE id=$1 LIMIT 1',[String(id||'')]);return r.rows[0];}const users=await getUsers();return users.find(u=>u.id===id);} 
 async function adoptUserCurrencyForFirstTransaction(userId,currency,{client=null,dbState=null}={}){
   if(!['USDT','TRY'].includes(currency))return false;
   if(pool){
@@ -656,6 +669,102 @@ async function adoptUserCurrencyForFirstTransaction(userId,currency,{client=null
   if((db.transactions||[]).some(tx=>String(tx.userId)===String(userId))||(db.ledger||[]).some(entry=>String(entry.userId)===String(userId)))return false;
   user.balanceCurrency=currency;if(!dbState)writeDb(db);return true;
 }
+// ===================== V254 SECURITY HARDENING =====================
+const zlib=require('zlib');
+const TRUST_PROXY_HEADERS=process.env.TRUST_PROXY_HEADERS!=='false';
+const TRUSTED_PROXY_HOPS=Math.max(1,Number(process.env.TRUSTED_PROXY_HOPS||1));
+function cleanIp(v){const x=String(v||'').trim();return /^[0-9a-fA-F:.]{2,64}$/.test(x)?x:'';}
+// Client IP. Render appends the visitor IP to X-Forwarded-For but never strips values the client sent, so the
+// first entry is attacker-controlled. CF-Connecting-IP / True-Client-IP are written by the edge; the XFF fallback
+// takes the entry added by the last trusted proxy (counted from the right).
+function clientIp(req){
+  const sock=cleanIp(String(req.socket?.remoteAddress||'').replace(/^::ffff:/,''))||'unknown';
+  if(!TRUST_PROXY_HEADERS)return sock;
+  const edge=cleanIp(req.headers['cf-connecting-ip'])||cleanIp(req.headers['true-client-ip']);
+  if(edge)return edge;
+  const xff=String(req.headers['x-forwarded-for']||'').split(',').map(cleanIp).filter(Boolean);
+  if(xff.length)return xff[Math.max(0,xff.length-TRUSTED_PROXY_HOPS)];
+  return sock;
+}
+const CSP_VALUE="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+function applySecurityHeaders(res){
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('X-Frame-Options','SAMEORIGIN');
+  res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=(), payment=()');
+  res.setHeader(process.env.CSP_REPORT_ONLY==='true'?'Content-Security-Policy-Report-Only':'Content-Security-Policy',CSP_VALUE);
+  if(process.env.NODE_ENV==='production')res.setHeader('Strict-Transport-Security','max-age=31536000');
+}
+const rateBuckets=new Map();
+function rateLimited(req,res,name,limit,windowMs,extraKey=''){
+  const now=Date.now(),key=name+':'+clientIp(req)+(extraKey?':'+extraKey:'');
+  let b=rateBuckets.get(key);
+  if(!b||b.reset<=now){b={count:0,reset:now+windowMs};rateBuckets.set(key,b);}
+  b.count++;
+  if(b.count<=limit)return false;
+  json(res,429,{error:'rate_limited',message:'Çok fazla istek gönderdiniz. Lütfen biraz bekleyip tekrar deneyin.'},{'Retry-After':String(Math.max(1,Math.ceil((b.reset-now)/1000)))});
+  return true;
+}
+setInterval(()=>{const now=Date.now();for(const [k,b] of rateBuckets)if(b.reset<=now)rateBuckets.delete(k);},60000).unref();
+const scryptAsync=require('util').promisify(crypto.scrypt);
+async function hashPasswordAsync(password,salt=crypto.randomBytes(16).toString('hex')){const hash=(await scryptAsync(String(password),salt,64)).toString('hex');return `scrypt$${salt}$${hash}`;}
+async function verifyPasswordAsync(password,stored){
+  if(!stored||!String(stored).startsWith('scrypt$'))return false;
+  const [,salt,hex]=String(stored).split('$');
+  const actual=await scryptAsync(String(password),salt,64),expected=Buffer.from(hex||'','hex');
+  return expected.length===actual.length&&crypto.timingSafeEqual(actual,expected);
+}
+const DUMMY_PASSWORD_HASH=hashPassword('dummy-'+crypto.randomBytes(12).toString('hex'));
+// ---- member sessions are stored (hashed) in PostgreSQL so deploys/restarts do not log everybody out
+const sessionHash=t=>crypto.createHash('sha256').update(String(t)).digest('hex');
+async function createMemberSession(userId){
+  const t=token(),expires=Date.now()+TTL;
+  if(pool)await pool.query('INSERT INTO member_sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)',[sessionHash(t),userId,new Date(expires)]);
+  else sessions.set(t,{userId,expires});
+  return t;
+}
+async function destroyMemberSession(t){
+  if(!t)return;
+  if(pool)await pool.query('DELETE FROM member_sessions WHERE token_hash=$1',[sessionHash(t)]);
+  sessions.delete(t);
+}
+async function destroyUserSessions(userId,exceptToken=null){
+  if(pool){
+    if(exceptToken)await pool.query('DELETE FROM member_sessions WHERE user_id=$1 AND token_hash<>$2',[userId,sessionHash(exceptToken)]);
+    else await pool.query('DELETE FROM member_sessions WHERE user_id=$1',[userId]);
+  }
+  for(const [t,item] of sessions.entries())if(item.userId===userId&&t!==exceptToken)sessions.delete(t);
+}
+async function auth(req){
+  const h=req.headers.authorization||'',t=h.startsWith('Bearer ')?h.slice(7):'';
+  if(!t)return null;
+  if(pool){const r=await pool.query('SELECT user_id FROM member_sessions WHERE token_hash=$1 AND expires_at>NOW()',[sessionHash(t)]);return r.rows[0]?.user_id||null;}
+  const item=sessions.get(t);if(!item||item.expires<Date.now()){sessions.delete(t);return null;}
+  return item.userId;
+}
+if(pool)setInterval(()=>{pool.query('DELETE FROM member_sessions WHERE expires_at<NOW()').catch(()=>{});},10*60*1000).unref();
+// ---- indexed user lookups (the old code loaded the whole users table on every login/register)
+async function findUserForLogin(loginName,normalizedPhone){
+  if(!pool){const users=await getUsers();return users.find(x=>String(x.email||'').toLowerCase()===loginName||normalizePhone(x.phone)===normalizedPhone||String(x.username||'').toLowerCase()===loginName);}
+  const phones=[...new Set([normalizedPhone,String(normalizedPhone).replace(/^\+90/,'0'),String(normalizedPhone).replace(/^\+/,''),String(normalizedPhone).replace(/^\+90/,'')].filter(x=>x&&x.length>=7))];
+  const r=await pool.query(USER_SELECT_SQL+' WHERE LOWER(email)=$1 OR LOWER(username)=$1 OR phone=ANY($2::text[]) LIMIT 1',[loginName,phones]);
+  return r.rows[0];
+}
+async function findRegistrationConflict(email,phone,username){
+  if(!pool){const users=await getUsers();if(users.some(u=>u.email.toLowerCase()===email))return 'email';if(users.some(u=>normalizePhone(u.phone)===phone))return 'phone';if(users.some(u=>String(u.username||'').toLowerCase()===username))return 'username';return null;}
+  const r=await pool.query('SELECT (LOWER(email)=$1) AS e,(phone=$2) AS p,(LOWER(COALESCE(username,\'\'))=$3) AS u FROM users WHERE LOWER(email)=$1 OR phone=$2 OR LOWER(username)=$3',[email,phone,username]);
+  if(r.rows.some(x=>x.e))return 'email';if(r.rows.some(x=>x.p))return 'phone';if(r.rows.some(x=>x.u))return 'username';return null;
+}
+async function usernameTaken(username){
+  if(!pool){const users=await getUsers();return users.some(u=>String(u.username||'').toLowerCase()===username);}
+  const r=await pool.query('SELECT 1 FROM users WHERE LOWER(username)=$1 LIMIT 1',[username]);return r.rowCount>0;
+}
+async function makeUniqueUserId(){
+  if(!pool)return makeUserId(await getUsers());
+  for(let i=0;i<20;i++){const id=String(crypto.randomInt(10000000,100000000));const r=await pool.query('SELECT 1 FROM users WHERE id=$1',[id]);if(!r.rowCount)return id;}
+  throw new Error('user_id_generation_failed');
+}
+// ===================== /V254 =====================
 function json(res,status,payload,extraHeaders={}){
   const body=JSON.stringify(payload);
   const origin=String(res.req?.headers?.origin||'');
@@ -718,11 +827,17 @@ function totp(secret,counter){const key=base32Decode(secret);const buf=Buffer.al
 function matchingTotpCounter(secret,code){if(!secret||!/^\d{6}$/.test(String(code||'')))return null;const c=Math.floor(Date.now()/30000);for(const d of [-1,0,1])if(totp(secret,c+d)===String(code))return c+d;return null;}
 function verifyTotp(secret,code){return matchingTotpCounter(secret,code)!==null;}
 async function consumeLoginTotp(secret,scope,code){const counter=matchingTotpCounter(secret,code);if(counter===null)return false;const scopeKey=crypto.createHash('sha256').update(`${scope}:${secret}`).digest('hex');if(pool){const result=await pool.query(`INSERT INTO staff_totp_replay(scope_key,counter) VALUES($1,$2) ON CONFLICT(scope_key) DO UPDATE SET counter=EXCLUDED.counter,updated_at=NOW() WHERE staff_totp_replay.counter<EXCLUDED.counter RETURNING counter`,[scopeKey,counter]);return result.rowCount===1;}const previous=Number(totpReplayMemory.get(scopeKey)??-1);if(counter<=previous)return false;totpReplayMemory.set(scopeKey,counter);return true;}
-function loginThrottleKeys(req,scope,identifier){const forwarded=String(req.headers['x-forwarded-for']||'').split(',')[0].trim(),ip=forwarded||req.socket?.remoteAddress||'unknown',account=String(identifier||'').trim().toLowerCase();return [crypto.createHash('sha256').update(`${scope}:account:${account}`).digest('hex'),crypto.createHash('sha256').update(`${scope}:ip:${ip}`).digest('hex')];}
+function loginThrottleKeys(req,scope,identifier){
+  const ip=clientIp(req),account=String(identifier||'').trim().toLowerCase(),h=v=>crypto.createHash('sha256').update(v).digest('hex'),staff=scope==='owner'||scope==='team';
+  // Staff keys are per account+IP so an outsider cannot lock the owner out; member accounts keep the account-wide lock.
+  const keys=[h(staff?`${scope}:account-ip:${account}:${ip}`:`${scope}:account:${account}`),h(`${scope}:ip:${ip}`)];
+  keys.limits=[LOGIN_FAILURE_LIMIT,20];
+  return keys;
+}
 async function blockedLoginRetryAfter(keys){if(pool){const result=await pool.query('SELECT EXTRACT(EPOCH FROM (blocked_until-NOW())) AS seconds FROM auth_login_throttles WHERE throttle_key=ANY($1::text[]) AND blocked_until>NOW() ORDER BY blocked_until DESC LIMIT 1',[keys]);return Math.max(0,Math.ceil(Number(result.rows[0]?.seconds||0)));}const now=Date.now();let retry=0;for(const key of keys){const item=loginThrottleMemory.get(key);if(item?.blockedUntil>now)retry=Math.max(retry,Math.ceil((item.blockedUntil-now)/1000));else if(item&&now-item.windowStartedAt>LOGIN_FAILURE_WINDOW_MS)loginThrottleMemory.delete(key);}return retry;}
-async function recordLoginFailure(keys){const now=Date.now();if(pool){for(const key of keys)await pool.query(`INSERT INTO auth_login_throttles(throttle_key,window_started_at,failures,blocked_until) VALUES($1,NOW(),1,NULL) ON CONFLICT(throttle_key) DO UPDATE SET window_started_at=CASE WHEN auth_login_throttles.window_started_at<=NOW()-INTERVAL '15 minutes' THEN NOW() ELSE auth_login_throttles.window_started_at END,failures=CASE WHEN auth_login_throttles.window_started_at<=NOW()-INTERVAL '15 minutes' THEN 1 ELSE auth_login_throttles.failures+1 END,blocked_until=CASE WHEN (CASE WHEN auth_login_throttles.window_started_at<=NOW()-INTERVAL '15 minutes' THEN 1 ELSE auth_login_throttles.failures+1 END)>=$2 THEN NOW()+INTERVAL '15 minutes' ELSE auth_login_throttles.blocked_until END`,[key,LOGIN_FAILURE_LIMIT]);return;}for(const key of keys){let item=loginThrottleMemory.get(key);if(!item||now-item.windowStartedAt>LOGIN_FAILURE_WINDOW_MS)item={windowStartedAt:now,failures:0,blockedUntil:0};item.failures++;if(item.failures>=LOGIN_FAILURE_LIMIT)item.blockedUntil=now+LOGIN_BLOCK_MS;loginThrottleMemory.set(key,item);}if(loginThrottleMemory.size>10000)for(const [key,item] of loginThrottleMemory)if(now-item.windowStartedAt>LOGIN_FAILURE_WINDOW_MS&&item.blockedUntil<=now)loginThrottleMemory.delete(key);}
+async function recordLoginFailure(keys){const now=Date.now();if(pool){for(const [ki,key] of keys.entries())await pool.query(`INSERT INTO auth_login_throttles(throttle_key,window_started_at,failures,blocked_until) VALUES($1,NOW(),1,NULL) ON CONFLICT(throttle_key) DO UPDATE SET window_started_at=CASE WHEN auth_login_throttles.window_started_at<=NOW()-INTERVAL '15 minutes' THEN NOW() ELSE auth_login_throttles.window_started_at END,failures=CASE WHEN auth_login_throttles.window_started_at<=NOW()-INTERVAL '15 minutes' THEN 1 ELSE auth_login_throttles.failures+1 END,blocked_until=CASE WHEN (CASE WHEN auth_login_throttles.window_started_at<=NOW()-INTERVAL '15 minutes' THEN 1 ELSE auth_login_throttles.failures+1 END)>=$2 THEN NOW()+INTERVAL '15 minutes' ELSE auth_login_throttles.blocked_until END`,[key,(keys.limits&&keys.limits[ki])||LOGIN_FAILURE_LIMIT]);return;}for(const [ki,key] of keys.entries()){let item=loginThrottleMemory.get(key);if(!item||now-item.windowStartedAt>LOGIN_FAILURE_WINDOW_MS)item={windowStartedAt:now,failures:0,blockedUntil:0};item.failures++;if(item.failures>=((keys.limits&&keys.limits[ki])||LOGIN_FAILURE_LIMIT))item.blockedUntil=now+LOGIN_BLOCK_MS;loginThrottleMemory.set(key,item);}if(loginThrottleMemory.size>10000)for(const [key,item] of loginThrottleMemory)if(now-item.windowStartedAt>LOGIN_FAILURE_WINDOW_MS&&item.blockedUntil<=now)loginThrottleMemory.delete(key);}
 async function clearAccountLoginFailures(keys){if(pool){await pool.query('DELETE FROM auth_login_throttles WHERE throttle_key=$1',[keys[0]]);return;}loginThrottleMemory.delete(keys[0]);}
-async function rejectThrottledLogin(req,res,scope,identifier){const keys=loginThrottleKeys(req,scope,identifier),retry=await blockedLoginRetryAfter(keys);if(!retry)return null;return json(res,429,{error:'too_many_login_attempts',message:'Çok fazla başarısız giriş denemesi. Bir süre bekleyip yeniden deneyin.'},{'Retry-After':String(retry)});}
+async function rejectThrottledLogin(req,res,scope,identifier){const keys=loginThrottleKeys(req,scope,identifier),retry=await blockedLoginRetryAfter(keys);if(!retry)return null;json(res,429,{error:'too_many_login_attempts',message:'Çok fazla başarısız giriş denemesi. Bir süre bekleyip yeniden deneyin.'},{'Retry-After':String(retry)});return true;}
 function parseCookies(req){const raw=String(req.headers.cookie||'');const out={};for(const part of raw.split(';')){const i=part.indexOf('=');if(i>0)out[part.slice(0,i).trim()]=decodeURIComponent(part.slice(i+1).trim());}return out;}
 function readSession(req,cookieName,store){
   const t=parseCookies(req)[cookieName]||'';
@@ -779,25 +894,50 @@ async function getAuditLog(){
 }
 function requestAuditMeta(req){
   const ua=String(req.headers['user-agent']||'');
-  const forwarded=String(req.headers['x-forwarded-for']||'').split(',')[0].trim();
-  const ip=String(req.headers['x-nf-client-connection-ip']||forwarded||req.socket.remoteAddress||'unknown');
+  const ip=clientIp(req);
   const device=/iPhone/i.test(ua)?'iPhone':/iPad/i.test(ua)?'iPad':/Android/i.test(ua)?'Android cihaz':/Windows/i.test(ua)?'Windows cihaz':/Mac OS X/i.test(ua)?'Mac':'Bilinmeyen cihaz';
   const browser=/CriOS|Chrome/i.test(ua)?'Chrome':/FxiOS|Firefox/i.test(ua)?'Firefox':/Edg/i.test(ua)?'Edge':/Safari/i.test(ua)?'Safari':'Bilinmiyor';
   return {ip,device,browser,userAgent:ua};
 }
-function auth(req){
-  const h=req.headers.authorization||''; const t=h.startsWith('Bearer ')?h.slice(7):'';
-  const s=sessions.get(t); if(!s || s.expires<Date.now()){ if(t)sessions.delete(t); return null; }
-  return s.userId;
-}
 function normalizePhone(p){let v=String(p||'').replace(/[\s().-]/g,''); if(v.startsWith('00')) v='+'+v.slice(2); if(/^0?5\d{9}$/.test(v)) v='+90'+v.replace(/^0/,''); else if(/^5\d{9}$/.test(v)) v='+90'+v; return v;}
 function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
 function validPhone(v){return /^\+90\d{10}$/.test(normalizePhone(v));}
+const STATIC_DIRS=new Set(['assets','admin','owner','support']);
+const STATIC_TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.webp':'image/webp','.svg':'image/svg+xml','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf'};
+const STATIC_COMPRESSIBLE=new Set(['.html','.js','.css','.svg']);
+const STATIC_LONG_CACHE=new Set(['.png','.jpg','.jpeg','.gif','.webp','.svg','.ico','.woff','.woff2','.ttf']);
+// Only front-end files are public: root *.html pages and files under assets/, admin/, owner/, support/.
+// Server code, package files, notes, scripts and data are never served.
+function isPublicStaticPath(url){
+  if(typeof url!=='string'||!url.startsWith('/')||url.includes('\0')||url.includes('\\'))return false;
+  const parts=url.split('/').filter(Boolean);
+  if(!parts.length||parts.some(p=>p.startsWith('.')))return false;
+  const ext=path.extname(url).toLowerCase();
+  if(!STATIC_TYPES[ext])return false;
+  if(parts.length===1)return ext==='.html';
+  return STATIC_DIRS.has(parts[0]);
+}
 function sendFile(req,res,servedPath){
-  let url=servedPath??decodeURIComponent(req.url.split('?')[0]); if(url==='/') url='/index.html'; if(url==='/api-test'||url==='/api-test/') url='/api-test/index.html';
-  if(url.includes('..')) return json(res,400,{error:'bad_path'});
+  let url;try{url=servedPath??decodeURIComponent(req.url.split('?')[0]);}catch(_){return json(res,400,{error:'bad_path'});}
+  if(url==='/')url='/index.html';
+  if(url.includes('..')||!isPublicStaticPath(url))return json(res,404,{error:'not_found'});
   const file=path.join(ROOT,url);
-  fs.stat(file,(err,st)=>{if(err||!st.isFile())return json(res,404,{error:'not_found'});const ext=path.extname(file).toLowerCase();const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(file).pipe(res);});
+  if(!path.resolve(file).startsWith(path.resolve(ROOT)+path.sep))return json(res,404,{error:'not_found'});
+  fs.stat(file,(err,st)=>{
+    if(err||!st.isFile())return json(res,404,{error:'not_found'});
+    const ext=path.extname(file).toLowerCase(),isHtml=ext==='.html';
+    const headers={'Content-Type':STATIC_TYPES[ext],'Cache-Control':isHtml?'no-store':(STATIC_LONG_CACHE.has(ext)?'public, max-age=3600':'no-cache'),'Vary':'Accept-Encoding'};
+    if(!isHtml){
+      headers.ETag='W/"'+st.size.toString(16)+'-'+Math.floor(st.mtimeMs).toString(16)+'"';
+      if(req.headers['if-none-match']===headers.ETag){res.writeHead(304,headers);return res.end();}
+    }
+    const gz=STATIC_COMPRESSIBLE.has(ext)&&st.size>1024&&/\bgzip\b/.test(String(req.headers['accept-encoding']||''));
+    if(gz)headers['Content-Encoding']='gzip';
+    res.writeHead(200,headers);
+    if(req.method==='HEAD')return res.end();
+    const stream=fs.createReadStream(file);stream.on('error',()=>res.destroy());
+    if(gz)stream.pipe(zlib.createGzip()).pipe(res);else stream.pipe(res);
+  });
 }
 function emptyNotFound(res){res.writeHead(404,{'Cache-Control':'no-store'});res.end();}
 function redirect(res,location){res.writeHead(302,{'Location':location,'Cache-Control':'no-store'});res.end();}
@@ -1230,20 +1370,34 @@ function managementTransaction(row,userId,actor,now,currency=row.currency||'USDT
   return {id:makeTxId(),userId,type,amount,currency:currency==='TRY'?'TRY':'USDT',network:String(row.network||'').trim().slice(0,30)||null,status,createdAt,txHash:null,requestedAmount:amount,receivedAmount:null,decisionBy:status==='approved'?actor:null,decisionAt:status==='approved'?createdAt:null,isSynthetic:false,testRunId:null};
 }
 function currentBalance(u){return Number(u.balance||0);}
-async function requestCooldownRemaining(userId,type){
+async function requestCooldownRemaining(userId,type,knownTxs=null){
   const limits=await getRequestLimits(),duration=Number(limits[type==='deposit'?'depositCooldownSeconds':'withdrawalCooldownSeconds']||0)*1000;
   if(!duration)return 0;
   const key=String(userId)+':'+type,mem=Number(requestCooldowns.get(key)||0);
   const now=Date.now();
   if(mem>now)return mem-now;
-  const txs=await getTransactions();
+  const txs=knownTxs||await getTransactionsByUser(userId);
   const latest=txs.filter(x=>x.userId===userId && !x.isSynthetic && x.type===type && x.createdAt).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))[0];
   if(!latest)return 0;
   return Math.max(0,duration-(now-new Date(latest.createdAt).getTime()));
 }
 async function startRequestCooldown(userId,type){const limits=await getRequestLimits(),duration=Number(limits[type==='deposit'?'depositCooldownSeconds':'withdrawalCooldownSeconds']||0)*1000;if(duration)requestCooldowns.set(String(userId)+':'+type,Date.now()+duration);}
 
+let expiryLastRun=0,expiryRunning=null;
 async function refreshTransactionExpiry(){
+  if(!pool)return refreshTransactionExpiryLegacy();
+  const r=await pool.query("UPDATE transactions SET status='auto-rejected', decision_by=$1, decision_at=NOW() WHERE status='pending' AND expires_at IS NOT NULL AND expires_at<=NOW() RETURNING id",['system:auto-expiry']);
+  for(const row of r.rows)addAudit('transaction_auto_rejected','system',{transactionId:row.id,reason:'30_minute_expiry'});
+}
+function refreshTransactionExpiryThrottled(){
+  const now=Date.now();
+  if(expiryRunning)return expiryRunning;
+  if(now-expiryLastRun<1000)return Promise.resolve();
+  expiryLastRun=now;
+  expiryRunning=refreshTransactionExpiry().catch(e=>console.error('expiry_failed',e&&e.message)).finally(()=>{expiryRunning=null;});
+  return expiryRunning;
+}
+async function refreshTransactionExpiryLegacy(){
   const now=Date.now();
   const txs=await getTransactions();
   for(const tx of txs){
@@ -1264,12 +1418,14 @@ function isLocked(tx){return tx.lockedBy && tx.lockedAt && (Date.now()-new Date(
 function clearExpiredLock(tx){return tx.lockedBy && tx.lockedAt && (Date.now()-new Date(tx.lockedAt).getTime()) >= TX_CONTROL.lockMinutes*60000;}
 
 async function route(req,res){
+  applySecurityHeaders(res);
+  if(String(req.url||'').startsWith('/api/')&&req.url!=='/api/health'&&rateLimited(req,res,'api',1200,60000))return;
   if(req.method==='OPTIONS') return json(res,204,{});
   if(req.url==='/api/health' && req.method==='GET') return json(res,200,{ok:true,service:'ecpay-api',version:PACKAGE_VERSION});
   if(req.url==='/api/public/stats' && req.method==='GET')return json(res,200,await getPublicStats(),{'Cache-Control':'public, max-age=30'});
   if(new URL(req.url,'http://localhost').pathname==='/api/telegram/webhook'&&req.method==='POST'){
     const config=await getSupportTelegramConfig();
-    if(!config.botToken||!config.webhookSecret||req.headers['x-telegram-bot-api-secret-token']!==config.webhookSecret)return json(res,404,{ok:false});
+    if(!config.botToken||!config.webhookSecret||!constantTimeStringEqual(req.headers['x-telegram-bot-api-secret-token'],config.webhookSecret))return json(res,404,{ok:false});
     const update=await body(req,1e6),message=update.message||update.edited_message;
     const allowedChatIds=(config.chatIds||[]).map(String);
     if(!message?.chat?.id||!allowedChatIds.includes(String(message.chat.id)))return json(res,404,{ok:false});
@@ -1288,7 +1444,7 @@ async function route(req,res){
     }
     return json(res,200,{ok:true});
   }
-  await refreshTransactionExpiry();
+  if(String(req.url||'').startsWith('/api/'))await refreshTransactionExpiryThrottled();
   const requestPath=new URL(req.url,'http://localhost').pathname;
   const isStaffApi=requestPath==='/api/owner'||requestPath.startsWith('/api/owner/')||requestPath==='/api/admin'||requestPath.startsWith('/api/admin/');
   if(requestPath.startsWith('/api/')&&!isStaffApi&&!['/api/system/maintenance','/api/telegram/webhook'].includes(requestPath)&&!requestPath.startsWith('/api/partner/v1/')&&!requestPath.startsWith('/api/partner/sandbox/v1/')&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
@@ -1412,7 +1568,7 @@ async function route(req,res){
     const throttleKeys=loginThrottleKeys(req,'team',email),blocked=await rejectThrottledLogin(req,res,'team',email);if(blocked)return blocked;
     const account=(await getTeamAccounts()).find(item=>item.email.toLowerCase()===email);
     if(!account){await recordLoginFailure(throttleKeys);addAudit('team_login_failed',email||'unknown',{...requestAuditMeta(req),reason:'invalid_credentials'});return json(res,401,{error:'invalid_team_credentials'});}
-    if(!verifyPassword(password,account.passwordHash)){await recordLoginFailure(throttleKeys);addAudit('team_login_failed',email||'unknown',{...requestAuditMeta(req),reason:'invalid_credentials'});return json(res,401,{error:'invalid_team_credentials'});}
+    if(!(await verifyPasswordAsync(password,account.passwordHash))){await recordLoginFailure(throttleKeys);addAudit('team_login_failed',email||'unknown',{...requestAuditMeta(req),reason:'invalid_credentials'});return json(res,401,{error:'invalid_team_credentials'});}
     const accountRole=cleanTeamRole(account.accessRole);
     if(supportLogin&&accountRole!=='support_staff')return json(res,403,{error:'support_role_required'});
     if(!supportLogin&&accountRole==='support_staff')return json(res,403,{error:'support_login_required'});
@@ -1667,7 +1823,7 @@ async function route(req,res){
     if(!teamAdmin)return json(res,owner?403:401,{error:owner?'team_admin_only':'unauthorized'});
     const account=(await getTeamAccounts()).find(item=>item.id===teamAdmin.adminId);if(!account)return json(res,404,{error:'team_account_not_found'});
     const b=await body(req),currentPassword=String(b.currentPassword||''),newPassword=String(b.newPassword||'');
-    if(!verifyPassword(currentPassword,account.passwordHash))return json(res,401,{error:'current_password_invalid',message:'Mevcut şifre doğru değil.'});
+    if(!(await verifyPasswordAsync(currentPassword,account.passwordHash)))return json(res,401,{error:'current_password_invalid',message:'Mevcut şifre doğru değil.'});
     if(newPassword.length<12||newPassword.length>256)return json(res,400,{error:'invalid_team_password',message:'Yeni şifre 12–256 karakter arasında olmalı.'});
     if(newPassword===currentPassword||newPassword===ADMIN_PASSWORD)return json(res,400,{error:'weak_team_password',message:'Yeni şifre mevcut şifreden ve yönetici şifresinden farklı olmalı.'});
     const passwordHash=hashPassword(newPassword),now=new Date().toISOString();
@@ -2335,7 +2491,7 @@ async function route(req,res){
       if(pool)await pool.query(`UPDATE users SET ${assignments.join(',')} WHERE id=$${values.length}`,values);
       else{const db=readDb(),row=db.users.find(item=>item.id===id);if(!row)return json(res,404,{error:'user_not_found'});row.email=email;if(passwordChanged)row.passwordHash=values[1];writeDb(db);}
     }catch(error){if(error.code==='23505')return json(res,409,{error:'email_exists',message:'Bu e-posta başka bir üyeye ait.'});throw error;}
-    for(const [sessionToken,session] of sessions.entries())if(session.userId===id)sessions.delete(sessionToken);
+    await destroyUserSessions(id);
     addAudit('user_account_updated',admin.email,{userId:id,emailChanged,passwordChanged});
     return json(res,200,{ok:true,user:safeUser(await findUserById(id)),emailChanged,passwordChanged});
   }
@@ -2351,7 +2507,7 @@ async function route(req,res){
     if(!valid.includes(action))return json(res,400,{error:'invalid_security_action'});
     let status=u.securityStatus||'active', wf=!!u.withdrawalFrozen, df=!!u.depositFrozen;
     if(action==='suspend') status='suspended'; else if(action==='lock') status='locked'; else if(action==='withdrawal') wf=true; else if(action==='withdrawal_restore') wf=false; else if(action==='deposit') df=true; else if(action==='deposit_restore') df=false; else if(action==='restore'){status='active';wf=false;df=false;}
-    if(action==='sessions'||action==='lock'||action==='suspend'){for(const [t,ss] of sessions.entries()) if(ss.userId===id) sessions.delete(t);}
+    if(action==='sessions'||action==='lock'||action==='suspend'){await destroyUserSessions(id);}
     const now=new Date().toISOString();
     if(pool){
       if(action==='2fa') await pool.query('UPDATE users SET totp_secret=NULL,two_factor_enabled=false WHERE id=$1',[id]);
@@ -2913,39 +3069,46 @@ async function route(req,res){
   if(req.url.startsWith('/api/auth/check-username') && req.method==='GET'){
     const q=new URL(req.url,'http://localhost').searchParams; const username=String(q.get('username')||'').trim().toLowerCase().replace(/^@/,'');
     if(!/^[a-z0-9_]{3,20}$/.test(username)) return json(res,200,{available:false,valid:false,error:'invalid_username'});
-    const users=await getUsers(); return json(res,200,{available:!users.some(u=>String(u.username||'').toLowerCase()===username),valid:true});
+    if(rateLimited(req,res,'check-username',40,60000))return; return json(res,200,{available:!(await usernameTaken(username)),valid:true});
   }
   if(req.url==='/api/auth/register' && req.method==='POST'){
+    if(rateLimited(req,res,'register',10,3600000))return;
     const b=await body(req); const first=String(b.firstName||'').trim(); const last=String(b.lastName||'').trim(); const username=String(b.username||'').trim().toLowerCase().replace(/^@/,''); const email=String(b.email||'').trim().toLowerCase(); const phone=normalizePhone(b.phone); const password=String(b.password||''); const referralCode=String(b.referralCode||'').trim().toUpperCase();
     if(first.length<2 || last.length<2) return json(res,400,{error:'invalid_name'});
     if(!/^[a-z0-9_]{3,20}$/.test(username)) return json(res,400,{error:'invalid_username'});
     if(!validEmail(email)) return json(res,400,{error:'invalid_email'});
     if(!validPhone(phone)) return json(res,400,{error:'invalid_phone',message:'Telefon +90XXXXXXXXXX formatında olmalı.'});
     if(password.length<8) return json(res,400,{error:'weak_password'});
-    const users=await getUsers();
-    if(users.some(u=>u.email.toLowerCase()===email)) return json(res,409,{error:'email_exists'});
-    if(users.some(u=>normalizePhone(u.phone)===phone)) return json(res,409,{error:'phone_exists'});
-    if(users.some(u=>String(u.username||'').toLowerCase()===username)) return json(res,409,{error:'username_exists',message:'Bu kullanıcı adı zaten kullanılıyor.'});
-    const user={id:makeUserId(users),firstName:first,lastName:last,username,email,phone,passwordHash:hashPassword(password),role:'user',balance:0,referralEarnings:0,referralCode:`SAFE-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,twoFactorEnabled:false,phoneVerified:false,emailVerified:false,createdAt:new Date().toISOString()};
+    const clash=await findRegistrationConflict(email,phone,username);
+    if(clash==='email') return json(res,409,{error:'email_exists'});
+    if(clash==='phone') return json(res,409,{error:'phone_exists'});
+    if(clash==='username') return json(res,409,{error:'username_exists',message:'Bu kullanıcı adı zaten kullanılıyor.'});
+    const user={id:await makeUniqueUserId(),firstName:first,lastName:last,username,email,phone,passwordHash:await hashPasswordAsync(password),role:'user',balance:0,referralEarnings:0,referralCode:`SAFE-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,twoFactorEnabled:false,phoneVerified:false,emailVerified:false,createdAt:new Date().toISOString()};
     if(referralCode) user.referredBy=referralCode;
-    await insertUser(user);
-    const t=token(); sessions.set(t,{userId:user.id,expires:Date.now()+TTL});
+    try{await insertUser(user);}catch(error){if(error&&error.code==='23505')return json(res,409,{error:'account_exists',message:'Bu bilgilerle bir hesap zaten mevcut.'});throw error;}
+    const t=await createMemberSession(user.id);
     return json(res,201,{token:t,user:safeUser(user),expiresIn:TTL/1000});
   }
 
   if(req.url==='/api/auth/login' && req.method==='POST'){
     const b=await body(req); const identifier=String(b.email||b.phone||'').trim(); const password=String(b.password||'');
     const throttleKeys=loginThrottleKeys(req,'member',identifier),blocked=await rejectThrottledLogin(req,res,'member',identifier);if(blocked)return blocked;
-    const users=await getUsers();
     const normalized=normalizePhone(identifier);
     const loginName=identifier.toLowerCase().replace(/^@/,'');
-    const u=users.find(x=>String(x.email||'').toLowerCase()===loginName || normalizePhone(x.phone)===normalized || String(x.username||'').toLowerCase()===loginName);
-    const valid=u && verifyPassword(password,u.passwordHash);
+    const u=await findUserForLogin(loginName,normalized);
+    const passwordOk=await verifyPasswordAsync(password,u?u.passwordHash:DUMMY_PASSWORD_HASH);
+    const valid=!!u&&passwordOk;
     if(!valid){await recordLoginFailure(throttleKeys);return json(res,401,{error:'invalid_credentials'});}
     if(u.securityStatus==='locked') return json(res,403,{error:'account_locked',message:'Hesabınız güvenlik nedeniyle kilitlenmiştir.'});
     if(u.securityStatus==='suspended') return json(res,403,{error:'account_suspended',message:'Hesabınız yönetici tarafından askıya alınmıştır.'});
+    if(u.twoFactorEnabled&&u.totpSecret){
+      const code=String(b.code||b.totp||'').replace(/\s+/g,'');
+      if(!code)return json(res,401,{error:'2fa_required',twoFactorRequired:true,message:'Hesabınızda iki adımlı doğrulama açık. Doğrulama kodunu girin.'});
+      const codeOk=/^\d{6}$/.test(code)&&await consumeLoginTotp(u.totpSecret,'member:'+u.id,code);
+      if(!codeOk){await recordLoginFailure(throttleKeys);return json(res,401,{error:'invalid_2fa_code',message:'Doğrulama kodu hatalı veya süresi dolmuş.'});}
+    }
     await clearAccountLoginFailures(throttleKeys);
-    const t=token(); sessions.set(t,{userId:u.id,expires:Date.now()+TTL});
+    const t=await createMemberSession(u.id);
     return json(res,200,{token:t,user:safeUser(u),expiresIn:TTL/1000});
   }
 
@@ -2986,7 +3149,7 @@ async function route(req,res){
           const newHash=hashPassword(newPassword);
           if(pool) await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2',[newHash,u.id]);
           else { const db=readDb(); const row=db.users.find(x=>x.id===u.id); if(row){ row.passwordHash=newHash; writeDb(db); } }
-          for(const [t,s] of sessions.entries()) if(s.userId===u.id) sessions.delete(t); // force re-login everywhere
+          await destroyUserSessions(u.id); // force re-login everywhere
           addAudit('password_reset_completed','system',{userId:u.id});
         }
         passwordResetCodes.delete(email);
@@ -2997,7 +3160,7 @@ async function route(req,res){
     return json(res,400,{error:'unknown_action'});
   }
 
-  const uid=auth(req);
+  const uid=await auth(req);
   if(req.url==='/api/support/tickets' && req.method==='GET'){
     if(!uid)return json(res,401,{error:'unauthorized'});
     if(pool){const r=await pool.query('SELECT id,user_id AS "userId",subject,status,created_at AS "createdAt",updated_at AS "updatedAt" FROM support_tickets WHERE user_id=$1 ORDER BY updated_at DESC',[uid]);const ids=r.rows.map(x=>x.id);const m=ids.length?await pool.query('SELECT id,ticket_id AS "ticketId",sender_role AS "senderRole",sender_id AS "senderId",message,attachments,created_at AS "createdAt" FROM support_messages WHERE ticket_id=ANY($1::text[]) ORDER BY created_at',[ids]):{rows:[]};const byId=new Map();for(const msg of m.rows){if(!byId.has(msg.ticketId))byId.set(msg.ticketId,[]);byId.get(msg.ticketId).push(msg);}return json(res,200,{tickets:r.rows.map(x=>({...x,messages:byId.get(x.id)||[]}))});}
@@ -3036,15 +3199,16 @@ async function route(req,res){
     if(!uid)return json(res,401,{error:'unauthorized'}); const u=await findUserById(uid); return json(res,200,{user:safeUser(u)});
   }
   if(req.url==='/api/auth/change-password' && req.method==='POST'){
+    if(uid&&rateLimited(req,res,'change-password',10,900000,uid))return;
     if(!uid)return json(res,401,{error:'unauthorized'});
     const b=await body(req),currentPassword=String(b.currentPassword||''),newPassword=String(b.newPassword||'');
     if(newPassword.length<8)return json(res,400,{error:'weak_password',message:'Yeni şifre en az 8 karakter olmalı.'});
     const user=await findUserById(uid);
-    if(!user||!verifyPassword(currentPassword,user.passwordHash))return json(res,403,{error:'invalid_current_password',message:'Mevcut şifre hatalı.'});
-    const passwordHash=hashPassword(newPassword);
+    if(!user||!(await verifyPasswordAsync(currentPassword,user.passwordHash)))return json(res,403,{error:'invalid_current_password',message:'Mevcut şifre hatalı.'});
+    const passwordHash=await hashPasswordAsync(newPassword);
     if(pool)await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2',[passwordHash,uid]);
     else{const db=readDb(),row=db.users.find(x=>x.id===uid);if(!row)return json(res,404,{error:'user_not_found'});row.passwordHash=passwordHash;writeDb(db);}
-    addAudit('user_password_changed',uid,{});
+    await destroyUserSessions(uid,String(req.headers.authorization||'').replace(/^Bearer /,''));addAudit('user_password_changed',uid,{});
     return json(res,200,{ok:true});
   }
   if(req.url==='/api/referrals' && req.method==='GET'){
@@ -3197,7 +3361,7 @@ async function route(req,res){
     if(!uid)return json(res,401,{error:'unauthorized'});
     const b=await body(req),amount=Number(b.amount),network=String(b.network||'').toUpperCase(),txHash=String(b.txHash||'').trim(),depositSettings=await getDepositSettings(),currentUser=await findUserById(uid),requestKey=getRequestKey(req,b)||`AUTO-${crypto.randomUUID()}`;
     if(currentUser?.securityStatus==='locked'||currentUser?.securityStatus==='suspended'||currentUser?.depositFrozen)return json(res,403,{error:'deposits_blocked',message:'Yatırım talepleri güvenlik nedeniyle geçici olarak dondurulmuştur.'});
-    if(requestKey){const existingKey=(await getTransactions()).find(x=>x.requestKey===requestKey && x.userId===uid); if(existingKey)return json(res,200,{ok:true,idempotent:true,transaction:safeTransaction(existingKey)});}
+    if(requestKey){const existingKey=(await getTransactionsByUser(uid)).find(x=>x.requestKey===requestKey); if(existingKey)return json(res,200,{ok:true,idempotent:true,transaction:safeTransaction(existingKey)});}
     if(!isValidWalletNetwork(network))return json(res,400,{error:'invalid_network'});
     const intent=await getDepositIntent(String(b.intentId||''),uid);
     const currency=String(intent?.currency||'').toUpperCase();
@@ -3243,41 +3407,70 @@ async function route(req,res){
     if(!uid)return json(res,401,{error:'unauthorized'});
     const b=await body(req),amount=Number(b.amount),network=String(b.network||'').toUpperCase(),address=String(b.address||'').trim(),companyName=String(b.companyName||'').trim().slice(0,80),u=await findUserById(uid),currency=u?.balanceCurrency==='TRY'?'TRY':'USDT',requestKey=getRequestKey(req,b)||`AUTO-${crypto.randomUUID()}`;
     if(u?.securityStatus==='locked'||u?.securityStatus==='suspended'||u?.withdrawalFrozen)return json(res,403,{error:'withdrawals_blocked',message:'Çekim talepleri güvenlik nedeniyle geçici olarak dondurulmuştur.'});
-    if(requestKey){const existingKey=(await getTransactions()).find(x=>x.requestKey===requestKey && x.userId===uid); if(existingKey)return json(res,200,{ok:true,idempotent:true,transaction:safeTransaction(existingKey)});}
+    if(requestKey){const existingKey=(await getTransactionsByUser(uid)).find(x=>x.requestKey===requestKey); if(existingKey)return json(res,200,{ok:true,idempotent:true,transaction:safeTransaction(existingKey)});}
     const minimum=10;
     if(!Number.isFinite(amount)||amount<minimum)return json(res,400,{error:'invalid_amount',message:`Minimum çekim ${minimum.toLocaleString('tr-TR',{maximumFractionDigits:2})} ${currency}.`});
     if(currency==='TRY'?network!=='BANK':!isValidNetwork(network))return json(res,400,{error:'invalid_network',message:currency==='TRY'?'TRY bakiyesi banka IBAN’ına çekilebilir.':'USDT bakiyesi için TRC20 veya ERC20 ağı seçin.'});
     if(!isValidAddress(network,address))return json(res,400,{error:network==='BANK'?'invalid_iban':'invalid_address',message:network==='BANK'?'Türkiye IBAN’ını kontrol edin.':'Cüzdan adresi seçilen ağ ile uyumlu değil.'});
     const configuredCompanies=await getWithdrawalCompanies();if(configuredCompanies.length&&!configuredCompanies.includes(companyName))return json(res,400,{error:'invalid_withdrawal_company',message:'Çekim talebi için listeden bir firma seçin.'});
-    if(amount>currentBalance(u))return json(res,400,{error:'insufficient_balance'});
-    const pending=(await getTransactions()).filter(x=>x.userId===uid&&x.type==='withdrawal'&&x.status==='pending').reduce((a,x)=>a+Number(x.amount||0),0);
-    if(amount+pending>currentBalance(u))return json(res,400,{error:'insufficient_available_balance'});
-    const cooldown=await requestCooldownRemaining(uid,'withdrawal');
-    if(cooldown>0)return json(res,429,{error:'request_cooldown',cooldownSeconds:Math.ceil(cooldown/1000),message:'Yeni çekim talebi için '+Math.ceil(cooldown/1000)+' saniye beklemelisiniz.'});
-    await startRequestCooldown(uid,'withdrawal');
     const createdAt=new Date(); const tx={id:makeTxId(),userId:uid,type:'withdrawal',amount,requestedAmount:amount,receivedAmount:null,currency,network,status:'pending',createdAt:createdAt.toISOString(),txHash:null,address,companyName:companyName||null,requestKey,expiresAt:new Date(createdAt.getTime()+TX_CONTROL.autoRejectMinutes*60000).toISOString()};
     await reserveNewWithdrawal(tx);
-    await insertTransaction(tx); addAudit('withdrawal_request',uid,{transactionId:tx.id,amount,network,companyName:companyName||null});
+    if(pool){
+      // Balance, pending total, cooldown and insert run under a row lock on the user so parallel requests cannot overdraw.
+      const client=await pool.connect();let early=null;
+      try{
+        await client.query('BEGIN');
+        const locked=await client.query('SELECT balance,security_status AS "securityStatus",withdrawal_frozen AS "withdrawalFrozen" FROM users WHERE id=$1 FOR UPDATE',[uid]);
+        const row=locked.rows[0];
+        if(!row||row.securityStatus==='locked'||row.securityStatus==='suspended'||row.withdrawalFrozen)early={status:403,payload:{error:'withdrawals_blocked',message:'Çekim talepleri güvenlik nedeniyle geçici olarak dondurulmuştur.'}};
+        else{
+          const mine=await getTransactionsByUser(uid,client),replay=mine.find(x=>x.requestKey===requestKey),balance=Number(row.balance||0);
+          if(replay)early={status:200,payload:{ok:true,idempotent:true,transaction:safeTransaction(replay)}};
+          else if(amount>balance)early={status:400,payload:{error:'insufficient_balance'}};
+          else{
+            const pendingTotal=mine.filter(x=>x.type==='withdrawal'&&x.status==='pending').reduce((a,x)=>a+Number(x.amount||0),0);
+            if(amount+pendingTotal>balance)early={status:400,payload:{error:'insufficient_available_balance'}};
+            else{
+              const cooldown=await requestCooldownRemaining(uid,'withdrawal',mine);
+              if(cooldown>0)early={status:429,payload:{error:'request_cooldown',cooldownSeconds:Math.ceil(cooldown/1000),message:'Yeni çekim talebi için '+Math.ceil(cooldown/1000)+' saniye beklemelisiniz.'}};
+              else await insertTransaction(tx,client);
+            }
+          }
+        }
+        await client.query(early?'ROLLBACK':'COMMIT');
+      }catch(error){try{await client.query('ROLLBACK');}catch(_){}throw error;}finally{client.release();}
+      if(early)return json(res,early.status,early.payload);
+      await startRequestCooldown(uid,'withdrawal');
+    }else{
+      if(amount>currentBalance(u))return json(res,400,{error:'insufficient_balance'});
+      const pending=(await getTransactionsByUser(uid)).filter(x=>x.type==='withdrawal'&&x.status==='pending').reduce((a,x)=>a+Number(x.amount||0),0);
+      if(amount+pending>currentBalance(u))return json(res,400,{error:'insufficient_available_balance'});
+      const cooldown=await requestCooldownRemaining(uid,'withdrawal');
+      if(cooldown>0)return json(res,429,{error:'request_cooldown',cooldownSeconds:Math.ceil(cooldown/1000),message:'Yeni çekim talebi için '+Math.ceil(cooldown/1000)+' saniye beklemelisiniz.'});
+      await startRequestCooldown(uid,'withdrawal');
+      await insertTransaction(tx);
+    }
+    addAudit('withdrawal_request',uid,{transactionId:tx.id,amount,network,companyName:companyName||null});
     return json(res,201,{ok:true,transaction:safeTransaction(tx),requestKey,message:'Çekim talebi alındı. Yeni talep oluşturabilirsiniz; her talep ayrı işlem ID ile kaydedilir.'});
   }
 
   if(req.url==='/api/transactions' && req.method==='GET'){
-    if(!uid)return json(res,401,{error:'unauthorized'}); const tx=(await getTransactions()).filter(x=>x.userId===uid); return json(res,200,{transactions:tx.map(safeTransaction)});
+    if(!uid)return json(res,401,{error:'unauthorized'}); const tx=await getTransactionsByUser(uid); return json(res,200,{transactions:tx.map(safeTransaction)});
   }
   if(req.url==='/api/ledger' && req.method==='GET'){
     if(!uid)return json(res,401,{error:'unauthorized'}); return json(res,200,{ledger:(await getLedger(uid)).map(safeLedgerEntry)});
   }
   if(req.url==='/api/security/2fa/setup' && req.method==='POST'){
-    if(!uid)return json(res,401,{error:'unauthorized'}); const u=await findUserById(uid); const secret=base32Encode(crypto.randomBytes(20));
+    if(!uid)return json(res,401,{error:'unauthorized'}); if(rateLimited(req,res,'2fa',10,900000,uid))return; const u=await findUserById(uid); if(u?.twoFactorEnabled)return json(res,409,{error:'2fa_already_enabled',message:'İki adımlı doğrulama zaten açık. Yeniden kurmak için önce mevcut kodla kapatın.'}); const secret=base32Encode(crypto.randomBytes(20));
     if(pool)await pool.query('UPDATE users SET totp_secret=$1,two_factor_enabled=false WHERE id=$2',[secret,uid]); else{const db=readDb();const x=db.users.find(x=>x.id===uid);if(x){x.totpSecret=secret;x.twoFactorEnabled=false;writeDb(db);}}
-    return json(res,200,{ok:true,secret,otpauth:`otpauth://totp/EC PAY:${encodeURIComponent(u.email)}?secret=${secret}&issuer=EC PAYS`});
+    return json(res,200,{ok:true,secret,otpauth:`otpauth://totp/EC%20PAYS:${encodeURIComponent(u.email)}?secret=${secret}&issuer=EC%20PAYS`});
   }
   if(req.url==='/api/security/2fa/verify' && req.method==='POST'){
-    if(!uid)return json(res,401,{error:'unauthorized'}); const b=await body(req); const u=await findUserById(uid); if(!u?.totpSecret)return json(res,400,{error:'setup_required'}); if(!verifyTotp(u.totpSecret,b.code))return json(res,400,{error:'invalid_code'});
+    if(!uid)return json(res,401,{error:'unauthorized'}); if(rateLimited(req,res,'2fa',10,900000,uid))return; const b=await body(req); const u=await findUserById(uid); if(!u?.totpSecret)return json(res,400,{error:'setup_required'}); if(!verifyTotp(u.totpSecret,b.code))return json(res,400,{error:'invalid_code'});
     if(pool)await pool.query('UPDATE users SET two_factor_enabled=true WHERE id=$1',[uid]); else{const db=readDb();const x=db.users.find(x=>x.id===uid);if(x){x.twoFactorEnabled=true;writeDb(db);}} return json(res,200,{ok:true,enabled:true});
   }
   if(req.url==='/api/security/2fa/disable' && req.method==='POST'){
-    if(!uid)return json(res,401,{error:'unauthorized'}); const b=await body(req); const u=await findUserById(uid); if(!u?.totpSecret || !verifyTotp(u.totpSecret,b.code))return json(res,400,{error:'invalid_code'});
+    if(!uid)return json(res,401,{error:'unauthorized'}); if(rateLimited(req,res,'2fa',10,900000,uid))return; const b=await body(req); const u=await findUserById(uid); if(!u?.totpSecret || !(await consumeLoginTotp(u.totpSecret,'member-disable:'+uid,String(b.code||''))))return json(res,400,{error:'invalid_code'});
     if(pool)await pool.query('UPDATE users SET two_factor_enabled=false WHERE id=$1',[uid]); else{const db=readDb();const x=db.users.find(x=>x.id===uid);if(x){x.twoFactorEnabled=false;writeDb(db);}} return json(res,200,{ok:true,enabled:false});
   }
   if(req.url==='/api/kyc/status' && req.method==='GET'){
@@ -3288,8 +3481,8 @@ async function route(req,res){
     if(pool)await pool.query("UPDATE users SET kyc_status='pending',kyc_name=$1,kyc_submitted_at=$2 WHERE id=$3",[name,submittedAt,uid]); else{const db=readDb();const x=db.users.find(x=>x.id===uid);if(x){x.kycStatus='pending';x.kycName=name;x.kycSubmittedAt=submittedAt;writeDb(db);}} return json(res,200,{ok:true,status:'pending',submittedAt});
   }
   if(req.url==='/api/auth/logout' && req.method==='POST'){
-    const h=req.headers.authorization||''; if(h.startsWith('Bearer '))sessions.delete(h.slice(7)); return json(res,200,{ok:true});
+    const h=req.headers.authorization||''; if(h.startsWith('Bearer '))await destroyMemberSession(h.slice(7)); return json(res,200,{ok:true});
   }
   return sendFile(req,res);
 }
-pgInit().then(()=>http.createServer((req,res)=>route(req,res).catch(e=>{console.error(e);if(e?.message==='support_attachment_invalid')return json(res,400,{error:'support_attachment_invalid',message:'Ek dosya PDF, PNG veya JPG olmalı; toplam boyut en fazla 4 MB olabilir.'});if(e?.statusCode===413)return json(res,413,{error:'payload_too_large',message:'Gönderilen veri boyutu sınırı aşıyor.'});const path=String(req.url||'');if(path.startsWith('/api/support/tickets'))return json(res,500,{error:'support_persistence_failed',message:'Destek mesajı kaydedilemedi. Sunucu bağlantısını kontrol edip tekrar deneyin.'});json(res,500,{error:'server_error'})})).listen(PORT,'0.0.0.0',()=>console.log(`EC PAYS v${PACKAGE_VERSION} running: http://localhost:${PORT}`))).catch(e=>{console.error('DB init failed',e);process.exit(1)});
+pgInit().then(()=>http.createServer((req,res)=>route(req,res).catch(e=>{console.error(e);if(res.headersSent){try{res.end();}catch(_){}return;}if(e?.message==='support_attachment_invalid')return json(res,400,{error:'support_attachment_invalid',message:'Ek dosya PDF, PNG veya JPG olmalı; toplam boyut en fazla 4 MB olabilir.'});if(e?.statusCode===413)return json(res,413,{error:'payload_too_large',message:'Gönderilen veri boyutu sınırı aşıyor.'});const path=String(req.url||'');if(path.startsWith('/api/support/tickets'))return json(res,500,{error:'support_persistence_failed',message:'Destek mesajı kaydedilemedi. Sunucu bağlantısını kontrol edip tekrar deneyin.'});json(res,500,{error:'server_error'})})).listen(PORT,'0.0.0.0',()=>console.log(`EC PAYS v${PACKAGE_VERSION} running: http://localhost:${PORT}`))).catch(e=>{console.error('DB init failed',e);process.exit(1)});
