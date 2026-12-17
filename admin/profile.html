@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="tr">
-<head><link rel="icon" type="image/svg+xml" href="../assets/ecpay-mark-admin.svg?v=20261210.3">
+<head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>EC PAYS — Ekip Profili ve Ayarlar</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261212.2"><link rel="stylesheet" href="admin.css?v=20261213.4">
-  <script src="admin.js?v=20261213.4"></script><script src="admin-api.js?v=20261130.1"></script>
+  <title>SafePays — Ekip Profili ve Ayarlar</title>
+  <link rel="stylesheet" href="../assets/styles.css?v=20261130.6"><link rel="stylesheet" href="admin.css?v=20261203.1">
+  <script src="admin.js?v=20261202.7"></script><script src="admin-api.js?v=20261130.1"></script>
 </head>
 <body class="admin-body dark-theme">
 <div class="admin-layout">
-  <aside class="admin-side"><a class="logo" href="team-dashboard.html"><img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.3" alt=""><span class="admin-brand-wordmark">EC <span>PAYS</span></span></a>
+  <aside class="admin-side"><a class="logo" href="team-dashboard.html"><img class="admin-brand-mark" src="../assets/safepays-mark.png?v=2" alt=""><span class="admin-brand-wordmark">Safe<span>Pays</span></span></a>
     <nav class="admin-nav" aria-label="Ekip menüsü">
       <div class="admin-nav-group-title">GENEL</div><a href="team-dashboard.html"><span>⌂</span><span>Genel Bakış</span></a>
       <div class="admin-nav-group-title">İŞLEMLER</div><a href="requests.html"><span>◷</span><span>Bekleyen İşlemler</span></a><a href="requests.html?type=withdrawal"><span>▣</span><span>Çekim Havuzu</span></a><a href="history.html?status=approved"><span>✓</span><span>Onaylanan İşlemler</span></a><a href="history.html?status=rejected"><span>×</span><span>Reddedilen İşlemler</span></a>
       <div class="admin-nav-group-title">FİNANS</div><a href="reconciliation.html"><span>⇄</span><span>Mutabakat</span></a><a href="reports.html"><span>▥</span><span>Raporlar</span></a><a href="wallet-addresses.html"><span>▣</span><span>Cüzdan Hesapları</span></a>
-      <div class="admin-nav-group-title">HESAP</div><a href="profile.html" class="active"><span>♙</span><span>Hesap ve Güvenlik</span></a>
+      <div class="admin-nav-group-title">HESAP</div><a href="profile.html"><span>♙</span><span>Profilim</span></a><a href="#security" class="active"><span>⚙</span><span>Ayarlar</span></a>
     </nav>
   </aside>
   <main class="admin-main team-settings-page">
-    <div class="admin-head"><div><div class="admin-muted">EKİP HESABI</div><h1>Hesap ve Güvenlik</h1><p class="admin-muted">Oturum bilgilerinizi, giriş güvenliğinizi ve yönetici bildirimlerinizi tek ekrandan yönetin.</p></div></div>
+    <div class="admin-head"><div><div class="admin-muted">EKİP HESABI</div><h1>Profil ve Ayarlar</h1><p class="admin-muted">Güvenlik tercihlerini yönetin veya Owner’a ekip adına bildirim gönderin.</p></div></div>
     <section class="admin-card team-settings-card"><h2>Oturum</h2><p id="adminIdentity">Hesap bilgileri yükleniyor…</p><p class="admin-muted">Şifre değiştirildiğinde güvenliğiniz için tüm ekip oturumları kapatılır.</p><button class="admin-btn dark" type="button" onclick="adminLogout()">Oturumu kapat</button></section>
     <section class="admin-card team-settings-card" id="security"><h2>Güvenlik</h2><p class="admin-muted">Giriş şifrenizi buradan değiştirebilirsiniz. İki faktörlü doğrulama anahtarı Owner tarafından yönetilir.</p>
       <form id="passwordChangeForm" class="team-settings-form">
@@ -45,7 +45,7 @@
 const settingsEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 adminFetch('/me').then(d=>{const a=d.admin||{};document.getElementById('adminIdentity').textContent=[a.displayName,a.email,a.currency].filter(Boolean).join(' · ')}).catch(()=>document.getElementById('adminIdentity').textContent='Yönetici oturumu alınamadı.');
 async function submitTeamIssue(category,description,imageData='',imageName='') {return adminFetch('/team/issues',{method:'POST',body:JSON.stringify({category,description,imageData,imageName})});}
-async function loadIssueHistory(){const host=document.getElementById('teamIssueHistory');try{const data=await adminFetch('/team/issues');const reports=data.reports||[];host.innerHTML=reports.length?reports.map(item=>`<article class="team-issue-history-item"><header><b>${settingsEsc(item.subject)}</b><small>${settingsEsc(item.status==='answered'?'Yönetici yanıtladı':'Yanıt bekliyor')} · ${item.createdAt?new Date(item.createdAt).toLocaleString('tr-TR'):''}</small></header><p>${settingsEsc(item.description)}</p>${item.reply?`<div class="team-issue-reply"><b>Yönetici yanıtı</b><p>${settingsEsc(item.reply)}</p></div>`:''}</article>`).join(''):'<div class="admin-muted">Henüz bildirim gönderilmedi.</div>';}catch(e){host.textContent='Bildirim geçmişi yüklenemedi.';}}
+async function loadIssueHistory(){const host=document.getElementById('teamIssueHistory');try{const data=await adminFetch('/team/issues');const reports=data.reports||[];host.innerHTML=reports.length?reports.map(item=>`<article class="team-issue-history-item"><header><b>${settingsEsc(item.subject)}</b><small>${settingsEsc(item.status==='answered'?'Owner yanıtladı':'Yanıt bekliyor')} · ${item.createdAt?new Date(item.createdAt).toLocaleString('tr-TR'):''}</small></header><p>${settingsEsc(item.description)}</p>${item.reply?`<div class="team-issue-reply"><b>Owner yanıtı · ${settingsEsc(item.repliedBy||'')}</b><p>${settingsEsc(item.reply)}</p></div>`:''}</article>`).join(''):'<div class="admin-muted">Henüz bildirim gönderilmedi.</div>';}catch(e){host.textContent='Bildirim geçmişi yüklenemedi.';}}
 loadIssueHistory();
 document.getElementById('passwordChangeForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,m=document.getElementById('passwordMessage'),data=Object.fromEntries(new FormData(f));m.textContent='';if(data.newPassword!==data.confirmPassword){m.textContent='Yeni şifreler birbiriyle aynı olmalı.';return;}try{const result=await adminFetch('/team/change-password',{method:'POST',body:JSON.stringify({currentPassword:data.currentPassword,newPassword:data.newPassword})});m.textContent=result.message||'Şifre değiştirildi. Yeniden giriş sayfasına yönlendiriliyorsunuz.';f.reset();setTimeout(()=>location.href='login.html',1600);}catch(err){m.textContent=err.message||'Şifre değiştirilemedi.';}});
 document.getElementById('twoFactorRequestForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,m=document.getElementById('twoFactorMessage'),description=new FormData(f).get('description');m.textContent='';try{const result=await submitTeamIssue('2FA sıfırlama isteği',description);m.textContent=`${result.message||'İstek Owner paneline gönderildi.'} Talep: ${result.report?.id||''}`;f.reset();loadIssueHistory();}catch(err){m.textContent=err.message||'İstek gönderilemedi.';}});
