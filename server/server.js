@@ -1629,7 +1629,6 @@ async function route(req,res){
   if ((req.method==='GET'||req.method==='HEAD') && /^\/(?:admin|assets)\/[\w.-]+\.(?:js|css|svg|png|jpe?g|webp|woff2?)$/i.test(requestedPage)) {
     return sendFile(req,res);
   }
-  if(req.method==='GET'&&!supportHome&&(staticPath==='/'||/\.html?$/i.test(staticPath))&&!staticPath.startsWith('/owner/')&&!staticPath.startsWith('/admin/')&&staticPath!=='/pay.html'&&!(await getMemberPagesAccess()).enabled)return emptyNotFound(res);
   if(pageRead&&staticPath.endsWith('.html')){
     if(staticPath.startsWith('/owner/')){
       if(owner&&staticPath==='/owner/login.html')return redirect(res,'/owner/dashboard.html');
@@ -1733,13 +1732,6 @@ async function route(req,res){
     const b=await body(req);if(typeof b.enabled!=='boolean')return json(res,400,{error:'invalid_team_company_visibility'});
     const settings=await saveTeamCompanyVisibility(b);addAudit('team_company_visibility_updated',owner.email,{enabled:settings.enabled});
     return json(res,200,{ok:true,settings});
-  }
-  if(new URL(req.url,'http://localhost').pathname==='/api/owner/member-pages-access'&&['GET','POST'].includes(req.method)){
-    if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
-    if(req.method==='GET')return json(res,200,{access:await getMemberPagesAccess()});
-    const b=await body(req);if(typeof b.enabled!=='boolean')return json(res,400,{error:'invalid_member_pages_access',message:'Üye sayfaları erişim durumunu seçin.'});
-    const access=await saveMemberPagesAccess(b.enabled);addAudit('member_pages_access_updated',owner.email,{enabled:access.enabled});
-    return json(res,200,{ok:true,access});
   }
   if(req.url==='/api/owner/team-accounts' && req.method==='GET'){
     if(!owner)return json(res,teamAdmin?403:401,{error:teamAdmin?'owner_only':'unauthorized'});
@@ -2883,13 +2875,6 @@ async function route(req,res){
     if(!admin)return json(res,401,{error:'unauthorized'});const ticketId=decodeURIComponent(adminSupportMatch[1]),b=await body(req),message=String(b.message||'').trim().slice(0,4000);if(!message)return json(res,400,{error:'empty_message'});
     if(pool){const client=await pool.connect();try{await client.query('BEGIN');const ticket=await client.query("SELECT id,subject,user_id AS \"userId\",assigned_support_id AS \"assignedSupportId\" FROM support_tickets WHERE id=$1 AND status<>'closed' FOR UPDATE",[ticketId]);if(!ticket.rows[0]){await client.query('ROLLBACK');return json(res,404,{error:'ticket_not_found'});}if(teamAdmin?.role==='support_staff'&&String(ticket.rows[0].assignedSupportId||'')!==String(teamAdmin.adminId)){await client.query('ROLLBACK');return json(res,403,{error:'support_ticket_not_assigned',message:'Bu talep başka bir destek hesabına atanmış.'});}const item={id:`MSG-${crypto.randomBytes(8).toString('hex').toUpperCase()}`,ticketId,senderRole:'admin',senderId:admin.email,message,attachments:[],createdAt:new Date().toISOString()};await client.query('INSERT INTO support_messages (id,ticket_id,sender_role,sender_id,message,attachments,created_at) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7)',[item.id,ticketId,item.senderRole,item.senderId,item.message,'[]',item.createdAt]);await client.query("UPDATE support_tickets SET status='open',updated_at=$1 WHERE id=$2",[item.createdAt,ticketId]);await client.query('COMMIT');addAudit('support_reply',admin.email,{ticketId});await forwardSupportMessageToTelegram({id:ticketId,subject:ticket.rows[0].subject,userId:ticket.rows[0].userId,userName:'Owner'},item);return json(res,201,{ok:true,message:item});}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}}
     const db=readDb(),ticket=(db.supportTickets||[]).find(x=>x.id===ticketId&&x.status!=='closed');if(!ticket)return json(res,404,{error:'ticket_not_found'});if(teamAdmin?.role==='support_staff'&&String(ticket.assignedSupportId||'')!==String(teamAdmin.adminId))return json(res,403,{error:'support_ticket_not_assigned',message:'Bu talep başka bir destek hesabına atanmış.'});const item={id:`MSG-${crypto.randomBytes(8).toString('hex').toUpperCase()}`,ticketId,senderRole:'admin',senderId:admin.email,message,attachments:[],createdAt:new Date().toISOString()};db.supportMessages=db.supportMessages||[];db.supportMessages.push(item);ticket.status='open';ticket.updatedAt=item.createdAt;writeDb(db);addAudit('support_reply',admin.email,{ticketId});await forwardSupportMessageToTelegram({...ticket,userName:'Owner'},item);return json(res,201,{ok:true,message:item});
-  }
-  if(req.url==='/api/admin/kyc' && req.method==='GET'){
-    if(!admin)return json(res,401,{error:'unauthorized'}); const users=await getUsers(); return json(res,200,{requests:users.filter(u=>isProductionUser(u)&&u.kycStatus==='pending').map(u=>({userId:u.id,name:u.kycName,email:u.email,submittedAt:u.kycSubmittedAt,status:u.kycStatus}))});
-  }
-  if(req.url==='/api/admin/kyc/decision' && req.method==='POST'){
-    if(!admin)return json(res,401,{error:'unauthorized'}); const b=await body(req); const id=String(b.userId||''); const decision=['approved','rejected'].includes(b.decision)?b.decision:null; if(!decision)return json(res,400,{error:'invalid_decision'});
-    if(pool)await pool.query('UPDATE users SET kyc_status=$1 WHERE id=$2',[decision,id]); else{const db=readDb();const u=db.users.find(x=>x.id===id);if(!u)return json(res,404,{error:'user_not_found'});u.kycStatus=decision;writeDb(db);} addAudit('kyc_decision',admin.email,{userId:id,decision}); return json(res,200,{ok:true,status:decision});
   }
   if(req.url==='/api/admin/transactions/assign-team' && req.method==='POST'){
     if(!owner)return json(res,403,{error:'owner_only'});
