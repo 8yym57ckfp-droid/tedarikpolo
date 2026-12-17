@@ -1,0 +1,24 @@
+/* v259 panel polish: owner/admin/support */
+.owner-heading{display:flex!important;align-items:center;gap:22px;}
+.owner-heading>img{width:88px!important;height:88px!important;flex:0 0 auto;filter:drop-shadow(0 0 18px rgba(168,85,247,.6));}
+.owner-heading>div{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.owner-heading .owner-wordmark{font-size:15px;letter-spacing:.32em;line-height:1;color:#d8b4fe;font-weight:800;}
+.owner-heading h1,#ownerOverviewTitle{font-size:clamp(34px,4.2vw,58px);line-height:1.08;margin:0;letter-spacing:-.02em;}
+.admin-head h1,.owner-heading h1,main>header h1{
+  background:linear-gradient(100deg,#f5f3ff 0%,#e9d5ff 30%,#ffffff 46%,#c084fc 54%,#f5f3ff 70%,#e9d5ff 100%);
+  background-size:260% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 0 16px rgba(192,132,252,.55));
+  animation:ppBurst .95s cubic-bezier(.2,1.5,.4,1) both,ppShine 3.4s linear .95s infinite;
+}
+@keyframes ppBurst{
+  0%{transform:scale(.35);opacity:0;filter:blur(12px) brightness(2.4)}
+  55%{transform:scale(1.09);opacity:1;filter:blur(0) brightness(1.5)}
+  100%{transform:scale(1);opacity:1;filter:drop-shadow(0 0 16px rgba(192,132,252,.55))}
+}
+@keyframes ppShine{0%{background-position:150% 0}100%{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.admin-head h1,.owner-heading h1,main>header h1{animation:none!important}}
+/* dashboard KPI cards: purple */
+html body.admin-body.owner-page .owner-summary-grid .owner-summary-card{background:linear-gradient(145deg,#7c3aed 0%,#5b21b6 100%)!important;border-color:#a78bfa!important;box-shadow:0 14px 34px rgba(124,58,237,.38)!important;}
+html body.admin-body.owner-page .owner-summary-grid .owner-summary-card small{color:#ede9fe!important;}
+html body.admin-body.owner-page .owner-summary-grid .owner-summary-card strong{color:#ffffff!important;}

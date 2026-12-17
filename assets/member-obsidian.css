@@ -396,7 +396,7 @@ html body.member-premium .side .logo::before {
   height:38px !important;
   border-radius:11px !important;
   color:transparent !important;
-  background:url("safepays-mark.png") center/contain no-repeat !important;
+  background:url("ecpay-mark-admin.svg") center/contain no-repeat !important;
   box-shadow:none !important;
 }
 html body.member-premium .avatar-sm,

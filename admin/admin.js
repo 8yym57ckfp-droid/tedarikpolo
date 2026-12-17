@@ -1,7 +1,25 @@
 // Admin UI is intentionally dark-only. Lock this before the page body renders.
-if(location.pathname.includes('/admin/')){document.documentElement.classList.add('admin-portal','dark-theme');try{localStorage.setItem('safepays-admin-theme','dark');}catch(_){}}
+// Reuse the already verified session profile immediately so navigation between
+// staff pages does not briefly show the generic "Team Admin" label. The server
+// guard still verifies the profile and replaces it with the authoritative value.
+try{
+  const cachedProfile=JSON.parse(sessionStorage.getItem('safepays_admin_session_profile')||'null');
+  if(cachedProfile?.displayName)document.documentElement.classList.add('admin-profile-ready');
+}catch(_){ }
+const isAdminPage=location.pathname.includes('/admin/')||location.pathname==='/support/login.html';
+if(isAdminPage){document.documentElement.classList.add('admin-portal','dark-theme');try{localStorage.setItem('safepays-admin-theme','dark');}catch(_){}}
 else if(location.pathname.includes('/owner/'))document.documentElement.classList.add('owner-portal');
-if(location.pathname.includes('/admin/')&&!/\/(?:team-dashboard|login)\.html$/i.test(location.pathname))document.documentElement.classList.add('team-blue-subpage');
+if(isAdminPage&&!/\/(?:team-dashboard|login)\.html$/i.test(location.pathname))document.documentElement.classList.add('team-blue-subpage');
+if(isAdminPage){
+  const replaceOwnerLabel=value=>String(value??'').replace(/\bowner\b/gi,'yönetici');
+  const updateOwnerLabels=root=>{
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
+    while((node=walker.nextNode())){if(node.parentElement?.closest('script,style,noscript'))continue;const next=replaceOwnerLabel(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;}
+    (root.matches?.('[title],[aria-label],[placeholder]')?[root]:[]).concat(Array.from(root.querySelectorAll?.('[title],[aria-label],[placeholder]')||[])).forEach(element=>{for(const attr of ['title','aria-label','placeholder'])if(element.hasAttribute(attr)){const current=element.getAttribute(attr),next=replaceOwnerLabel(current);if(next!==current)element.setAttribute(attr,next);}});
+  };
+  const observeOwnerLabels=()=>{const body=document.body;if(!body)return;updateOwnerLabels(body);new MutationObserver(records=>records.forEach(record=>{if(record.type==='characterData')updateOwnerLabels(record.target.parentElement||body);else record.addedNodes.forEach(node=>{if(node.nodeType===Node.ELEMENT_NODE)updateOwnerLabels(node);else if(node.nodeType===Node.TEXT_NODE){const next=replaceOwnerLabel(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;}});})).observe(body,{subtree:true,childList:true,characterData:true});};
+  if(document.body)observeOwnerLabels();else document.addEventListener('DOMContentLoaded',observeOwnerLabels,{once:true});
+}
 
 function formatTime(s){let m=Math.floor(s/60),sec=s%60;return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')}
 function tick(){document.querySelectorAll('.timer').forEach(el=>{let s=parseInt(el.dataset.seconds||'0');if(s>0)s--;el.dataset.seconds=s;el.textContent=s?formatTime(s):'Otomatik reddediliyor';el.classList.remove('timer-green','timer-yellow','timer-red');if(s>600)el.classList.add('timer-green');else if(s>300)el.classList.add('timer-yellow');else if(s>0)el.classList.add('timer-red');else{el.classList.add('timer-red');if(el.dataset.autored==='1'){el.textContent='Otomatik reddedildi'}}})}
@@ -15,7 +33,7 @@ window.transactionNetworkMarkup=function(transaction={}){
   if(isBank){
     const directory=window.SafePaysBankDirectory;
     const bank=directory?.getBank(address);
-    return bank?directory.logoMarkup(bank,'/assets/bank-logos/'): '<span class="bank-brand bank-brand-unknown"><span class="bank-brand-name">Banka IBAN</span></span>';
+    return bank?directory.logoMarkup(bank,'/assets/bank-logos/'): '<span class="bank-brand bank-brand-unknown" role="img" title="Banka IBAN" aria-label="Banka IBAN"><span class="bank-brand-name">Banka IBAN</span></span>';
   }
   if(network==='TRC20'||network==='ERC20')return `<span class="network-inline ${network==='TRC20'?'trc':'erc'}">${network==='TRC20'?'TRC-20':'ERC-20'}</span>`;
   return `<span class="network-text">${escape(transaction.network||'—')}</span>`;
@@ -119,12 +137,6 @@ window.copySupportTransactionDetails=async function(transaction,user={},team={})
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 
-// Add the client-side team theme preview tools after the team session is available.
-if(/\/admin\//.test(location.pathname)&&!/\/admin\/login\.html$/i.test(location.pathname)){
-  const loadTeamThemeEditor=()=>{if(typeof window.adminFetch!=='function')return;window.adminFetch('/me').then(()=>{if(document.getElementById('teamThemeEditorScript'))return;const script=document.createElement('script');script.id='teamThemeEditorScript';script.src='team-theme-editor.js?v=20261202.3';document.head.append(script);}).catch(()=>{});};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadTeamThemeEditor,{once:true});else loadTeamThemeEditor();
-}
-
 // Add a compact, ID-only copy action beside transaction IDs in every dynamically rendered panel.
 (function installTransactionIdCopy(){
   const selector='.txid,.overview-link,#transactionAuditRows td.mono,.finance-table tbody tr td:first-child strong';
@@ -159,10 +171,27 @@ if(/\/admin\//.test(location.pathname)&&!/\/admin\/login\.html$/i.test(location.
 })();
 
 function filterTable(){let q=(document.getElementById('search')?.value||'').toLowerCase();document.querySelectorAll('#requests tr').forEach((r,i)=>{if(i===0)return;r.style.display=r.innerText.toLowerCase().includes(q)?'':'none'})}
+function showTeamDepositToggleWarning(message){
+  let backdrop=document.getElementById('teamDepositWarningBackdrop');
+  if(!backdrop){
+    backdrop=document.createElement('div');backdrop.id='teamDepositWarningBackdrop';backdrop.className='team-deposit-warning-backdrop';backdrop.hidden=true;
+    backdrop.innerHTML='<section class="team-deposit-warning" role="alertdialog" aria-modal="true" aria-labelledby="teamDepositWarningTitle" aria-describedby="teamDepositWarningMessage"><div class="team-deposit-warning-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 21 20H3L12 3.5Z"/><path d="M12 9v5m0 2.5h.01"/></svg></div><p class="team-deposit-warning-kicker">YATIRIM ALIMI</p><h2 id="teamDepositWarningTitle">Yatırım alımı açılamadı</h2><p id="teamDepositWarningMessage" class="team-deposit-warning-message"></p><button type="button" class="team-deposit-warning-close">Anladım</button></section>';
+    document.body.appendChild(backdrop);
+    const close=()=>{backdrop.hidden=true;document.getElementById('teamInvestmentToggleShared')?.focus();};
+    backdrop.querySelector('.team-deposit-warning-close')?.addEventListener('click',close);
+    backdrop.addEventListener('click',event=>{if(event.target===backdrop)close();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!backdrop.hidden)close();});
+  }
+  const text=backdrop.querySelector('#teamDepositWarningMessage');if(text)text.textContent=String(message||'Yatırım alımı açılamadı. Lütfen teminat ve kapasite bilgilerinizi kontrol edin.');
+  backdrop.hidden=false;backdrop.querySelector('.team-deposit-warning-close')?.focus();
+}
+
 function setupSharedProfile(){
   const a=window.SafeAdmin?.current?.();
   if(!a) return;
   const isOwner=a.role==='Super Admin';
+  const isSupport=a.role==='Support Staff';
+  if(document.documentElement.classList.contains('support-portal')&&!isSupport)return;
   let head=document.querySelector('.admin-head') || document.querySelector('.team-head');
   if(!head){head=document.createElement('div');head.className='admin-head admin-shared-head';document.querySelector('.admin-main')?.prepend(head);}
   if(!head) return;
@@ -196,15 +225,23 @@ function setupSharedProfile(){
     if(dateCard) host.insertBefore(box,dateCard); else host.appendChild(box);
   }
 
-  if(!isOwner&&!document.getElementById('teamCashShared')){
+  if(!isOwner&&!isSupport&&!document.getElementById('teamCashShared')){
     const cash=document.createElement('section');cash.id='teamCashShared';cash.className='team-cash-shared';cash.setAttribute('aria-label','Ekip kasası canlı durumu');
     cash.innerHTML='<span class="team-cash-shared-status" id="teamCashSharedStatus"><i></i> Yatırım durumu alınıyor</span><span><small id="teamCashSharedAvailableLabel">Alınabilecek yatırım miktarı</small><b id="teamCashSharedAvailable">—</b><em id="teamCashSharedAvailableNote">Kullanılabilir kapasite</em></span>';
     const tools=document.getElementById('adminToolsShared');if(tools)head.insertBefore(cash,tools);else head.appendChild(cash);
     const refresh=async()=>{try{const r=await fetch('/api/admin/me',{credentials:'include',cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error('unavailable');const x=d.admin||{},currency=x.currency==='TRY'?'TRY':'USDT',money=n=>Number(n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+currency,total=Number(x.collateralTotal||0),unsecured=total<=0,active=x.acceptingDeposits===undefined?x.active!==false&&!x.depositsPaused&&!x.collateralPaused:!!x.acceptingDeposits,status=document.getElementById('teamCashSharedStatus');document.getElementById('teamCashSharedAvailable').textContent=money(unsecured?x.investmentCapacityAvailable:x.collateralAvailable);document.getElementById('teamCashSharedAvailableNote').textContent=unsecured?'Ödenmiş çeklerden kalan tutar':'Kalan teminat';status.dataset.state=active?'active':'paused';status.innerHTML='<i></i> Yatırım alımı '+(active?'aktif':'pasif');const profile=document.getElementById('adminCurrentUser'),label=profile?.querySelector('.team-profile-label b');if(label&&x.displayName){label.textContent=x.displayName;const cached=window.SafeAdmin?.current?.();if(cached)window.SafeAdmin.setSessionProfile({...cached,displayName:x.displayName,name:x.displayName});}}catch(_){const status=document.getElementById('teamCashSharedStatus');if(status){status.dataset.state='stale';status.innerHTML='<i></i> Durum güncellenemedi';}}};
-    refresh();if(!window.__teamCashSharedTimer)window.__teamCashSharedTimer=setInterval(refresh,15000);
+    refresh();window.addEventListener('team-investment-capacity-refresh',refresh);if(!window.__teamCashSharedTimer)window.__teamCashSharedTimer=setInterval(()=>{if(document.visibilityState==='visible')refresh();},3000);
   }
 
-  if(!isOwner){
+  if(!isOwner&&!isSupport&&!document.getElementById('teamWalletShared')){
+    const wallet=document.createElement('section');wallet.id='teamWalletShared';wallet.className='team-wallet-shared';wallet.setAttribute('aria-label','Etkin cüzdan sayısı');
+    wallet.innerHTML='<span class="team-wallet-shared-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h14.5A1.5 1.5 0 0 1 20 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-11Z"/><path d="M4 7.5V6a2 2 0 0 1 2-2h11"/><path d="M15.5 14h.01"/></svg></span><span><small>Aktif cüzdan</small><b id="teamWalletSharedCount">—</b></span>';
+    const cash=document.getElementById('teamCashShared'),tools=document.getElementById('adminToolsShared');if(cash)cash.after(wallet);else if(tools)head.insertBefore(wallet,tools);else head.appendChild(wallet);
+    const refreshWalletCount=async()=>{try{const response=await fetch('../api/admin/wallet-addresses',{credentials:'include',cache:'no-store'}),data=await response.json();if(!response.ok)throw new Error('wallet_count_unavailable');const count=(data.wallets||[]).filter(item=>item.active!==false).length;document.getElementById('teamWalletSharedCount').textContent=String(count);wallet.dataset.state='ready';}catch(_){wallet.dataset.state='stale';document.getElementById('teamWalletSharedCount').textContent='—';}};
+    refreshWalletCount();if(!window.__teamWalletSharedTimer)window.__teamWalletSharedTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshWalletCount();},10000);
+  }
+
+  if(!isOwner&&!isSupport){
     let control=document.getElementById('teamInvestmentControlShared');
     if(!control){
       control=document.createElement('div');control.id='teamInvestmentControlShared';control.className='team-investment-control-shared';control.innerHTML='<span>Yatırım alımı</span><button id="teamInvestmentToggleShared" class="team-investment-toggle-shared" type="button" role="switch" aria-checked="false" aria-label="Yatırım alımını aç veya kapat"><i></i></button>';
@@ -214,7 +251,7 @@ function setupSharedProfile(){
     const refreshToggle=async()=>{try{const r=await fetch('/api/admin/me',{credentials:'include',cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error('unavailable');const x=d.admin||{},active=x.acceptingDeposits===undefined?x.active!==false&&!x.depositsPaused&&!x.collateralPaused:!!x.acceptingDeposits;control.hidden=!x.allowSelfDisable;toggle.disabled=!x.allowSelfDisable;toggle.setAttribute('aria-checked',String(active));toggle.title=active?'Yatırım alımını durdur':'Yatırım alımını aç';const legacy=document.getElementById('selfDisableTeam');if(legacy)legacy.setAttribute('aria-checked',String(active));}catch(_){toggle.disabled=true;toggle.title='Durum alınamadı';}};
     if(!toggle.dataset.bound){
       toggle.dataset.bound='1';
-      toggle.addEventListener('click',async()=>{toggle.disabled=true;try{const r=await fetch('/api/admin/team/self-disable',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({depositsPaused:toggle.getAttribute('aria-checked')==='true'})}),data=await r.json();if(!r.ok)throw new Error(data.message||data.error||'Yatırım alım durumu değiştirilemedi');await refreshToggle();document.dispatchEvent(new CustomEvent('team-deposit-status-changed',{detail:data}));}catch(error){alert(error.message||'Yatırım alım durumu değiştirilemedi.');}finally{toggle.disabled=false;}});
+      toggle.addEventListener('click',async()=>{toggle.disabled=true;toggle.classList.add('is-loading');toggle.setAttribute('aria-busy','true');const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api/admin/team/self-disable',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({depositsPaused:toggle.getAttribute('aria-checked')==='true'}),signal:controller.signal}),data=await r.json();if(!r.ok)throw new Error(data.message||data.error||'Yatırım alım durumu değiştirilemedi');await refreshToggle();if(data.acceptingDeposits===false&&!data.depositsPaused){showTeamDepositToggleWarning('Yatırım alımı açılamadı. Ekibin kullanılabilir teminat kapasitesi bulunmuyor. Önce çekim ödeyerek kapasite oluşturun.');return;}document.dispatchEvent(new CustomEvent('team-deposit-status-changed',{detail:data}));}catch(error){showTeamDepositToggleWarning(error.name==='AbortError'?'Sunucu yanıtı zaman aşımına uğradı. Yatırım alım durumu değişmemiş olabilir; sayfayı yenileyip yeniden deneyin.':error.message||'Yatırım alım durumu değiştirilemedi.');await refreshToggle();}finally{clearTimeout(timeout);toggle.classList.remove('is-loading');toggle.removeAttribute('aria-busy');toggle.disabled=false;}});
     }
     // Remove the dashboard-only duplicate so the shared control is the single source of truth.
     document.getElementById('selfDisableTeamControl')?.remove();
@@ -253,10 +290,11 @@ function setupSharedProfile(){
       document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.classList.contains('open')){close();u.focus();}});
       menu.querySelector('.team-menu-logout').addEventListener('click',async()=>{
         const ownerPortal=location.pathname.includes('/owner/');
+        const supportPortal=!ownerPortal&&(location.pathname.includes('/support')||window.SafeAdmin?.current?.()?.role==='Support Staff');
         try{await fetch(ownerPortal?'../api/owner/logout':'../api/admin/logout',{method:'POST',credentials:'include'});}catch(_){}
         if(window.SafeAdmin?.clearSessionProfile)SafeAdmin.clearSessionProfile();
         localStorage.removeItem('safepays_portal');
-        location.href=ownerPortal?'../owner/login.html':'login.html';
+        location.href=ownerPortal?'../owner/login.html':supportPortal?'/support/login.html':'login.html';
       });
     }
   }
@@ -276,20 +314,22 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       const r=await fetch(ownerPortal?'../api/owner/me':'../api/admin/me',{credentials:'include',cache:'no-store'});
       if(!r.ok) return false;
       const d=await r.json();
-      const identity=ownerPortal?d.owner:d.admin;
-      if(ownerPortal?identity?.role!=='owner':identity?.role!=='team_admin')return false;
-      if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':'Team Admin',name:ownerPortal?'Super Admin':identity.displayName||'Admin Ekibi',permissions:identity.permissions});
+      const identity=ownerPortal?d.owner:d.admin,support=!ownerPortal&&identity?.role==='support_staff';
+      if(ownerPortal?identity?.role!=='owner':(!support&&identity?.role!=='team_admin'))return false;
+      document.documentElement.classList.toggle('support-portal',support);
+      if(window.SafeAdmin?.setSessionProfile)SafeAdmin.setSessionProfile({...identity,id:identity.id,email:identity.email,role:ownerPortal?'Super Admin':support?'Support Staff':'Team Admin',name:ownerPortal?'Super Admin':support?'Destek Ekibi':identity.displayName||'Admin Ekibi',displayName:identity.displayName||'',permissions:identity.permissions});
+      document.documentElement.classList.add('admin-profile-ready');
       return true;
     }catch(e){ return false; }
   }
   async function guard(){
     const path=location.pathname.split('/').pop()||'dashboard.html';
-    if(path==='login.html')return true;
+    if(path==='login.html'&&location.pathname!=='/support/login.html')return true;
     const serverOk=await verifyPortalSession();
     if(!serverOk){
       localStorage.removeItem('safepays_portal');
       if(window.SafeAdmin?.clearSessionProfile)SafeAdmin.clearSessionProfile();
-      location.replace('login.html?denied=1');return false;
+      location.replace((!ownerPortal&&(path.startsWith('support')||location.pathname==='/support/login.html')?'/support/login.html':'login.html')+'?denied=1');return false;
     }
     window.dispatchEvent(new Event('safepays:portal-ready'));
     return true;
@@ -298,7 +338,7 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
     let a=current();
     if(!ownerPortal){
       const brand=document.querySelector('.admin-side .logo');
-      if(brand){brand.href='team-dashboard.html';brand.innerHTML='<img class="admin-brand-mark" src="../assets/safepays-mark.png?v=2" alt=""><span class="admin-brand-wordmark">Safe<span>Pays</span></span>';}
+      if(brand){brand.href=location.pathname==='/support/login.html'||location.pathname.startsWith('/admin/support')?'/support/login.html':'team-dashboard.html';brand.innerHTML='<img class="admin-brand-mark" src="../assets/ecpay-mark-admin.svg?v=20261210.4" alt=""><span class="admin-brand-wordmark">EC <span>PAYS</span></span>';}
     }
     const icon=(name)=>{const paths={
       home:'<path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 10v10h13V10"/><path d="M9.5 20v-6h5v6"/>',
@@ -319,17 +359,22 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       back:'<path d="M10 6 4 12l6 6"/><path d="M4 12h16"/>'
     };return `<span class="nav-icon nav-icon-${name}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg></span>`};
     const staffItems=[
-      ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Profilim'],['profile.html#security','settings','Ayarlar']
+      ['team-dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['requests.html?type=withdrawal','wallet','Çekim Havuzu'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['profile.html','user','Hesap ve Güvenlik']
     ];
+    const supportItems=[['/support/login.html','team','Atanmış Ekipleri İzle'],
+      ['/support/login.html?view=pending','clock','Bekleyen İşlemler'],
+      ['/support/login.html?view=pool','wallet','Çekim Havuzu'],
+      ['/support/login.html?view=deposits','coins','Yatırımlar'],
+      ['/support/login.html?view=inbox','team','Bana Atanan Çekimler'],['support.html','news','Destek Talepleri'],['support-history.html','check','İşlem Geçmişi']];
     const ownerItems=[
       ['member-operations.html','user','Kullanıcılar'],
-      ['dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['withdrawal-pool.html','clock','Çekim Talepleri'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['support.html','news','Destek Talepleri'],['content.html','news','Site İçeriği'],['audit.html','shield','Audit Logları'],['settings.html','settings','Ayarlar'],['profile.html','user','Profilim']
+      ['dashboard.html','home','Genel Bakış'],['requests.html','clock','Bekleyen İşlemler'],['withdrawal-pool.html','clock','Çekim Talepleri'],['history.html?status=approved','check','Onaylanan İşlemler'],['history.html?status=rejected','x','Reddedilen İşlemler'],['reconciliation.html','handshake','Mutabakat'],['reports.html','chart','Raporlar'],['wallet-addresses.html','wallet','Cüzdan Hesapları'],['support.html','news','Destek Talepleri'],['audit.html','shield','Audit Logları'],['settings.html','settings','Ayarlar'],['profile.html','user','Profilim']
     ];
     const staffGroups=[
-      ['GENEL',[staffItems[0]]],['İŞLEMLER',staffItems.slice(1,5)],['FİNANS',staffItems.slice(5,8)],['HESAP',staffItems.slice(8)]
+      ['GENEL',staffItems.slice(0,1)],['İŞLEMLER',staffItems.slice(1,5)],['FİNANS',staffItems.slice(5,8)],['HESAP',staffItems.slice(8)]
     ];
     let isOwner=ownerPortal&&a?.role==='Super Admin';
-    const getItems=profile=>isOwner?ownerItems:staffItems.filter(([href])=>{
+    const getItems=profile=>isOwner?ownerItems:profile?.role==='Support Staff'?supportItems:staffItems.filter(([href])=>{
       const file=href.split('?')[0],permissions=profile?.permissions||{};
       if(['requests.html','withdrawal-pool.html','history.html'].includes(file))return permissions.transactions!==false;
       if(['reconciliation.html','reports.html'].includes(file))return permissions.reports!==false;
@@ -340,23 +385,27 @@ window.addEventListener('safepays:portal-ready',setupSharedProfile);
       const items=getItems(profile);
       const children=[];
       const testRunId=new URLSearchParams(location.search).get('testRunId');
-      staffGroups.forEach(([title,groupItems])=>{
+      const groups=profile?.role==='Support Staff'?[['DESTEK',supportItems]]:staffGroups;
+      groups.forEach(([title,groupItems])=>{
         const visible=groupItems.filter(item=>items.includes(item));if(!visible.length)return;
         const heading=document.createElement('div');heading.className='admin-nav-group-title';heading.textContent=title;children.push(heading);
-        visible.forEach(([href,ico,label])=>{const el=document.createElement('a'),target=new URL(href,location.href),file=target.pathname.split('/').pop();if(testRunId&&['team-dashboard.html','requests.html','history.html','reconciliation.html','reports.html','wallet-addresses.html'].includes(file))target.searchParams.set('testRunId',testRunId);el.href=target.href;el.innerHTML=icon(ico)+'<span>'+label+'</span>';children.push(el);});
+        visible.forEach(([href,ico,label])=>{const el=document.createElement('a'),target=new URL(href,document.baseURI),file=target.pathname.split('/').pop();if(testRunId&&['team-dashboard.html','requests.html','history.html','reconciliation.html','reports.html','wallet-addresses.html'].includes(file))target.searchParams.set('testRunId',testRunId);el.href=target.href;el.innerHTML=icon(ico)+'<span>'+label+'</span>';children.push(el);});
       });
       nav.replaceChildren(...children);
       const path=location.pathname.split('/').pop()||'dashboard.html';
       const currentUrl=new URL(location.href);
       const routeKey=url=>{
         const file=url.pathname.split('/').pop()||'';
+        if(url.pathname==='/support/login.html')return 'support:'+ (url.searchParams.get('view')||'all');
         if(file==='requests.html')return `requests:${url.searchParams.get('type')==='withdrawal'?'withdrawal':'deposit'}`;
         if(file==='history.html')return `history:${url.searchParams.get('status')||'approved'}`;
+        if(file==='profile.html')return 'profile';
         return file;
       };
       nav.querySelectorAll('a').forEach(el=>{const target=new URL(el.href,location.href),active=routeKey(target)===routeKey(currentUrl);el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
     });};
-    renderStaffNav(a);
+    if(!document.documentElement.classList.contains('support-portal')||a?.role==='Support Staff')renderStaffNav(a);
+    if(!window.__safeProfileNavHashBound){window.__safeProfileNavHashBound=true;window.addEventListener('hashchange',()=>renderStaffNav(current()));}
     const side=document.querySelector('.admin-side');
     if(side && !document.getElementById('adminMenuToggle')){
       const b=document.createElement('button');b.id='adminMenuToggle';b.className='admin-menu-toggle';b.setAttribute('aria-label','Menüyü aç/kapat');b.innerHTML='☰';document.body.appendChild(b);

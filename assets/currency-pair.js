@@ -4,7 +4,7 @@
     set(element,values={}){
       if(!element)return;
       const wrap=document.createElement('span');wrap.className='currency-pair-lines';
-      for(const currency of ['TRY','USDT']){
+      for(const currency of ['TRY']){
         const line=document.createElement('span'),label=document.createElement('b'),amount=document.createElement('span');
         line.className='currency-pair-line';label.textContent=currency;amount.textContent=format(values[currency]);line.append(label,amount);wrap.append(line);
       }

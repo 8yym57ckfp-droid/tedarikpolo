@@ -137,7 +137,7 @@
     if (!bank) return '';
     const name = escapeHtml(bank.name);
     const image = bank.slug ? `<img class="bank-logo-image" src="${basePath}${encodeURIComponent(bank.slug)}.svg" alt="${name}" loading="eager">` : '';
-    return `<span class="bank-brand" aria-label="${name}">${image}<span class="bank-brand-name">${name}</span></span>`;
+    return `<span class="bank-brand" role="img" title="${name}" aria-label="${name}">${image}<span class="bank-brand-name">${name}</span></span>`;
   }
 
   function attachLogoFallback(scope = document) {

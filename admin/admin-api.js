@@ -55,7 +55,7 @@ async function adminFetch(path,opts={}){
     query.set('testRunId',runId);path=base+'?'+query.toString();
   }
   const r=await fetch(activeAdminApi()+path,opts),d=await r.json();
-  if(r.status===401){location.href=ownerPortal?'/owner/login.html?denied=1':'/admin/login.html?denied=1';throw new Error('unauthorized');}
+  if(r.status===401){const supportPortal=!ownerPortal&&(location.pathname.includes('/support')||window.SafeAdmin?.current?.()?.role==='Support Staff');location.href=ownerPortal?'/owner/login.html?denied=1':supportPortal?'/support/login.html?denied=1':'/admin/login.html?denied=1';throw new Error('unauthorized');}
   if(d.error==='synthetic_run_not_found'||d.error==='test_run_team_scope_denied'){clearInvalidSyntheticRun();throw new Error(d.error);}
   if(r.status===403)throw new Error(d.message||(ownerPortal?'Owner paneline erişim reddedildi.':'Ekip paneline erişim reddedildi.'));
   const friendlyErrors={invalid_team_account:'Seçilen ekip hesabı bulunamadı. Ekip listesini yenileyip yeniden deneyin.',invalid_team_aqccount:'Seçilen ekip hesabı bulunamadı. Ekip listesini yenileyip yeniden deneyin.',invalid_2fa_code:'Owner doğrulama kodu kabul edilmedi. Güncel 6 haneli kodu girip yeniden deneyin.',invalid_team_2fa_code:'Ekip doğrulama kodu kabul edilmedi. Güncel 6 haneli kodu kontrol edin.'};
@@ -63,8 +63,9 @@ async function adminFetch(path,opts={}){
   return d;
 }
 async function adminLogin(email,password,code){const r=await fetch(ADMIN_API+'/login',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,code})});const d=await r.json();if(!r.ok)throw new Error(d.error||'invalid');return d;}
+async function supportAdminLogin(email,password,code){const r=await fetch(ADMIN_API+'/support-login',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,code})});const d=await r.json();if(!r.ok)throw new Error(d.error||'invalid');return d;}
 async function ownerLogin(email,password,code){const r=await fetch(OWNER_API+'/login',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,code})});const d=await r.json();if(!r.ok)throw new Error(d.error||'invalid');return d;}
-async function adminLogout(){const owner=location.pathname.includes('/owner/');try{await fetch((owner?OWNER_API:ADMIN_API)+'/logout',{method:'POST',credentials:'include'});}catch(_){}if(window.SafeAdmin?.clearSessionProfile)SafeAdmin.clearSessionProfile();localStorage.removeItem('safepays_portal');location.replace(owner?'/owner/login.html':'/admin/login.html');}
+async function adminLogout(){const owner=location.pathname.includes('/owner/'),support=!owner&&(location.pathname.includes('/support')||window.SafeAdmin?.current?.()?.role==='Support Staff');try{await fetch((owner?OWNER_API:ADMIN_API)+'/logout',{method:'POST',credentials:'include'});}catch(_){}if(window.SafeAdmin?.clearSessionProfile)SafeAdmin.clearSessionProfile();localStorage.removeItem('safepays_portal');location.replace(owner?'/owner/login.html':support?'/support/login.html':'/admin/login.html');}
 async function getMaintenanceSettings(){return await adminFetch('/maintenance');}
 async function saveMaintenanceSettings(payload){return await adminFetch('/maintenance',{method:'POST',body:JSON.stringify(payload)});}
 async function findUserByEmail(email){const users=await getUsers();return users.find(u=>u.email.toLowerCase()===email.toLowerCase());}

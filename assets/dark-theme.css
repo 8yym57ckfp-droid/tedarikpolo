@@ -1,4 +1,4 @@
-/* SAFE PAYS — unified black visual system */
+/* EC PAYS — unified black visual system */
 :root{color-scheme:dark}
 html,body{background:#000!important;color:#f5f7fb!important}
 body{min-height:100vh}
@@ -187,7 +187,7 @@ body{min-height:100vh!important}
 }
 
 
-/* V100 — public landing header: horizontal Safe Pays logo + visible register CTA */
+/* V100 — public landing header: horizontal EC PAYS logo + visible register CTA */
 .public-header .public-logo{display:flex!important;align-items:center!important;gap:10px!important;white-space:nowrap!important}
 .public-header .logo-words{display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;line-height:1!important;letter-spacing:-1.4px!important;font-size:25px!important;font-weight:900!important}
 .public-header .logo-words b{display:inline!important;font-weight:900!important}
