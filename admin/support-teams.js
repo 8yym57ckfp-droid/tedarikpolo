@@ -17,7 +17,7 @@
     }
     if (onlyWithdrawals) $('supportTeamFilter').hidden=true;
   }
-  const amount=(value,currency)=>`${Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:4})} ${currency||'USDT'}`;
+  const amount=(value,currency)=>`${Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:4})} ${currency||'TRY'}`;
   const date=value=>value?new Date(value).toLocaleString('tr-TR',{hour12:false}):'—';
   const statusLabel=value=>({pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Süresi doldu'}[value]||value||'—');
   async function copy(text){try{await navigator.clipboard.writeText(text);}catch(_){const input=document.createElement('textarea');input.value=text;input.style.position='fixed';input.style.opacity='0';document.body.append(input);input.select();document.execCommand('copy');input.remove();}}

@@ -1,6 +1,6 @@
 (function(){
   const el=id=>document.getElementById(id);
-  const money=(value,currency='USDT')=>Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:8})+' '+currency;
+  const money=(value,currency='TRY')=>Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:8})+' '+currency;
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const dayKey=date=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date),part=type=>parts.find(item=>item.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day');};
   const fmtDate=value=>new Date(value+'T00:00:00Z').toLocaleDateString('tr-TR',{timeZone:'UTC'});
@@ -10,13 +10,13 @@
   const testRunId=new URLSearchParams(location.search).get('testRunId');
   const owner=location.pathname.includes('/owner/');
   const teamSelect=el('reportTeam'),currencySelect=el('reportCurrency');
-  let teams=[],teamCurrency='USDT';
-  const selectedCurrency=()=>owner?(el('reportCurrency')?.value||'USDT'):teamCurrency;
+  let teams=[],teamCurrency='TRY';
+  const selectedCurrency=()=>owner?(el('reportCurrency')?.value||'TRY'):teamCurrency;
   const selectedTeamId=()=>owner?(teamSelect?.value||''):'';
-  function syncTeamCurrency(){const team=teams.find(item=>String(item.id)===selectedTeamId());if(currencySelect){currencySelect.disabled=!!team;if(team)currencySelect.value=team.currency==='TRY'?'TRY':'USDT';}}
-  async function loadTeamOptions(){if(!owner){try{const profile=await adminFetch('/me');teamCurrency=profile.admin?.currency==='TRY'?'TRY':'USDT';}catch(_){}return;}if(!teamSelect)return;if(testRunId){teamSelect.hidden=true;if(teamSelect.previousElementSibling)teamSelect.previousElementSibling.hidden=true;return;}try{const data=await adminFetch('/team-accounts');teams=Array.isArray(data.accounts)?data.accounts:[];const requested=new URLSearchParams(location.search).get('teamId')||'';teamSelect.innerHTML='<option value="">Tüm ekipler</option>'+teams.map(team=>`<option value="${esc(team.id)}">${esc(team.displayName||team.email||team.id)} · ${team.currency==='TRY'?'TRY':'USDT'}</option>`).join('');teamSelect.value=teams.some(team=>String(team.id)===requested)?requested:'';syncTeamCurrency();}catch(_){teamSelect.innerHTML='<option value="">Ekip listesi alınamadı</option>';teamSelect.disabled=true;}}
-  let selectedDate='',latestData=null,lastChartRange='',latestTeamId='',latestCurrency='USDT',refreshRequestId=0;
-  function renderTeamCashMovements(items=[]){const host=el('teamCashMovements');if(!host)return;host.innerHTML=items.length?items.map(item=>{const value=Number(item.amount||0),currency=item.currency==='TRY'?'TRY':'USDT',sign=value>0?'+':'−',date=item.createdAt?new Date(item.createdAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';return `<article class="team-cash-movement"><span class="team-cash-movement-sign ${value>0?'is-positive':'is-negative'}">${sign}</span><div class="team-cash-movement-copy"><b>${money(Math.abs(value),currency)}</b><small>Yönetici notu: ${esc(item.reason||'Açıklama yok')} · ${esc(date)}</small>${Number(item.commissionAmount||0)>0?`<small>Komisyon (%${Number(item.commissionPercent||0).toLocaleString('tr-TR')}): −${money(Number(item.commissionAmount),currency)}</small>`:''}</div></article>`;}).join(''):'<div class="empty-row">Henüz yönetici kasa hareketi yok.</div>';}
+  function syncTeamCurrency(){const team=teams.find(item=>String(item.id)===selectedTeamId());if(currencySelect){currencySelect.disabled=!!team;if(team)currencySelect.value=team.currency==='TRY'?'TRY':'TRY';}}
+  async function loadTeamOptions(){if(!owner){try{const profile=await adminFetch('/me');teamCurrency=profile.admin?.currency==='TRY'?'TRY':'TRY';}catch(_){}return;}if(!teamSelect)return;if(testRunId){teamSelect.hidden=true;if(teamSelect.previousElementSibling)teamSelect.previousElementSibling.hidden=true;return;}try{const data=await adminFetch('/team-accounts');teams=Array.isArray(data.accounts)?data.accounts:[];const requested=new URLSearchParams(location.search).get('teamId')||'';teamSelect.innerHTML='<option value="">Tüm ekipler</option>'+teams.map(team=>`<option value="${esc(team.id)}">${esc(team.displayName||team.email||team.id)} · ${team.currency==='TRY'?'TRY':'TRY'}</option>`).join('');teamSelect.value=teams.some(team=>String(team.id)===requested)?requested:'';syncTeamCurrency();}catch(_){teamSelect.innerHTML='<option value="">Ekip listesi alınamadı</option>';teamSelect.disabled=true;}}
+  let selectedDate='',latestData=null,lastChartRange='',latestTeamId='',latestCurrency='TRY',refreshRequestId=0;
+  function renderTeamCashMovements(items=[]){const host=el('teamCashMovements');if(!host)return;host.innerHTML=items.length?items.map(item=>{const value=Number(item.amount||0),currency=item.currency==='TRY'?'TRY':'TRY',sign=value>0?'+':'−',date=item.createdAt?new Date(item.createdAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';return `<article class="team-cash-movement"><span class="team-cash-movement-sign ${value>0?'is-positive':'is-negative'}">${sign}</span><div class="team-cash-movement-copy"><b>${money(Math.abs(value),currency)}</b><small>Yönetici notu: ${esc(item.reason||'Açıklama yok')} · ${esc(date)}</small>${Number(item.commissionAmount||0)>0?`<small>Komisyon (%${Number(item.commissionPercent||0).toLocaleString('tr-TR')}): −${money(Number(item.commissionAmount),currency)}</small>`:''}</div></article>`;}).join(''):'<div class="empty-row">Henüz yönetici kasa hareketi yok.</div>';}
   async function refreshTeamCashMovements(){if(owner)return;try{const data=await adminFetch('/team/cash-adjustments');renderTeamCashMovements(Array.isArray(data.adjustments)?data.adjustments:[]);}catch(_){renderTeamCashMovements([]);}}
 
   function render(data){
@@ -60,8 +60,8 @@
   function downloadReconciliation(){
     if(!owner||!latestData)return;
     const data=latestData,rows=Array.isArray(data.days)?data.days:[],currency=latestCurrency,team=teams.find(item=>String(item.id)===latestTeamId),teamName=team?.displayName||team?.email||'Tüm ekipler';
-    const headers=['Tarih','Ekip','Para birimi','Yatırım','Çekim','Komisyon','Kasa farkı','EC PAYS net tutarı (+ alacak / − borç)','Onaylı işlem','Bekleyen işlem','Reddedilen işlem','Toplam işlem'];
-    const lines=[headers,...rows.map(day=>[day.date,teamName,currency,day.deposit,day.withdrawal,data.commissionEnabled?day.commission:'',day.cash,data.commissionEnabled?day.receivable:'',day.approvedCount||0,day.pendingCount||0,day.rejectedCount||0,day.count||0])];
+    const headers=['Tarih','Ekip','Yatırım','Çekim','Komisyon','Kasa farkı','EC PAYS net tutarı (+ alacak / − borç)','Onaylı işlem','Bekleyen işlem','Reddedilen işlem','Toplam işlem'];
+    const lines=[headers,...rows.map(day=>[day.date,teamName,day.deposit,day.withdrawal,data.commissionEnabled?day.commission:'',day.cash,data.commissionEnabled?day.receivable:'',day.approvedCount||0,day.pendingCount||0,day.rejectedCount||0,day.count||0])];
     const csv='\ufeff'+lines.map(row=>row.map(csvCell).join(';')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
     link.href=url;link.download=`ec-pays-mutabakat-${teamName.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9]+/gi,'-')}-${data.startDate}-${data.endDate}.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }

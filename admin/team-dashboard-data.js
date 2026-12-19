@@ -2,12 +2,12 @@
   const byId=id=>document.getElementById(id);
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const number=value=>Number(value||0).toLocaleString('tr-TR');
-  let accountCurrency='USDT';
+  let accountCurrency='TRY';
   const amount=(value,currency=accountCurrency)=>Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:4})+' '+currency;
   const istanbulDay=value=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value)),part=type=>parts.find(item=>item.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day');};
   const cashUpdateTime=()=>new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   function updateTeamDepositState(admin={}){
-    accountCurrency=admin.currency==='TRY'?'TRY':'USDT';
+    accountCurrency=admin.currency==='TRY'?'TRY':'TRY';
     const status=byId('teamDepositStatus'),statusText=byId('teamDepositStatusText');
     if(!status||!statusText)return;
     const manuallyPaused=!!admin.depositsPaused,collateralPaused=!!admin.collateralPaused,accountActive=admin.active!==false;
@@ -46,7 +46,7 @@
   }
   function renderTeamCashMovements(items=[]){
     const host=byId('teamCashMovements');if(!host)return;
-    host.innerHTML=items.length?items.map(item=>{const value=Number(item.amount||0),currency=item.currency==='TRY'?'TRY':'USDT',sign=value>0?'+':'−',date=item.createdAt?new Date(item.createdAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';return `<article class="team-cash-movement"><span class="team-cash-movement-sign ${value>0?'is-positive':'is-negative'}">${sign}</span><div class="team-cash-movement-copy"><b>${amount(Math.abs(value),currency)}</b><small>Yönetici notu: ${escapeHtml(item.reason||'Açıklama yok')} · ${escapeHtml(date)}</small>${Number(item.commissionAmount||0)>0?`<small>Komisyon (%${Number(item.commissionPercent||0).toLocaleString('tr-TR')}): −${amount(Number(item.commissionAmount),currency)}</small>`:''}</div></article>`;}).join(''):'<div class="finance-empty">Henüz yönetici kasa hareketi yok.</div>';
+    host.innerHTML=items.length?items.map(item=>{const value=Number(item.amount||0),currency=item.currency==='TRY'?'TRY':'TRY',sign=value>0?'+':'−',date=item.createdAt?new Date(item.createdAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';return `<article class="team-cash-movement"><span class="team-cash-movement-sign ${value>0?'is-positive':'is-negative'}">${sign}</span><div class="team-cash-movement-copy"><b>${amount(Math.abs(value),currency)}</b><small>Yönetici notu: ${escapeHtml(item.reason||'Açıklama yok')} · ${escapeHtml(date)}</small>${Number(item.commissionAmount||0)>0?`<small>Komisyon (%${Number(item.commissionPercent||0).toLocaleString('tr-TR')}): −${amount(Number(item.commissionAmount),currency)}</small>`:''}</div></article>`;}).join(''):'<div class="finance-empty">Henüz yönetici kasa hareketi yok.</div>';
   }
   async function refreshTeamCashMovements(){try{const data=await adminFetch('/team/cash-adjustments');renderTeamCashMovements(Array.isArray(data.adjustments)?data.adjustments:[]);}catch(_){renderTeamCashMovements([]);}}
   const statusLabel={pending:'Bekliyor',approved:'Onaylandı',rejected:'Reddedildi','auto-rejected':'Oto-red'};
@@ -65,7 +65,7 @@
     try{
       const [stats,data,profile,userData]=await Promise.all([adminFetch('/stats'),adminFetch('/transactions'),adminFetch('/me'),adminFetch('/users').catch(()=>({users:[]}))]);
       const admin=profile.admin||{},selfDisable=byId('selfDisableTeam'),selfDisableControl=byId('selfDisableTeamControl');
-      accountCurrency=admin.currency==='TRY'?'TRY':'USDT';overviewTransactions=(Array.isArray(data.transactions)?data.transactions:[]).filter(item=>(item.currency||'USDT')===accountCurrency);overviewMembers=new Map((userData.users||[]).map(user=>[String(user.id),user]));overviewTeam=admin;
+      accountCurrency=admin.currency==='TRY'?'TRY':'TRY';overviewTransactions=(Array.isArray(data.transactions)?data.transactions:[]).filter(item=>(item.currency||'TRY')===accountCurrency);overviewMembers=new Map((userData.users||[]).map(user=>[String(user.id),user]));overviewTeam=admin;
       updateTeamCash(admin);
       if(selfDisable&&selfDisableControl){
         selfDisableControl.hidden=!admin.allowSelfDisable;

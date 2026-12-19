@@ -1,15 +1,15 @@
 (function(){
   const text=id=>document.getElementById(id)?.textContent?.trim()||'';
   const messages={
-    confirmed_transfer:'Zincirde doğru ağ, alıcı ve tutar ile kesinleşmiş USDT transferi bulundu.',
+    confirmed_transfer:'Zincirde doğru ağ, alıcı ve tutar ile kesinleşmiş TRY transferi bulundu.',
     transaction_not_solidified:'TRON işlemi henüz kesinleşmedi. Biraz sonra yeniden kontrol edin.',
     execution_status_unavailable:'Ağ işleminin sonucu henüz doğrulanamadı.',
     transaction_not_mined:'Ethereum işlemi henüz bloğa alınmadı.',
     transaction_not_finalized:'Ethereum işlemi henüz kesinleşmedi. Biraz sonra yeniden kontrol edin.',
     transaction_failed:'Zincir işlemi başarısız olmuş.',
-    usdt_transfer_not_found:'İşlemde resmi USDT transferi bulunamadı.',
-    recipient_mismatch:'USDT transferi bu talepteki adrese yapılmamış.',
-    amount_mismatch:'Zincirdeki USDT tutarı talep tutarıyla uyuşmuyor.',
+    usdt_transfer_not_found:'İşlemde resmi TRY transferi bulunamadı.',
+    recipient_mismatch:'TRY transferi bu talepteki adrese yapılmamış.',
+    amount_mismatch:'Zincirdeki TRY tutarı talep tutarıyla uyuşmuyor.',
     wrong_chain:'Bu işlem Ethereum ana ağında değil.',
     ethereum_rpc_not_configured:'Ethereum doğrulaması için Render’da ETHEREUM_RPC_URL yapılandırılmalı.',
     provider_timeout:'Blokzincir sağlayıcısı zaman aşımına uğradı. Yeniden deneyin.',
@@ -18,7 +18,7 @@
     provider_http_429:'Sağlayıcı istek sınırına ulaşıldı. Biraz sonra deneyin.',
     invalid_tx_hash:'İşlem kimliği biçimi bu ağa uygun değil.',
     invalid_tron_address:'Kayıtlı TRON adresi doğrulanamadı.',
-    invalid_usdt_amount:'Tutar USDT’nin 6 ondalık hassasiyetine uygun değil.'
+    invalid_usdt_amount:'Tutar TRY’nin 6 ondalık hassasiyetine uygun değil.'
   };
   let wrapperInstalled=false;
   let historyPanel=null;

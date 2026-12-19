@@ -18,7 +18,7 @@
 }
 @keyframes ppShine{0%{background-position:150% 0}100%{background-position:-150% 0}}
 @media (prefers-reduced-motion:reduce){.admin-head h1,.owner-heading h1,main>header h1{animation:none!important}}
-/* dashboard KPI cards: purple */
-html body.admin-body.owner-page .owner-summary-grid .owner-summary-card{background:linear-gradient(145deg,#7c3aed 0%,#5b21b6 100%)!important;border-color:#a78bfa!important;box-shadow:0 14px 34px rgba(124,58,237,.38)!important;}
-html body.admin-body.owner-page .owner-summary-grid .owner-summary-card small{color:#ede9fe!important;}
+/* dashboard KPI cards: owner panel purple (same tones as owner.css cards) */
+html body.admin-body.owner-page .owner-summary-grid .owner-summary-card{background:linear-gradient(145deg,#221734 0%,#160d26 100%)!important;border-color:#552d8d!important;box-shadow:0 12px 34px rgba(85,45,141,.30)!important;}
+html body.admin-body.owner-page .owner-summary-grid .owner-summary-card small{color:#c6ace6!important;}
 html body.admin-body.owner-page .owner-summary-grid .owner-summary-card strong{color:#ffffff!important;}

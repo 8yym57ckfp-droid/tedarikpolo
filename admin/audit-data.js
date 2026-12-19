@@ -1,6 +1,6 @@
 const auditEsc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const auditDate=value=>value?new Date(value).toLocaleString('tr-TR'):'—';
-const auditMoney=value=>Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:8})+' USDT';
+const auditMoney=value=>Number(value||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:8})+' TRY';
 let auditRows=[],decisionRows=[];
 function renderAudit(){
   const q=(document.getElementById('auditSearch').value||'').toLocaleLowerCase('tr-TR').trim(),status=document.getElementById('auditStatus').value;

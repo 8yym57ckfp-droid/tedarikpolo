@@ -198,7 +198,7 @@ function syncSafepaysHeaderUser(){
     const first=String(u.firstName||'').trim(), last=String(u.lastName||'').trim();
     const initials=((first[0]||'')+(last[0]||'')).toUpperCase()||'SP';
     document.querySelectorAll('.avatar-sm').forEach(el=>el.textContent=initials);
-    let balanceCurrency=u.balanceCurrency==='TRY'?'TRY':'USDT';
+    let balanceCurrency=u.balanceCurrency==='TRY'?'TRY':'TRY';
     const paintBalance=(val,currency=balanceCurrency)=>{
       document.querySelectorAll('.wallet-balance-pill').forEach(el=>{
         const value=el.querySelector('span:last-child b');
@@ -212,7 +212,7 @@ function syncSafepaysHeaderUser(){
     if(token){
       fetch('/api/auth/me',{headers:{Authorization:'Bearer '+token}})
         .then(r=>r.ok?r.json():null)
-        .then(d=>{ if(d && d.user){balanceCurrency=d.user.balanceCurrency==='TRY'?'TRY':'USDT';paintBalance(Number(d.user.balance),balanceCurrency);}else paintBalance(null); })
+        .then(d=>{ if(d && d.user){balanceCurrency=d.user.balanceCurrency==='TRY'?'TRY':'TRY';paintBalance(Number(d.user.balance),balanceCurrency);}else paintBalance(null); })
         .catch(()=>paintBalance(null));
     }
   }catch(e){console.warn('EC PAYS header kullanıcı senkronizasyonu başarısız',e)}
@@ -255,8 +255,8 @@ function toggleSupportList(btn){const list=document.getElementById('supportList'
 function toggleSupportSummary(btn){const panel=document.getElementById('mobileSupportSummary');if(!panel)return;const open=panel.hidden;panel.hidden=!open;document.querySelectorAll('.support-mobile-tabs button').forEach(b=>b.classList.remove('active'));if(open){btn?.classList.add('active');renderMobileSupportSummary()}else{document.querySelector('.support-mobile-tabs button:first-child')?.classList.add('active')}}
 function renderMobileSupportSummary(){
   const token=localStorage.getItem('safepays_api_token')||'';
-  fetch('/api/auth/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{const u=d?.user||{},currency=u.balanceCurrency==='TRY'?'TRY':'USDT',balance=document.getElementById('mobileSupportBalance'),ref=document.getElementById('mobileSupportReferral');if(balance)balance.textContent=Number(u.balance||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:8})+' '+currency;if(ref)ref.textContent=u.referralCode||'—';}).catch(()=>{});
-  Promise.all([fetch('/api/transactions',{headers:{Authorization:'Bearer '+token},cache:'no-store'}),fetch('/api/auth/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'})]).then(async([transactions,user])=>{const d=transactions.ok?await transactions.json():{},u=user.ok?(await user.json()).user||{}:{},currency=u.balanceCurrency==='TRY'?'TRY':'USDT',rows=(d.transactions||[]).filter(x=>x.status==='pending'),total=rows.reduce((n,x)=>n+Number(x.amount||0),0),pending=document.getElementById('mobileSupportPending'),sub=document.getElementById('mobileSupportPendingSub');if(pending)pending.textContent=total.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:8})+' '+currency;if(sub)sub.textContent=rows.length?rows.length+' bekleyen işlem':'Bekleyen işlem yok';}).catch(()=>{});
+  fetch('/api/auth/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{const u=d?.user||{},currency=u.balanceCurrency==='TRY'?'TRY':'TRY',balance=document.getElementById('mobileSupportBalance'),ref=document.getElementById('mobileSupportReferral');if(balance)balance.textContent=Number(u.balance||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:8})+' '+currency;if(ref)ref.textContent=u.referralCode||'—';}).catch(()=>{});
+  Promise.all([fetch('/api/transactions',{headers:{Authorization:'Bearer '+token},cache:'no-store'}),fetch('/api/auth/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'})]).then(async([transactions,user])=>{const d=transactions.ok?await transactions.json():{},u=user.ok?(await user.json()).user||{}:{},currency=u.balanceCurrency==='TRY'?'TRY':'TRY',rows=(d.transactions||[]).filter(x=>x.status==='pending'),total=rows.reduce((n,x)=>n+Number(x.amount||0),0),pending=document.getElementById('mobileSupportPending'),sub=document.getElementById('mobileSupportPendingSub');if(pending)pending.textContent=total.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:currency==='TRY'?2:8})+' '+currency;if(sub)sub.textContent=rows.length?rows.length+' bekleyen işlem':'Bekleyen işlem yok';}).catch(()=>{});
 }
 function quickAsk(text){const input=document.getElementById('chatInput');if(input){input.value=String(text||'');if(typeof sendSupportMessage==='function')sendSupportMessage();}}
 function getSupportUserKey(){return '';}
@@ -266,7 +266,7 @@ function renderSupportMessages(){const box=document.getElementById('supportMessa
 function sendSupportMessage(){location.href='support.html';}
 function supportReply(){return 'Mesajınızı Destek sayfasından destek ekibine iletin.';}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function searchSupportTx(){const input=document.getElementById('txSearch'),out=document.getElementById('txResult');if(!input||!out)return;try{const t=localStorage.getItem('safepays_api_token')||'',r=await fetch('/api/transactions',{headers:{Authorization:'Bearer '+t},cache:'no-store'}),d=await r.json(),q=input.value.trim().toLowerCase(),tx=(d.transactions||[]).find(x=>String(x.id||'').toLowerCase()===q||String(x.txHash||'').toLowerCase()===q);out.textContent=tx?tx.type+' · '+tx.id+' · '+tx.status+' · '+tx.amount+' '+(tx.currency||'USDT'):'Bu hesapta eşleşen işlem bulunamadı.';}catch(_){out.textContent='İşlem bilgisi alınamadı.';}}
+async function searchSupportTx(){const input=document.getElementById('txSearch'),out=document.getElementById('txResult');if(!input||!out)return;try{const t=localStorage.getItem('safepays_api_token')||'',r=await fetch('/api/transactions',{headers:{Authorization:'Bearer '+t},cache:'no-store'}),d=await r.json(),q=input.value.trim().toLowerCase(),tx=(d.transactions||[]).find(x=>String(x.id||'').toLowerCase()===q||String(x.txHash||'').toLowerCase()===q);out.textContent=tx?tx.type+' · '+tx.id+' · '+tx.status+' · '+tx.amount+' '+(tx.currency||'TRY'):'Bu hesapta eşleşen işlem bulunamadı.';}catch(_){out.textContent='İşlem bilgisi alınamadı.';}}
 
 /* EC PAYS v73 — unified, touch-safe language + theme controls */
 (function(){
