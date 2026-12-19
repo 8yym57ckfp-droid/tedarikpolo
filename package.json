@@ -2,7 +2,7 @@
   "name": "safepays-v252",
   "version": "252.0.0",
   "private": true,
-  "description": "Safepays account and transaction API with PostgreSQL persistence",
+  "description": "EC PAYS account and transaction API with PostgreSQL persistence",
   "scripts": {
     "start": "node server/server.js",
     "hash-password": "node server/hash-password.js"

@@ -1,7 +1,7 @@
-SAFEPAYS SIFIRDAN GITHUB VE RENDER YAYIN KILAVUZU
+EC PAYS SIFIRDAN GITHUB VE RENDER YAYIN KILAVUZU
 ==================================================
 
-Bu rehber, bu klasördeki SafePays uygulamasını yeni bir GitHub deposuna
+Bu rehber, bu klasördeki EC PAYS uygulamasını yeni bir GitHub deposuna
 yükleyip Render üzerinde PostgreSQL ile çalıştırmak içindir.
 
 ÖNEMLİ GÜVENLİK NOTLARI
@@ -61,7 +61,7 @@ PROJEYİ GITHUB'A YÜKLEME — GITHUB DESKTOP YÖNTEMİ
 2) File > Add local repository seçip tedarikpolo klasörünü gösterin.
    Klasör henüz Git deposu değil uyarısı çıkarsa “Create a repository”
    seçeneğini kullanın ve yerel yolun tedarikpolo klasörü olduğuna bakın.
-3) İlk commit açıklamasına “İlk SafePays yayını” yazıp Commit to main'e basın.
+3) İlk commit açıklamasına “İlk EC PAYS yayını” yazıp Commit to main'e basın.
 4) Publish repository'ye basın. Depo adının doğru olduğunu ve “Keep this
    code private” seçeneğinin işaretli kaldığını kontrol edin.
 5) GitHub web sayfasında deponun kökünde render.yaml ve package.json
@@ -74,7 +74,7 @@ PROJEYİ GITHUB'A YÜKLEME — GITHUB DESKTOP YÖNTEMİ
    git init
    git add .
    git status
-   git commit -m "İlk SafePays yayını"
+   git commit -m "İlk EC PAYS yayını"
    git branch -M main
    git remote add origin https://github.com/GITHUB_KULLANICI/DEPO.git
    git push -u origin main

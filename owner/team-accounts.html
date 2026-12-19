@@ -82,7 +82,7 @@
       <header class="admin-head"><div><div class="admin-muted">OWNER CONTROL CENTER</div><h1>Ekip Hesapları</h1><div class="admin-muted">Ekip giriş bilgilerini, durumunu ve panel erişimlerini yönetin.</div></div><div class="owner-badge">● OWNER</div></header>
       <section class="team-account-card">
         <h2>Admin ekip girişi</h2>
-        <p class="team-account-intro">Teminatlı ekiplerde sabit teminat sınırını belirle. “Teminatsız kullanıcı” seçilirse yatırım kapasitesi yalnızca ekibin gerçekten ödediği onaylı çekimlerden oluşur; açık ve bekleyen yatırımlar bu tutardan düşülür. Örneğin 10.000 USDT ödenmiş çekim, toplam yatırımı en fazla 10.000 USDT ile sınırlar. Yatırım alımı durdurulsa bile ekip çekim ödemelerini sürdürebilir.</p>
+        <p class="team-account-intro">Teminatlı ekiplerde sabit teminat sınırını belirle. “Teminatsız kullanıcı” seçilirse yatırım kapasitesi yalnızca ekibin gerçekten ödediği onaylı çekimlerden oluşur; açık ve bekleyen yatırımlar bu tutardan düşülür. Örneğin 10.000 TRY ödenmiş çekim, toplam yatırımı en fazla 10.000 TRY ile sınırlar. Yatırım alımı durdurulsa bile ekip çekim ödemelerini sürdürebilir.</p>
         <button class="team-create-toggle primary" id="openTeamCreateForm" type="button" aria-expanded="false" aria-controls="teamCreatePanel">Ekip hesabı ekle</button>
         <div id="teamCreatePanel" hidden>
         <form class="team-account-form" id="teamAccountForm">
@@ -93,11 +93,11 @@
             <label for="teamEmail">Giriş e-postası<input id="teamEmail" type="email" required autocomplete="off"></label>
               <label for="teamPassword">Yeni parola<input id="teamPassword" type="password" autocomplete="new-password" placeholder="Yeni hesapta en az 12 karakter; düzenlemede isteğe bağlı"></label>
             <div class="team-2fa-field" id="teamTwoFactorSetting"><label class="team-2fa-toggle"><input id="teamRequireTwoFactor" type="checkbox"> Bu ekip hesabında 2FA zorunlu olsun</label><div class="team-2fa-key-entry" id="teamTotpSecretControls" hidden><label for="teamTotpSecret">2FA anahtarı (isteğe bağlı)</label><input id="teamTotpSecret" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Boş bırakırsan anahtar otomatik oluşturulur"><button class="team-row-action team-generate-secret" id="generateTeamTotpSecret" type="button">2FA anahtarı oluştur</button></div><small id="teamTwoFactorHelp">Kapalı bırakılırsa ekip e-posta ve parolayla giriş yapar. Açarsan ekip için 2FA anahtarı oluşturulur ve girişten önce doğrulama tamamlanır. Mevcut ekiplerde 2FA'yı listedeki düğmeden yönet.</small></div>
-            <label data-team-access-only for="teamCurrency">Hesap para birimi<select id="teamCurrency"><option value="USDT">USDT</option><option value="TRY">Türk lirası (TRY)</option></select><small>Bu ekipten açılan üye hesabı, yatırımlar, çekimler ve işlem geçmişi bu birimde tutulur.</small></label>
+            
             <label data-team-access-only for="teamWalletLimit">Cüzdan sınırı<input id="teamWalletLimit" type="number" min="0" max="5000" step="1" value="0"><small>0 = sınırsız. Ekibin eklediği cüzdan ve IBAN’ları Cüzdan Hesapları sayfasından onayladıktan sonra ekip bunları aktif edebilir.</small></label>
-            <label data-team-access-only class="team-paid-check-capacity"><input id="teamPaidChecksCapacity" type="checkbox" checked> Teminatsız kullanıcı · yatırım limiti yalnızca ödediği çekler kadar olsun</label><div data-team-access-only class="team-collateral-settings" id="teamCollateralSettings" hidden><label for="teamCollateralTotal">Toplam teminat (USDT)<input id="teamCollateralTotal" type="text" data-money-input data-money-digits="2" min="0" step="0.01" value="0"></label>
-            <label for="teamCollateralBalance">Kullanılmış teminat (USDT)<input id="teamCollateralBalance" type="text" data-money-input data-money-digits="2" min="0" step="0.01" value="0" readonly><small>Sunucu işlemlerden otomatik hesaplar.</small></label>
-            <label for="teamCollateralPausePercent">Otomatik pasife düşme eşiği (%)<input id="teamCollateralPausePercent" type="number" min="0" max="100" step="1" value="80"></label></div>
+            <label data-team-access-only class="team-paid-check-capacity"><input id="teamPaidChecksCapacity" type="checkbox" checked> Teminatsız kullanıcı · yatırım limiti yalnızca ödediği çekler kadar olsun</label><div data-team-access-only class="team-collateral-settings" id="teamCollateralSettings" hidden><label for="teamCollateralTotal" data-team-access-only>Toplam teminat (TRY)<input id="teamCollateralTotal" type="text" data-money-input data-money-digits="2" min="0" step="0.01" value="0"></label>
+            <label for="teamCollateralBalance" data-team-access-only>Kullanılmış teminat (TRY)<input id="teamCollateralBalance" type="text" data-money-input data-money-digits="2" min="0" step="0.01" value="0" readonly><small>Sunucu işlemlerden otomatik hesaplar.</small></label>
+            <label for="teamCollateralPausePercent" data-team-access-only>Otomatik pasife düşme eşiği (%)<input id="teamCollateralPausePercent" type="number" min="0" max="100" step="1" value="80"></label></div>
             <label data-team-access-only for="teamCommissionPercent">Yatırım komisyonu (%)<input id="teamCommissionPercent" type="number" min="0" max="100" step="0.01" value="3"><small>Onaylanan yatırımlardan hesaplanır.</small></label>
           </div>
           <section class="team-permissions support-access-panel" id="supportAccessPanel" hidden aria-label="Destek ekibi erişimleri">
@@ -107,9 +107,9 @@
             <small>Destek ekibi atanmış ekiplerin cüzdanlarını ve tüm yatırım/çekim durumlarını görüntüleyip kopyalayabilir. Ekip adına normal işlem yapamaz. Bu kutu yalnızca bekleyen yatırım tutarı artışlarına ikinci onay izni verir.</small>
           </section>
           <div class="team-permissions" data-team-access-only>
-            <label><input id="teamAllowSelfDisable" type="checkbox"> Ekibin kendi hesabını pasife alma düğmesine izin ver</label>
-            <label><input id="teamAllowWalletLimitChanges" type="checkbox" checked> Ekip cüzdan alt ve üst yatırım limitlerini değiştirebilsin</label>
-            <label id="teamCollateralAutoPauseSetting"><input id="teamCollateralAutoPause" type="checkbox"> Teminat eşiğine ulaşınca ekibi otomatik pasife al</label>
+            <label data-team-access-only><input id="teamAllowSelfDisable" type="checkbox"> Ekibin kendi hesabını pasife alma düğmesine izin ver</label>
+            <label data-team-access-only><input id="teamAllowWalletLimitChanges" type="checkbox" checked> Ekip cüzdan alt ve üst yatırım limitlerini değiştirebilsin</label>
+            <label id="teamCollateralAutoPauseSetting" data-team-access-only><input id="teamCollateralAutoPause" type="checkbox"> Teminat eşiğine ulaşınca ekibi otomatik pasife al</label>
           </div>
           <div class="team-permissions" aria-label="Ekip işlem listesi görünürlüğü">
           </div>

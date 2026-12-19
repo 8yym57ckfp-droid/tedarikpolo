@@ -5,7 +5,7 @@
   const byId = id => document.getElementById(id);
   const panel = byId('withdrawalRouting');
   const form = byId('withdrawalRuleForm');
-  const currency = byId('routingCurrency');
+  const currency = {value:'TRY',addEventListener(){}};
   const recipient = byId('routingRecipient');
   const minimum = byId('routingMinimum');
   const fields = byId('routingFields');

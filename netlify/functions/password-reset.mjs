@@ -55,8 +55,8 @@ export default async (request) => {
       body: JSON.stringify({
         from: FROM_EMAIL,
         to: [email],
-        subject: 'Safepays şifre sıfırlama kodunuz',
-        html: `<!doctype html><html lang="tr"><body style="margin:0;background:#071321;font-family:Arial,sans-serif;color:#fff;padding:32px"><div style="max-width:520px;margin:auto;background:#0b1e33;border:1px solid #1e4a72;border-radius:20px;padding:28px"><div style="font-size:13px;letter-spacing:3px;color:#39a8ff;font-weight:700">SAFEPAYS</div><h1 style="font-size:24px;margin:12px 0">Şifre sıfırlama kodunuz</h1><p style="color:#a9bfd5;line-height:1.6">Şifrenizi yenilemek için aşağıdaki tek kullanımlık kodu Safepays ekranına girin.</p><div style="font-size:34px;letter-spacing:8px;font-weight:800;text-align:center;padding:20px;margin:20px 0;background:#07182b;border-radius:14px;color:#fff">${code}</div><p style="color:#7f9ab4;font-size:13px">Bu kod 10 dakika geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.</p></div></body></html>`
+        subject: 'EC PAYS şifre sıfırlama kodunuz',
+        html: `<!doctype html><html lang="tr"><body style="margin:0;background:#071321;font-family:Arial,sans-serif;color:#fff;padding:32px"><div style="max-width:520px;margin:auto;background:#0b1e33;border:1px solid #1e4a72;border-radius:20px;padding:28px"><div style="font-size:13px;letter-spacing:3px;color:#39a8ff;font-weight:700">EC PAYS</div><h1 style="font-size:24px;margin:12px 0">Şifre sıfırlama kodunuz</h1><p style="color:#a9bfd5;line-height:1.6">Şifrenizi yenilemek için aşağıdaki tek kullanımlık kodu EC PAYS ekranına girin.</p><div style="font-size:34px;letter-spacing:8px;font-weight:800;text-align:center;padding:20px;margin:20px 0;background:#07182b;border-radius:14px;color:#fff">${code}</div><p style="color:#7f9ab4;font-size:13px">Bu kod 10 dakika geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.</p></div></body></html>`
       })
     });
 

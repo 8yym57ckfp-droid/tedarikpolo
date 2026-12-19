@@ -1,4 +1,4 @@
-# SafePays — güncel sistem haritası
+# EC PAYS — güncel sistem haritası
 
 Bu belge çalışma ağacındaki mevcut uygulamayı özetler. Sayfalar ve API'ler gerçek sunucu kayıtlarını kullanır; yeni hesap, örnek bakiye veya örnek işlem oluşturulmaz.
 

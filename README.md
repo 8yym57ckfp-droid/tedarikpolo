@@ -1,6 +1,6 @@
-# SafePays
+# EC PAYS
 
-SafePays; üye hesapları, USDT yatırım/çekim talepleri, destek kayıtları, yönetici içerikleri, audit kayıtları ve bakiye defteri için Node.js tabanlı bir uygulamadır.
+EC PAYS; üye hesapları, USDT yatırım/çekim talepleri, destek kayıtları, yönetici içerikleri, audit kayıtları ve bakiye defteri için Node.js tabanlı bir uygulamadır.
 
 ## Yerel çalıştırma
 
@@ -19,7 +19,7 @@ Render web servisi `render.yaml` dosyasını kullanır. Üretim başlangıcı `D
 1. Render’da PostgreSQL veritabanı oluşturun.
 2. Web servisindeki `DATABASE_URL` değişkenini veritabanı bağlantı adresine bağlayın; `PGSSL=true` kalsın.
 3. Owner için `ADMIN_EMAIL`, güçlü `ADMIN_PASSWORD` ve `ADMIN_TOTP_SECRET` değerlerini ayarlayın.
-4. Ayrı Admin ekip hesabı için `TEAM_ADMIN_EMAIL`, farklı `TEAM_ADMIN_PASSWORD` ve ayrı `TEAM_ADMIN_TOTP_SECRET` değerlerini ayarlayın. Bunları `Safepays Production` ortam grubuna veya web servisinin gizli değişkenlerine ekleyin.
+4. Ayrı Admin ekip hesabı için `TEAM_ADMIN_EMAIL`, farklı `TEAM_ADMIN_PASSWORD` ve ayrı `TEAM_ADMIN_TOTP_SECRET` değerlerini ayarlayın. Bunları `EC PAYS Production` ortam grubuna veya web servisinin gizli değişkenlerine ekleyin.
 5. İhtiyaç varsa `ALLOWED_ORIGINS` değerini virgülle ayrılmış, izinli origin adresleriyle ayarlayın.
 6. Eski Render örneğinde yalnızca geçici dosya sisteminde bulunan kayıtlar otomatik taşınmaz. Yayından önce kurtarılabilir verileri dışa aktarın; veritabanı şemasını uygulama başlarken günceller.
 
